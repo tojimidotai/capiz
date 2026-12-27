@@ -381,7 +381,7 @@ export function create(parts) {
     if (small) return;
     const now = state.open?.chat;
     const levels = state.omlx?.models?.find((entry) => entry.id === now?.model)?.thinking ?? [];
-    const level = levels.length > 1 ? { off: 'composerThink_off', low: 'composerThink_low', high: 'composerThink_high', xhigh: 'composerThink_xhigh' }[now?.thinking] : '';
+    const level = levels.length > 1 ? { off: 'composerThink_off', low: 'composerThink_low', medium: 'composerThink_medium', high: 'composerThink_high', xhigh: 'composerThink_xhigh' }[now?.thinking] : '';
     const says = `${now?.model ?? ''}|${level}`;
     if (model.dataset.look !== says) {
       model.dataset.look = says;

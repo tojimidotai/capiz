@@ -4,6 +4,9 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { levelsOf } from '../../../Capiz/Web/studio/pages/local-chat/around.mjs';
+import SIDE_WORDS from '../../../Capiz/Web/studio/pages/local-chat/strings-side.mjs';
+import TALK_WORDS from '../../../Capiz/Web/studio/pages/local-chat/strings-talk.mjs';
 import { afterOf, beforeOf, groupHits } from '../../../Capiz/Web/studio/pages/local-chat/find.mjs';
 import { groupsOf } from '../../../Capiz/Web/studio/pages/local-chat/list.mjs';
 import { keyOf, pictureOf } from '../../../Capiz/Web/studio/pages/local-chat/menus-setup.mjs';
@@ -24,6 +27,15 @@ const MARKS = "const m = (await import(FOLDER + 'marks.mjs')).usedMarks(engine.s
 
 // ---------- pure ----------
 const chat = (id, change = {}) => ({ id, title: id, pinned: false, empty: false, temporary: false, updated: 0, ...change });
+
+test('every level of thinking that Chat can show has its words, in the order from short to long', () => {
+  assert.deepEqual(levelsOf({ thinking: ['xhigh', 'medium', 'low', 'high'] }), ['low', 'medium', 'high', 'xhigh']);
+  assert.deepEqual(levelsOf({ thinking: ['off', 'low', 'high', 'xhigh', 'max'] }), ['off', 'low', 'high', 'xhigh'], 'what Chat has no words for is not offered');
+  assert.deepEqual(levelsOf(undefined), []);
+  for (const level of ['off', 'low', 'medium', 'high', 'xhigh']) {
+    for (const words of [SIDE_WORDS[`menusThink_${level}`], SIDE_WORDS[`menusThinkHelp_${level}`], TALK_WORDS[`composerThink_${level}`]]) assert.ok(words, level);
+  }
+});
 
 test('chats stand by day, and a day is a day of the calendar', () => {
   const now = new Date(2026, 11, 25, 0, 30).getTime();
@@ -412,6 +424,16 @@ describe('the menus', { skip, concurrency: 4 }, () => {
     assert.deepEqual(seen.load, [true, false, true]);
     assert.deepEqual(seen.loading, [['omlx.load', { model: 'Demo-24B-4bit' }]]);
     assert.deepEqual([seen.ready, seen.closed, seen.back, seen.expanded, seen.after], [true, true, true, 'true', 'false']);
+  });
+
+  test('a model with a level in the middle and none for "off" shows what it has, and the middle one can be chosen', async () => {
+    const seen = await look('file', `const omlx = structuredClone(bridge.world.omlx); omlx.models[0].thinking = ['low', 'medium', 'high', 'xhigh']; bridge.emit([{ t: 'omlx', omlx }]); await settle();
+      ${OPEN}
+      const levels = [...pop().querySelectorAll('.hs-k-seg-item')].map((item) => item.textContent);
+      button('Medium').click(); await settle();
+      return { levels, level: [sent().at(-1), pop().querySelector('.hs-k-seg + p').textContent] };`);
+    assert.deepEqual(seen.levels, ['Low', 'Medium', 'High', 'Very high']);
+    assert.deepEqual(seen.level, [['set', { chat: 'c-lease', thinking: 'medium' }], 'Thinks a little longer. Good for questions with a few steps.']);
   });
 
   test('each opening asks oMLX again, quietly: what is new comes in, and the focus stays', async () => {

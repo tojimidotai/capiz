@@ -179,6 +179,7 @@ export default {
   composerModelTitle: 'Model: {name}',
   composerThink_off: 'No thinking',
   composerThink_low: 'Low thinking',
+  composerThink_medium: 'Medium thinking',
   composerThink_high: 'High thinking',
   composerThink_xhigh: 'Very high thinking',
   composerAdd: 'Add files',

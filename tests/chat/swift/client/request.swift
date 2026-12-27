@@ -305,6 +305,11 @@ private func levels() {
     for (wish, how, gives) in [("off", ChatHow.same, "off"), ("low", .same, "low"), ("medium", .same, "low"), ("max", .same, "xhigh"), ("minimal", .same, "off"), ("low", .more, "high"), ("medium", .more, "high"), ("xhigh", .more, "xhigh"),
                                ("high", .less, "low"), ("off", .less, "off"), ("nonsense", .same, "off"), ("high", .shorter, "high")] { same(ChatRequest.level(wish, how, qwen), gives, "\(wish) \(how)") }
     same(ChatRequest.level("off", .same, model("high", "low")), "low", "never off: the lowest"); same(ChatRequest.level("high", .same, model()), "off", "none at all")
+    // A model with a level in the middle and none for "off", as oMLX says it for some.
+    let middle = model("low", "medium", "high", "xhigh")
+    for (wish, how, gives) in [("medium", ChatHow.same, "medium"), ("off", .same, "low"), ("low", .more, "medium"), ("high", .less, "medium"), ("medium", .more, "high")] {
+        same(ChatRequest.level(wish, how, middle), gives, "middle: \(wish) \(how)")
+    }
     var talk = Talk(); talk.ask("x")
     var input = talk.input; input.thinking = "off"
     same(ChatRequest.plan(talk.path, input).effort, "none", "off has another word in oMLX")

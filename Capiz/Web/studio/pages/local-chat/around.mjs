@@ -10,7 +10,7 @@ registerIcons({
 
 /** Sizes of the letters in the conversation, as in ChatTypes.swift. */
 export const SIZES = Object.freeze([14, 15, 17, 19, 22]);
-const LEVELS = Object.freeze(['off', 'low', 'high', 'xhigh']);
+const LEVELS = Object.freeze(['off', 'low', 'medium', 'high', 'xhigh']);
 
 // ---------- words ----------
 export function errorText(t, error) {
