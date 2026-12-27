@@ -428,7 +428,7 @@ struct ChatFile: CodeShape {
     var out = false                     // the owner took it out
 }
 
-/// What a chat does now. `idle`: the other keys are null.
+/// What a chat does now. `idle`: the other keys are null, except `speed`.
 struct ChatLive: CodeShape {
     struct Read: CodeShape { var done: Int; var total: Int }
     var chat: String
@@ -437,6 +437,7 @@ struct ChatLive: CodeShape {
     @ChatNull var message: String? = nil
     @ChatNull var read: Read? = nil     // only while `reading`, without the part that oMLX had in its cache
     var quiet = false
+    @ChatNull var speed: AnswerSpeed? = nil     // of this chat so far, also while `idle`
 }
 
 /// Guessed tokens of the next question.
@@ -1010,7 +1011,8 @@ enum ChatPiece: Equatable {
     case calls([ChatCall])
     /// The finish word of oMLX: "stop", "length", "tool_calls"; any other one means that it ended early.
     case end(String)
-    case usage(prompt: Int, answer: Int)
+    /// `ms`: how long it wrote, if the engine says so (oMLX does).
+    case usage(prompt: Int, answer: Int, ms: Double? = nil)
 }
 
 /// One line of a list of results.

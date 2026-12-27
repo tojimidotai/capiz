@@ -21,6 +21,7 @@ import Foundation
     w.asker.say(.text("month."), .end("stop"), .usage(prompt: 50, answer: 5)); w.asker.end()
     await w.idle(chat)
     w.equal(chat, "at the end")
+    await speeds()
     let first = w.answer(one.answer, chat)
     same([first.text, first.thinking ?? "", first.model ?? "", first.end?.rawValue ?? ""], ["One month.", "Let me see.", "served-model", "done"], "the answer")
     check((3_000...3_200).contains(first.thinkMs ?? 0) && (3_000...3_400).contains(first.ms ?? 0), "its times: \(first.thinkMs ?? -1), \(first.ms ?? -1)")
@@ -272,4 +273,30 @@ import Foundation
     w.desk.files = [URL(fileURLWithPath: "/keys/server.key")]
     same(text(await w.ask("file.pick", ["chat": chat])["refused"] ?? ""), #"[{"code":"file_secret","name":"server.key"}]"#, "a key file is refused")
     check(!text(w.main.outlet.events()).contains("/papers") && !text(w.main.outlet.events()).contains("/keys"), "no path in any event")
+}
+
+/// How fast it wrote: from the first word to the last one, or what oMLX measured itself; one average for each chat.
+@MainActor private func speeds() async {
+    let w = World()
+    await w.hello()
+    let quick = await w.chat()
+    same(w.center.speeds[quick], nil, "nothing was written yet")
+    w.asker.turns = [.hold]
+    _ = await w.send(quick, "Write a lot")
+    await until { w.asker.isOpen }
+    w.pass(20); w.asker.say(.text("One ")); await w.reach(quick, .writing)
+    w.pass(2); w.asker.say(.text("month.")); await until { w.center.runs[quick]?.message.text == "One month." }
+    w.pass(9); w.asker.say(.end("stop"), .usage(prompt: 50, answer: 100)); w.asker.end()
+    await w.idle(quick)
+    let own = w.center.speeds[quick]
+    check(own?.tokens == 100 && (1_990...2_400).contains(own?.ms ?? 0), "without the wait and the end: \(own as Any)")
+    w.equal(quick, "with its speed")
+    w.asker.turns = [.say([.text("a"), .end("stop"), .usage(prompt: 5, answer: 300, ms: 4_000)])]
+    await w.say(quick, "Again")
+    same(w.center.speeds[quick]?.tokens, 400, "both answers"); same(w.center.speeds[quick]?.last, 75, "the last one, as oMLX says")
+    same(((w.main.outlet.events("live").last?["live"] as? [String: Any])?["speed"] as? [String: Any])?["tokens"] as? Int, 400, "the page is told at the end")
+    for (tokens, ms, what) in [(3, 100.0, "a few words"), (900, 0, "no time"), (900, 1, "all at once"), (900, .nan, "no number"), (900, -5, "less than nothing"), (-900, 5_000, "no tokens")] {
+        same(AnswerSpeed.adding(tokens, ms: ms, to: own), own, what)
+    }
+    w.equal(quick, "at the end, with its speed")
 }

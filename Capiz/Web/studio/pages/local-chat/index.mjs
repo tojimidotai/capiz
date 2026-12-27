@@ -7,6 +7,7 @@ import { collect, createEngine } from './engine.mjs';
 import { cannotSetUp, macModels, needsSetup, setupCard, setupErrorText, setupLine } from '../../mac-models.mjs';
 import { createShared, say, show } from './talk-parts.mjs';
 import { create as createComposer } from './composer.mjs';
+import { follow as followSpeed } from '../../speed.mjs';
 import { create as createStart } from './start.mjs';
 import { create as createTalk } from './talk.mjs';
 
@@ -87,6 +88,7 @@ export async function mountWith(root, ctx, engine) {
 
   // ---------- the views ----------
   const views = { start: createStart(parts), talk: createTalk(parts), composer: createComposer(parts) };
+  followSpeed(engine, views.composer.el.querySelector('.hs-lc-status'));
   places.append(views.start.el, views.talk.el);
   dock.append(views.composer.el);
   const around = Promise.allSettled(Object.entries(AROUND).map(async ([name, file]) => {

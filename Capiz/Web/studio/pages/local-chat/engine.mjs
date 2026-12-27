@@ -105,7 +105,7 @@ function put(list, value, same = (entry) => entry.id === value.id) {
   const i = list.findIndex(same);
   if (i >= 0) list[i] = value; else list.push(value);
 }
-const resting = (chat) => ({ chat, phase: 'idle', since: 0, message: null, read: null, quiet: false });
+const resting = (chat) => ({ chat, phase: 'idle', since: 0, message: null, read: null, quiet: false, speed: null });
 
 export function createEngine({ call, target = globalThis, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
   const state = { phase: 'waiting', error: null, omlx: null, key: null, prefs: null, chats: [], voice: null, window: null, open: null };

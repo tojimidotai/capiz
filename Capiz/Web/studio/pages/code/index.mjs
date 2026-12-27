@@ -19,6 +19,7 @@ import * as start from './start.mjs';
 import * as talk from './talk.mjs';
 import * as asks from './asks.mjs';
 import * as composer from './composer.mjs';
+import { follow as followSpeed } from '../../speed.mjs';
 import * as side from './side.mjs';
 
 export const page = Object.freeze({
@@ -317,6 +318,7 @@ export async function mountWith(root, ctx, engine) {
   views.start = start.create(viewCtx);
   views.talk = talk.create(viewCtx);
   views.composer = composer.create(viewCtx);
+  followSpeed(engine, views.composer.el.querySelector('.hs-code-comp-status'));
   views.side = side.create(viewCtx);
   const waiting = parts.waiting(t('loading'));
   const failed = h('div', { class: 'hs-code-middle' });

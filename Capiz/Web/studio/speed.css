@@ -1,0 +1,11 @@
+/* Capiz: the writing speed in the head of the input box (speed.mjs). */
+.hs-speed { flex: none; color: var(--hs-text-2); font: 500 calc(12px * var(--hs-z, var(--hermes-text-zoom, 1)))/1.4 var(--hs-font, var(--hermes-font-ui)); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
+.hs-speed[hidden], html.hs-speed-off .hs-speed { display: none; }
+/* In Chat and Code the state follows: "42 tok/s · Ready". */
+:is(.hs-lc-comp-top, .hs-code-comp-top) > .hs-speed::after { content: "·"; margin-inline: 6px 2px; color: var(--hs-text-3); }
+.hs-cmp-tobar > .hs-speed { font-size: calc(11px * var(--hermes-text-zoom, 1)); }
+
+/* A room has several models, and in a narrow window the names matter more. */
+html:is(.hs-cmp-room, .hs-cmp-narrow) .hs-cmp-tobar > .hs-speed { display: none; }
+@container hs-code-talk (max-width: 500px) { .hs-code-comp-top > .hs-speed { display: none; } }
+@container hs-lc-comp (max-width: 440px) { .hs-lc-comp-top > .hs-speed { display: none; } }

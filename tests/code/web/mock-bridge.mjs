@@ -79,7 +79,7 @@ export function accepts(command, payload) {
 }
 
 // ---------- a small world ----------
-const resting = (phase) => ({ phase, since: 0, steps: 0, queue: [], todos: [], helpers: [], context: null, plan: { on: false }, goal: null, loop: false, tidying: false, retry: null });
+const resting = (phase) => ({ phase, since: 0, steps: 0, queue: [], todos: [], helpers: [], context: null, speed: null, plan: { on: false }, goal: null, loop: false, tidying: false, retry: null });
 const CHECKS = [
   { id: 'page-opens', title: 'The page opens', state: 'ok', onClick: false },
   { id: 'page-phone', title: 'Fits a phone', state: 'look', note: 'The page is 520 points wide on a phone.', onClick: false },

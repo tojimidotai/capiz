@@ -38,6 +38,8 @@ final class ChatCenter {
     }
     /// Answers whose end could not be stored because the disk is full. They count until they can be.
     var unsaved: [String: ChatMessage] = [:]
+    /// How fast the answers of a chat came, as long as Capiz runs.
+    var speeds: [String: AnswerSpeed] = [:]
 
     private var views: [View] = []
     private var told: [String: [String: ChatFile]] = [:]        // by chat, as the views that have it open know its files
@@ -286,7 +288,7 @@ final class ChatCenter {
     func snapshot(_ chat: String) throws -> ChatSnapshot {
         let meta = try existing(chat), plan = outlook(meta)
         return ChatSnapshot(chat: info(meta), messages: path(chat).map { shown($0, chat: chat) }, files: files(chat, plan), sources: store.sources(chat),
-                            live: runs[chat]?.live ?? ChatLive(chat: chat, since: clock()), firstKept: plan.firstKept, fill: plan.fill, draft: meta.draft)
+                            live: runs[chat]?.live ?? ChatLive(chat: chat, since: clock(), speed: speeds[chat]), firstKept: plan.firstKept, fill: plan.fill, draft: meta.draft)
     }
 
     // MARK: - Set-up
@@ -419,7 +421,7 @@ final class ChatCenter {
         reader.stop(chat)
         let clean = store.delete(chat)
         guard store.chat(chat) == nil else { tell(chat); return false }
-        unsaved[chat] = nil
+        (unsaved[chat], speeds[chat]) = (nil, nil)
         for view in views where view.outlet?.chat == chat && view.outlet?.isWindow == false { view.outlet.map(leave) }
         emit(.chatGone(chat: chat))
         onGone(chat)

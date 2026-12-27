@@ -2475,6 +2475,8 @@ function bindContextTelemetryClient(client) {
   client.on('session.usage', (event) => {
     recordSessionContextReading('usage', eventSessionId(event), event?.payload);
   });
+  // Capiz: the writing speed at the input box (studio/speed.mjs).
+  client.on('*', (event) => globalThis.__hsSpeed?.heard(event, durableContextSessionId(eventSessionId(event))));
   client.on(WS_EVENTS.messageComplete, (event) => {
     const sessionId = eventSessionId(event);
     recordSessionContextReading('usage', sessionId, event?.payload);
@@ -12625,6 +12627,7 @@ function renderContextWindow(userText = els.input?.value || '') {
   const compaction = contextCompactionState({ accounting, runtime, session });
 
   const durableSessionId = String(settings.sessionId || '').trim();
+  globalThis.__hsSpeed?.open(durableSessionId);
   const contextView = buildContextUsageView({
     entry: viewedSessionContextEntry(),
     local: {

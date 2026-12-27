@@ -331,7 +331,9 @@ struct ChatStream {
             }
         }
         if let usage = event["usage"] as? [String: Any], let prompt = CodeField.int(usage["prompt_tokens"]), let answer = CodeField.int(usage["completion_tokens"]) {
-            out.append(.usage(prompt: max(0, prompt), answer: max(0, answer)))
+            // Seconds, and only in the numbers of oMLX.
+            let wrote = (usage["generation_duration"] as? NSNumber).map { $0.doubleValue * 1_000 }
+            out.append(.usage(prompt: max(0, prompt), answer: max(0, answer), ms: wrote))
         }
         return out
     }

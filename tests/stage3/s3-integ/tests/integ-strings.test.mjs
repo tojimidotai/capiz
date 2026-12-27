@@ -17,7 +17,7 @@ test('check-strings (Stage 3) passes on the current en.mjs and every strings tab
   const run = spawnSync(process.execPath, [join(S3, 'check-strings.mjs')], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /✓ strings check passed/);
-  assert.match(run.stdout, /sources: 28 tables/);
+  assert.match(run.stdout, /sources: 29 tables/);
   const extra = /C \(Stage 3\): (\d+) literal calls under bound names/.exec(run.stdout);
   assert.ok(extra && Number(extra[1]) > 200, 'ts/rs/k calls scanned');
   assert.match(run.stdout, /G: \d+ literal studio\.core\.\* references checked/);
@@ -33,7 +33,7 @@ test('check-strings (Stage 3) flags an unknown key under a bound team translator
   assert.doesNotMatch(run.stdout, /shelfCaption/);
 });
 
-test('the Stage 2 merge path re-exports the Stage 3 merge (same 28 tables)', async () => {
+test('the Stage 2 merge path re-exports the Stage 3 merge (same 29 tables)', async () => {
   const s2 = await import(pathToFileURL(join(ROOT, 'tests/stage2/integ-merge/merge-strings.mjs')).href);
   const s3 = await import(pathToFileURL(join(S3, 'merge-strings.mjs')).href);
   const a = (await s2.collectSources()).map((s) => s.prefix);

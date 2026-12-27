@@ -9,6 +9,7 @@ private func step(_ item: CodeItem?) -> CodeItem.Step? { if case .step(let step)
 private func answers(_ items: [CodeItem]) -> [CodeItem.Answer] { items.compactMap { if case .answer(let answer) = $0.body { return answer } else { return nil } } }
 
 @MainActor func transitions() async {
+    speed()
     await starting()
     await saving()
     await onlyWhenSettled()
@@ -1331,4 +1332,20 @@ private func answers(_ items: [CodeItem]) -> [CodeItem.Answer] { items.compactMa
     _ = update(["type": "toolcall_delta", "contentIndex": 0, "delta": #"{"i":"Writing \"it\"","pa"#])
     let events = update(["type": "toolcall_delta", "contentIndex": 0, "delta": #"th":"/p/a/b.txt","content":"aaaa"#])
     if case .item(_, let item)? = events.first { eq([step(item)?.title, step(item)?.target], ["Writing \"it\"", "a/b.txt"], "title and file") } else { check(false, "no event for the name of the file") }
+}
+
+/// omp's times are milliseconds. Only what was written counts, and the call of a tool comes as one piece when it is done.
+@MainActor private func speed() {
+    var reducer = CodeReducer(session: "s", project: "/p", stamp: "t")
+    func end(_ first: String, _ tokens: Int, _ ttft: Double, _ duration: Double, _ reason: String = "stop") -> [CodeEvent] {
+        reducer.take(["type": "message_end", "messageId": "m", "message": ["role": "assistant", "content": [["type": first, "text": "Hm", "thinking": "Hm"]],
+                                                                             "stopReason": reason, "usage": ["output": tokens], "ttft": ttft, "duration": duration]], at: 1)
+    }
+    _ = end("toolCall", 49, 2_000, 2_001, "toolUse"); eq(reducer.live.speed, nil, "only a call")
+    _ = end("text", 80, 2_000, 4_000, "aborted"); eq(reducer.live.speed, nil, "stopped")
+    _ = end("text", 80, 2.4, 2.5); eq(reducer.live.speed, nil, "all at once")
+    let events = end("thinking", 80, 2_000, 4_000, "toolUse")
+    eq(reducer.live.speed, AnswerSpeed(tokens: 80, ms: 2_000, last: 40), "without the wait")
+    check(events.contains { if case .live(_, let set) = $0 { return set["speed"] != nil } else { return false } }, "the page is told")
+    _ = end("text", 40, 500, 2_500); eq(reducer.live.speed, AnswerSpeed(tokens: 120, ms: 4_000, last: 20), "the average of both")
 }

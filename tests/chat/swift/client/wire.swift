@@ -55,7 +55,7 @@ private let reading: [ChatPiece] = [.reading(done: 0, total: 1_114), .reading(do
 @MainActor private func answers() async {
     let set = Set_("normal")
     var got = await read(set.client)
-    same(got.pieces, reading + [.thinking("Two plus two"), .thinking(" is four."), .text("4"), .end("stop"), .usage(prompt: 5_210, answer: 42)], "a whole answer")
+    same(got.pieces, reading + [.thinking("Two plus two"), .thinking(" is four."), .text("4"), .end("stop"), .usage(prompt: 5_210, answer: 42, ms: 810)], "a whole answer")
     same(got.error, nil, "without an error"); same(set.asked.first?["key"] as? String, "right", "oMLX gets the key")
     same(text(set.asked.first?["body"] ?? ""), String(decoding: body(), as: UTF8.self), "the body arrives as it was made")
 
@@ -75,7 +75,7 @@ private let reading: [ChatPiece] = [.reading(done: 0, total: 1_114), .reading(do
         case "long-think": check(got.thinking.count == 62_000 && got.text == "Done." && got.seconds < 5, "\(scene): \(got.thinking.count) in \(got.seconds) s")
         case "nodone": same(got.pieces.suffix(2), [.text("4"), .end("stop")], scene)
         case "cancelled": same(got.end, "cancelled", scene)
-        default: same(got.pieces, [.text("4"), .end("stop"), .usage(prompt: 5_210, answer: 42)], scene)
+        default: same(got.pieces, [.text("4"), .end("stop"), .usage(prompt: 5_210, answer: 42, ms: 810)], scene)
         }
     }
     for slices in [1, 2, 5] {

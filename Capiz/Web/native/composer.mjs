@@ -18,6 +18,7 @@ import * as kit from '../studio/kit.mjs';
 import { studioStore } from '../studio/store.mjs';
 import { hermes } from '../studio/api.mjs';
 import { pageStrings, onLocaleChange } from '../studio/i18n.mjs';
+import { agentNumber } from '../studio/speed.mjs';
 import { IS_CAPIZ, onStudioCommand, nativeCall } from '../lib/studio-native.mjs';
 import { capsuleState, capsuleClick, capsuleMenu, CAPSULE_IDS } from '../lib/composer-capsule.mjs';
 import { roomRecipients, recipientNames, toggleRecipient, setEveryone } from '../lib/room-recipients.mjs';
@@ -766,7 +767,7 @@ function buildCard() {
   e.meter = byId('contextBarButton');
   e.tobar.append(e.thread, e.toCaption, e.to, e.dot);
   if (e.model) move(e.model, e.tobar);
-  e.tobar.append(e.spacer, e.status);
+  e.tobar.append(e.spacer, e.status, agentNumber());
   if (e.meter) move(e.meter, e.tobar);
   e.hair = kit.h('div', { class: 'hs-cmp-hair', attrs: { 'aria-hidden': 'true' } });
 

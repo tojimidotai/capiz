@@ -68,6 +68,7 @@ export async function collectSources() {
     ['studio/team/strings-rooms.mjs', 'studio.rooms'],
     ['native/composer-strings.mjs', 'studio.composer'],
     ['native/extras-strings.mjs', 'studio.extras'],
+    ['studio/speed-strings.mjs', 'studio.speed'],
   ]) {
     const mod = await import(pathToFileURL(join(WEB, file)).href);
     sources.push({ file, exportName: 'default', prefix, table: mod.default, stage: 3 });

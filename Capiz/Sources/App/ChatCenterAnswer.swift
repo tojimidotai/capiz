@@ -113,6 +113,7 @@ extension ChatCenter {
         guard old.end != nil, old.end != .done, ChatField.hasLetter(old.text), meta.leaf == id else { throw ChatError(.not_now) }
         (old.end, old.error, old.detail) = (nil, nil, nil)
         let run = ChatRun(old, meta: meta, question: question, goesOn: true, now: now(), clock: clock())
+        run.live.speed = speeds[chat]
         runs[chat] = run
         tell(run)
         emit(.live(run.live))
@@ -132,6 +133,7 @@ extension ChatCenter {
         let answer = ChatMessage(id: store.nextMessage(meta.id), parent: question, role: .model, at: clock(), model: meta.model, how: how)
         if let error = store.append(answer, chat: meta.id) { throw error }
         let run = ChatRun(answer, meta: meta, question: question, goesOn: false, now: now(), clock: clock())
+        run.live.speed = speeds[meta.id]
         runs[meta.id] = run
         return run
     }
@@ -291,7 +293,7 @@ extension ChatCenter {
         let request = request, rounds = run.rounds
         let body = await Task.detached { request.body(plan, rounds: rounds) }.value        // pictures make it many megabytes
         try alive(run)
-        var turn = Turn()
+        var turn = Turn(), wrote: (first: TimeInterval, last: TimeInterval)?
         let thoughtBefore = run.message.thinking ?? "", thinkMsBefore = run.message.thinkMs
         /// Letter for letter the same: the model did not think, oMLX only says it twice.
         func showOnce() { run.message.thinking = thoughtBefore; run.message.thinkMs = thinkMsBefore; turn.thinking = "" }
@@ -304,6 +306,10 @@ extension ChatCenter {
             try alive(run)
             run.lastPiece = now()
             if run.live.quiet { run.live.quiet = false; emit(.live(run.live)); watch(run) }
+            switch piece {
+            case .thinking, .text: wrote = (wrote?.first ?? run.lastPiece, run.lastPiece)
+            default: break
+            }
             switch piece {
             case .model(let name): run.message.model = ChatText.line(name, ChatLimit.model); tell(run)
             case .reading(let done, let total):
@@ -331,8 +337,10 @@ extension ChatCenter {
             case .thinking, .text: break
             case .calls(let calls): turn.calls = calls
             case .end(let word): turn.end = word
-            case .usage(let prompt, let answer):
+            case .usage(let prompt, let answer, let ms):
                 run.message.memory = ChatMemory(used: prompt + answer, max: min(model(run.meta.model).context, ChatLimit.context))
+                speeds[run.chat] = .adding(answer, ms: ms ?? wrote.map { ($0.last - $0.first) * 1_000 } ?? 0, to: speeds[run.chat])
+                run.live.speed = speeds[run.chat]          // goes out with the next phase
             }
             keep(run)
             if run.bytes > ChatLimit.answerBytes { turn.end = "length"; break }        // leaving the loop closes the connection
@@ -651,7 +659,7 @@ extension ChatCenter {
         }
         tell(run)
         tellRoom(chat)
-        emit(.live(ChatLive(chat: chat, since: clock())))
+        emit(.live(ChatLive(chat: chat, since: clock(), speed: speeds[chat])))
         tell(chat)
     }
 

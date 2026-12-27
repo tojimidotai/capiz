@@ -5717,6 +5717,15 @@ export default Object.freeze({
   "studio.extras.captureFootnote": "Links to other files, apps, folders and files that usually hold keys are never attached.",
   "studio.extras.notSaved": "That change wasn’t saved. Try again.",
   "studio.extras.unavailable": "These settings need a newer Capiz.",
+  // studio/speed-strings.mjs
+  "studio.speed.value": "{n} tok/s",
+  "studio.speed.guessed": "~{n} tok/s",
+  "studio.speed.now": "Writing at about {n} tokens per second.",
+  "studio.speed.average": "Average of this conversation: {n} tokens per second.",
+  "studio.speed.last": "Last answer: {n}.",
+  "studio.speed.how": "Capiz estimates it from the text, because Hermes does not tell its speed.",
+  "studio.speed.setting": "Show the writing speed",
+  "studio.speed.settingHint": "Tokens per second, at the input box of Agents, Chat and Code.",
   // studio/kit.mjs#pageStrings('kit')
   "studio.kit.avatarAgent": "Agent",
   "studio.kit.avatarWorking": "working",

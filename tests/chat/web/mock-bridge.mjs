@@ -84,7 +84,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     draft: (e, t) => { t.draft = e.text; },
     file: (e, t) => { const at = t.files.findIndex((file) => file.id === e.file.id); if (at < 0) t.files.push(e.file); else t.files[at] = e.file; },
   };
-  const resting = (chat) => ({ chat, phase: 'idle', since: Date.now(), message: null, read: null, quiet: false });
+  const resting = (chat) => ({ chat, phase: 'idle', since: Date.now(), message: null, read: null, quiet: false, speed: null });
   /** Whether this view hears of it (7.1). */
   function hears(e) {
     const chat = e.t === 'show' || typeof chatOf(e) !== 'string' ? null : chatOf(e);

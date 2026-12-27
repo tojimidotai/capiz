@@ -424,7 +424,17 @@ struct CodeReducer: CodeReducing {
         if let usage = message["usage"] as? [String: Any], let used = int(usage["totalTokens"]), used > 0, let max = live.context?.max {
             events += change { $0.context = Self.context(used, of: max) }
         }
+        if let speed = Self.speed(message, content, after: live.speed), speed != live.speed { events += change { $0.speed = speed } }
         return events
+    }
+
+    /// omp measures in milliseconds: `ttft` until the first piece, `duration` until the end. An engine sends the call of a tool as one piece at its end,
+    /// so an answer that begins with one was not measured.
+    private static func speed(_ message: [String: Any], _ content: [[String: Any]], after old: AnswerSpeed?) -> AnswerSpeed? {
+        guard ["stop", "length", "toolUse"].contains(message["stopReason"] as? String), ["text", "thinking"].contains(content.first?["type"] as? String),
+              let tokens = int((message["usage"] as? [String: Any])?["output"]), let all = (message["duration"] as? NSNumber)?.doubleValue,
+              let first = (message["ttft"] as? NSNumber)?.doubleValue else { return old }
+        return .adding(tokens, ms: all - first, to: old)
     }
 
     // MARK: Steps

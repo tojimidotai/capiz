@@ -43,7 +43,7 @@ function put(list, value, { first = false } = {}) {
   else list.push(value);
 }
 
-const restingLive = (phase = 'asleep') => ({ phase, since: 0, steps: 0, queue: [], todos: [], helpers: [], context: null, plan: { on: false }, goal: null, loop: false, tidying: false, retry: null });
+const restingLive = (phase = 'asleep') => ({ phase, since: 0, steps: 0, queue: [], todos: [], helpers: [], context: null, speed: null, plan: { on: false }, goal: null, loop: false, tidying: false, retry: null });
 
 export function createEngine({ call, target = globalThis, now = () => Date.now(), setTimer = setTimeout }) {
   const state = {

@@ -179,6 +179,20 @@ struct CodePoint: CodeShape {
     var rect: [Double]              // x, y, width, height
 }
 
+/// How fast the model wrote in one chat or session since Capiz was opened. What a page shows is the average, `tokens / ms`. Only kept in memory.
+struct AnswerSpeed: CodeShape {
+    var tokens = 0
+    var ms = 0.0
+    var last = 0.0                  // of the last answer that counted, in tokens per second
+
+    /// `ms`: from the first word to the last one, without the wait before it. A few words say nothing, and what came in one piece was not measured.
+    static func adding(_ tokens: Int, ms: Double, to old: AnswerSpeed?) -> AnswerSpeed? {
+        guard (5...10_000_000).contains(tokens), ms.isFinite, ms >= 1, ms < 86_400_000, Double(tokens) / ms <= 5 else { return old }
+        let old = old ?? AnswerSpeed()
+        return AnswerSpeed(tokens: old.tokens + tokens, ms: old.ms + ms, last: Double(tokens) / ms * 1_000)
+    }
+}
+
 struct CodeLive: CodeShape {
     struct Queued: CodeShape { var id: String; var text: String; var when: CodeWhen }
     struct Task: CodeShape {
@@ -212,18 +226,19 @@ struct CodeLive: CodeShape {
     var todos: [Todos] = []
     var helpers: [Helper] = []
     var context: Context? = nil
+    var speed: AnswerSpeed? = nil
     var plan = Plan(on: false)
     var goal: Goal? = nil
     var loop = false
     var tidying = false
     var retry: Retry? = nil
 
-    /// `context`, `goal` and `retry` are sent as null: an event with only the changed keys must be able to say "gone".
+    /// `context`, `speed`, `goal` and `retry` are sent as null: an event with only the changed keys must be able to say "gone".
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(phase, forKey: .phase); try c.encode(since, forKey: .since); try c.encode(steps, forKey: .steps)
         try c.encode(queue, forKey: .queue); try c.encode(todos, forKey: .todos); try c.encode(helpers, forKey: .helpers)
-        try c.encode(context, forKey: .context); try c.encode(plan, forKey: .plan); try c.encode(goal, forKey: .goal)
+        try c.encode(context, forKey: .context); try c.encode(speed, forKey: .speed); try c.encode(plan, forKey: .plan); try c.encode(goal, forKey: .goal)
         try c.encode(loop, forKey: .loop); try c.encode(tidying, forKey: .tidying); try c.encode(retry, forKey: .retry)
     }
 
