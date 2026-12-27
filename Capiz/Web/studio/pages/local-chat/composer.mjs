@@ -4,7 +4,7 @@
 // begun in another one `words`, `take(words, from)` and `tellLeft({ files, text, back })`.
 import { createShared, say, show } from './talk-parts.mjs';
 import { createTray } from './composer-files.mjs';
-import { clipboardOf, createWords, isOwnable, pictureOf, piecesOf, wordsAfter, wordsBelow, wordsOf } from './composer-paste.mjs';
+import { clipboardOf, createWords, isOwnable, pictureOf, piecesOf, quoteOf, wordsAfter, wordsBelow, wordsOf } from './composer-paste.mjs';
 import { createVoice } from './composer-voice.mjs';
 
 /** From here on the model's memory gets a line with words. */
@@ -115,7 +115,9 @@ export function create(parts) {
   function put(text, { quote = false } = {}) {
     if (!text) { focus(); return; }
     const left = field.value.slice(0, field.selectionStart);
-    if (quote) insert(`${left && !left.endsWith('\n') ? '\n' : ''}${text.trim().split('\n').map((line) => `> ${line}`).join('\n')}\n\n`, all);
+    // Only the quote itself: what is typed in front of it, or on the empty lines below, is the person's own.
+    const lead = left && !left.endsWith('\n') ? '\n' : '', piece = quoteOf(text);
+    if (quote) insert(`${lead}${piece}\n\n`, () => [[lead.length, lead.length + piece.length]]);
     else insert(text, state.open?.files.length ? all : () => []);
   }
   function focus() { if (!field.disabled && field.offsetParent) field.focus({ preventScroll: true }); }

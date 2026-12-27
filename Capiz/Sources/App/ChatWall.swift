@@ -209,22 +209,24 @@ struct ChatWall {
     /// "token=". Rather one too many: then the page counts as the owner's file.
     static func isSecret(_ address: String) -> Bool {
         let text = usual(address)
-        return hasKey(text) || [text, text.removingPercentEncoding ?? text].contains { $0.range(of: secretAddress, options: [.regularExpression, .caseInsensitive]) != nil }
+        return hasKey(text) || Set([text, text.removingPercentEncoding ?? text]).contains { $0.range(of: secretAddress, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
     /// A long id, "token=" and "resetToken=", "code=482913" but not "code=XMAS", the owner's own address in it, and "/reset/abcdefgh": such a link often works only once.
     private static let secretAddress = [
-        #"[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}|^[^/?#]*@|[?&#;][^=&#]{0,60}=[^&#@]{0,100}@"#,
+        #"[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}|^[^/?#]*@|[?&#;][^=&#;?]{0,60}=[^&#@]{0,100}@"#,
         #"[?&#;](sig|auth|access|pass|pw|pin|sid|jwt|otp|nonce|ticket|invite|reset|magic|session)="#,
-        #"[?&#;][^=&#]{0,60}(token|key|signature|secret|passw(or)?d|passcode|credentials?|session_?id|[_.-](sig|auth|pass|pw|pin|sid|jwt|otp|ticket))="#,
-        #"[?&#;][^=&#]{0,60}code=\d{4}|[?&#;][^=&#]{0,60}(auth\w*|verif\w*|confirm\w*|invit\w*|reset|login|access|security)[_.-]?code="#,
+        #"[?&#;][^=&#;?]{0,60}(token|key|signature|secret|passw(or)?d|passcode|credentials?|session_?id|[_.-](sig|auth|pass|pw|pin|sid|jwt|otp|ticket))="#,
+        #"[?&#;][^=&#;?]{0,60}code=\d{4}|[?&#;][^=&#;?]{0,60}(auth\w*|verif\w*|confirm\w*|invit\w*|reset|login|access|security)[_.-]?code="#,
         #"/(password[_-]?reset|(re)?set[_-]?password|reset|verify|verification|confirm|activate|activation|invite|invitation|join|magic|magic[_-]?link|one[_-]?time)/[^/?#-]{8,}([/?#]|$)"#
     ].joined(separator: "|")
 
     private static func usual(_ address: String) -> String {
         // What a site adds to follow people, and the numbers that shops and news sites give to pages for everybody
         [#"^\w+://((www|m|mobile)\.)?"#, #"(?<=[?&])(fbclid|gclid|si|igsh|utm_\w+)=[^&#]*"#, #"^(amazon|ebay)\.(com|com?\.[a-z]{2}|[a-z]{2})/([^/?#]+/)?(dp/[A-Z0-9]{10}(/ref=\w+)?|itm/\d+)"#,
-                    #"^((x|twitter)\.com/\w+/status/\d+|tiktok\.com/@[\w.]+/video/\d+|bbc\.(com|co\.uk)/news/articles/\w+)"#].reduce(address) { $0.replacingOccurrences(of: $1, with: "", options: .regularExpression) }
+                    #"^((x|twitter)\.com/\w+/status/\d+|tiktok\.com/@[\w.]+/video/\d+|bbc\.(com|co\.uk)/news/articles/\w+)"#,
+                    #"^(youtube\.com/(watch\?v=|shorts/|live/)|youtu\.be/)[\w-]{11}(?![\w-])|^(apps\.apple\.com/([a-z]{2}/)?app/([^/?#]+/)?id\d+|open\.spotify\.com/(track|album|playlist|episode|show|artist)/\w{22}|instagram\.com/(p|reel)/[\w-]{11})(?![\w-])"#,
+                    #"(?<=^medium\.com/@[\w.]{1,40}/[\w-]{1,200})-[0-9a-f]{12}(?![\w-])|(?<=^github\.com/[\w.-]{1,60}/[\w.-]{1,100}/commit/)[0-9a-f]{7,40}(?!\w)"#].reduce(address) { $0.replacingOccurrences(of: $1, with: "", options: .regularExpression) }
     }
 
     private static func isKey(_ piece: Substring) -> Bool {
@@ -250,23 +252,23 @@ struct ChatWall {
         fileprivate var place: NSRange
     }
 
-    /// Where a piece stands in a text, in UTF-16.
-    static func places(of piece: String, in text: String) -> [Range<Int>] {
-        let all = text as NSString
-        var out: [Range<Int>] = [], from = 0
-        while from < all.length, !piece.isEmpty {
-            let found = all.range(of: piece, options: .literal, range: NSRange(location: from, length: all.length - from))
-            guard found.location != NSNotFound else { break }
-            out.append(found.location..<(found.location + found.length))
-            from = found.location + found.length
-        }
-        return out
-    }
-
     static func links(in text: String) -> [Link] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
         let all = text as NSString
-        return detector.matches(in: text, range: NSRange(location: 0, length: all.length)).compactMap { found in found.url.map { Link(text: all.substring(with: found.range), url: $0, place: found.range) } }
+        // It needs half a minute for 200,000 letters without a blank. No address is that long.
+        let short = NSMutableString(string: text)
+        for place in endless(text) { short.replaceCharacters(in: place, with: String(repeating: " ", count: place.length)) }
+        return detector.matches(in: short as String, range: NSRange(location: 0, length: all.length)).compactMap { found in found.url.map { Link(text: all.substring(with: found.range), url: $0, place: found.range) } }
+    }
+
+    private static func endless(_ text: String) -> [NSRange] {
+        guard text.utf16.count > 10_000 else { return [] }
+        var out: [NSRange] = [], from = 0, at = 0
+        for unit in text.utf16 {
+            if unit < 33 || unit == 160 { if at - from > 10_000 { out.append(NSRange(from..<at)) }; from = at + 1 }
+            at += 1
+        }
+        return at - from > 10_000 ? out + [NSRange(from..<at)] : out
     }
 
     /// The owner pasted this text and said that it is his own. He may not have read every line of it, so some things in it stay here all the same: quotes (the page
@@ -274,37 +276,133 @@ struct ChatWall {
     /// "password:", codes, and links that only those can open who were given them. Each as it stands in the text. nil: there are so many that all of it stays.
     /// `pieces`: what was pasted, piece by piece. A quote is one of them, also if something was typed in front of its ">".
     static func kept(in text: String, names: [String], pieces: [String] = []) -> [String]? {
-        var out: [String] = [], known = Set<String>()
+        var out: [String] = [], known = Set<String>(), secrets = Set<String>()
         func keep(_ piece: String) {
             let piece = piece.trimmingCharacters(in: .whitespacesAndNewlines)
             if !piece.isEmpty, out.count <= ChatLimit.kept, known.insert(piece).inserted { out.append(piece) }
         }
-        for part in [text] + pieces { for line in part.split(whereSeparator: \.isNewline) where line.first(where: { !$0.isWhitespace }) == ">" { keep(String(line)) } }
+        for part in [text] + pieces { for line in part.split(whereSeparator: \.isNewline) where ChatMessage.isQuote(String(line)) { keep(String(line)) } }
         for name in names where !name.isEmpty && text.contains(name) { keep(name) }
+
+        /// A secret, also where it stands without the sign that ends a sentence, or in other capitals.
+        func keepAll(_ piece: String) {
+            keep(piece)
+            let bare = piece.trimmingCharacters(in: around)
+            if bare.utf16.count >= 3, bare.utf16.count <= 64, secrets.insert(bare.lowercased()).inserted { for place in ChatText.places(of: bare, in: text, .caseInsensitive) { keep((text as NSString).substring(with: NSRange(place))) } }
+        }
 
         // An address is one thing: without the number in it, it would be another one.
         let rest = NSMutableString(string: text)
+        for place in endless(text) {
+            keep(rest.substring(with: place))
+            rest.replaceCharacters(in: place, with: String(repeating: " ", count: place.length))
+        }
         for link in links(in: text) {
             if out.count > ChatLimit.kept { return nil }
-            if !["http", "https"].contains(link.url.scheme?.lowercased() ?? "") || isSecret(link.text) || isSecret(link.url.absoluteString) { keep(link.text) }
+            if !["http", "https"].contains(link.url.scheme?.lowercased() ?? "") || Set([link.text, link.url.absoluteString]).contains(where: isSecret) { keep(link.text) }
             rest.replaceCharacters(in: link.place, with: String(repeating: " ", count: link.place.length))
         }
         for (pattern, sign) in signsOfPrivate {
             guard let search = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
             for found in search.matches(in: rest as String, range: NSRange(location: 0, length: rest.length)) {
-                if sign == .whole { keep(rest.substring(with: found.range)) } else {
+                if sign == .whole { let piece = rest.substring(with: found.range); if !isDay(piece) { keep(piece) } } else {
                     let piece = rest.substring(with: found.range(withName: "value")), letters = ChatFolded(piece).letters, word = String(decoding: letters, as: UTF8.self)
                     // "token: string" tells nothing.
-                    if !ChatCommonWords.has(letters) { keep(piece) }
+                    if isCode(ofProgram: piece) { continue }
+                    if !ChatCommonWords.has(letters), !noPassword.contains(word) { keepAll(piece) }
                     // Behind "password" everyday words are one too: "password: purple kettle". The wall knows that only as long as the label stands there.
                     if sign == .words || sign == .told && !word.hasSuffix("ed"), !noPassword.contains(word) { keep(rest.substring(with: found.range)) }
                 }
                 if out.count > ChatLimit.kept { return nil }
             }
         }
-        for part in (rest as String).split(whereSeparator: { $0.isWhitespace || "\"'`<>()[]{},;".contains($0) }) where part.utf8.count >= 8 {
+        for place in nearLabels(rest as String) {
+            keepAll(rest.substring(with: place))
+            if out.count > ChatLimit.kept { return nil }
+        }
+        for place in walletWords(rest as String) { keep(rest.substring(with: place)) }
+        for part in (rest as String).split(whereSeparator: { $0.isWhitespace || "\"'`<>()[]{},;".contains($0) || !$0.isASCII }) where part.utf8.count >= 8 {   // Chinese has no blanks between its words
             if hasKey(String(part), but: isName) { keep(part.trimmingCharacters(in: CharacterSet(charactersIn: ".:!?"))) }
             if out.count > ChatLimit.kept { return nil }
+        }
+        return out
+    }
+
+    /// Only years, or days that nobody was born on: "2019-2023", "2027-01-15". This year and the last one count as such.
+    private static func isDay(_ piece: String) -> Bool {
+        var numbers = piece.split { !$0.isASCII || !$0.isNumber }.map(String.init)[...]
+        guard !numbers.isEmpty, !piece.contains("+"), !piece.contains("(") else { return false }
+        let now = Calendar(identifier: .gregorian).component(.year, from: Date())
+        func isSmall(_ text: String) -> Bool { text.count <= 2 && (1...31).contains(Int(text) ?? 0) }
+        while !numbers.isEmpty {
+            let three = Array(numbers.prefix(3))
+            if three.count == 3, let that = year(three[0]) ?? year(three[2]), that >= now - 1, isSmall(three[1]), isSmall(year(three[0]) == nil ? three[0] : three[2]) { numbers = numbers.dropFirst(3) }
+            else if year(numbers.first ?? "") != nil { numbers = numbers.dropFirst() } else { return false }
+        }
+        return true
+    }
+    private static func year(_ text: String) -> Int? { text.count == 4 ? Int(text).flatMap { (1800...2099).contains($0) ? $0 : nil } : nil }
+    /// "req.body.password", "z.string().min(8)", "</label>", "$PASSWORD": a line of a program, no secret.
+    private static func isCode(ofProgram piece: String) -> Bool {
+        piece.range(of: #"^(</?\p{L}|\$\{?\p{L}|\{\{)|^\p{L}+(\.\p{L}+)*\(|^\p{L}+(\.\p{L}+){2,}$"#, options: .regularExpression) != nil
+    }
+    private static let around = CharacterSet(charactersIn: ".:,;!?()[]{}<>|/=*_\"'`\u{201C}\u{201D}\u{201E}\u{2018}\u{2019}\u{201A}\u{AB}\u{BB}").union(.whitespacesAndNewlines)
+
+    /// Nobody can list all the ways in which people write a password down: in a table, below its label, behind the name of the user, in another language. So near
+    /// a word that speaks of one, everything stays that could be one: letters with digits, or four to eight digits.
+    private static func nearLabels(_ text: String) -> [NSRange] {
+        guard let labels = try? NSRegularExpression(pattern: label, options: .caseInsensitive), let secrets = try? NSRegularExpression(pattern: secret, options: .caseInsensitive),
+              let harmless = try? NSRegularExpression(pattern: noSecret, options: .caseInsensitive), let counted = try? NSRegularExpression(pattern: isCounted, options: .caseInsensitive) else { return [] }
+        let all = text as NSString
+        guard labels.firstMatch(in: text, range: NSRange(location: 0, length: all.length)) != nil else { return [] }
+        var out: [NSRange] = [], from = 0, below = false, table: (sign: unichar, count: Int)?
+        func signs(_ sign: unichar, _ line: NSRange) -> Int { (line.location..<NSMaxRange(line)).reduce(0) { $0 + (all.character(at: $1) == sign ? 1 : 0) } }
+        while from < all.length {
+            var end = 0, next = 0
+            all.getLineStart(nil, end: &next, contentsEnd: &end, for: NSRange(location: from, length: 0))
+            let line = NSRange(from..<end)
+            from = next
+            if all.rangeOfCharacter(from: .alphanumerics, range: line).location == NSNotFound { continue }              // an empty line, or the one below the head of a table
+            var places: [NSRange] = []
+            if let now = table { if signs(now.sign, line) >= now.count { places = [line] } else { table = nil } }
+            if below { places.append(NSRange(location: line.location, length: min(line.length, 120))) }
+            below = false
+            let found = labels.matches(in: text, range: line)
+            if !found.isEmpty, table == nil, let sign = [124, 9, 44, 59].first(where: { signs($0, line) > 0 }) { table = (sign, signs(sign, line)) }
+            for found in found {
+                let after = NSRange(NSMaxRange(found.range)..<end)
+                if let last = places.last, NSMaxRange(last) >= after.location { places[places.count - 1] = NSRange(last.location..<max(NSMaxRange(last), min(end, after.location + 120))) } else { places.append(NSRange(location: after.location, length: min(after.length, 120))) }
+                // "Password" alone in its line: it stands in the next one.
+                below = after.length < 40 && all.rangeOfCharacter(from: .alphanumerics, range: after).location == NSNotFound
+            }
+            for place in places {
+                for found in secrets.matches(in: text, range: place) where harmless.firstMatch(in: text, range: found.range) == nil {
+                    let front = max(line.location, found.range.location - 24)
+                    if counted.firstMatch(in: text, range: NSRange(front..<found.range.location)) == nil { out.append(found.range) }
+                    if out.count > ChatLimit.kept * 2 { return out }
+                }
+            }
+        }
+        return out
+    }
+    private static let label = #"pass(?:words?|wort|wörter|codes?|phrases?|wd)|kennw(?:ort|örter)|geheimzahl|(?<!\p{L})(?:pwd|pw|senha|contrase[nñ]as?|clave|m?pins?|puk|otp|(?-i:TAN)|cv[vcn]2?|c[oó]digo|credentials|zugangsdaten|login[ \t]{0,3}[:=]|log-?in (?:data|details)|user(?:name)?[ \t]{0,3}[:=]|(?:wi-?fi|wlan|network|security|encryption|master|secret|api|access)[ _-]?(?:key|schlüssel))(?!\p{L})|(?:one[ -]?time|verification|verify|security|login|sign-?in|access|confirmation|activation|sms|sicherheits|bestätigungs|zugangs|einmal|aktivierungs|door|gate|alarm|tür)[ -]?codes?(?!\p{L})"#
+    /// "Sommer2024", "4711", "482 913"
+    private static let secret = #"(?<![\p{L}\p{N}])(?:(?=[^\s|,;:=/<>"'`(){}\[\]]{0,60}\d)(?=[^\s|,;:=/<>"'`(){}\[\]]{0,60}\p{L})[^\s|,;:=/<>"'`(){}\[\]]{4,64}|\d{4,8}|\d{3,4}[ -]\d{3,4})(?![\p{L}\p{N}])"#
+    /// Years, "16GB", "2.4GHz", "sha256", "v1.96", "2024-05-12"
+    private static let noSecret = #"^(?:(?:19|20)\d\d(?:[ -](?:19|20)\d\d)?|v?\d{1,4}(?:[.,]\d+)*\p{L}{1,3}[.!?]?|v\d[\d.]*|(?:sha|md|utf|base|aes|rsa|oauth|ipv|http|argon|bcrypt|ed|es|mp|tls|ssl|rfc|iso|web|log|hmac|pbkdf|win|java|php|python|swift|react|vue|node|ios|macos)-?\d[\w.-]{0,8})$"#
+    /// "error code: 1006", "port 5432"
+    private static let isCounted = #"(?:(?:error|exit|return|status|postal|zip|area|country|response|http)[ _-]?code|ports?|line|issue|build|version|page|rfc|iso)["'`]?[ \t]{0,3}[:=#]?[ \t]{0,3}["'`]?$"#
+
+    /// The words that open a wallet: twelve or more in a row, also over several lines, with numbers or dashes in front.
+    private static func walletWords(_ text: String) -> [NSRange] {
+        guard let labels = try? NSRegularExpression(pattern: #"(?<!\p{L})(?:(?:pass|recovery|seed|backup|wallet|secret|mnemonic)[ _-]?(?:phrase|words|seed)|mnemonic|seed)(?!\p{L})"#, options: .caseInsensitive),
+              let word = try? NSRegularExpression(pattern: #"\G[\s,;:=\-*\u2022"'`]{0,8}(?:\d{1,2}[.):]?[ \t]{0,3})?\p{L}{3,8}(?!\p{L})"#) else { return [] }
+        let all = text as NSString
+        var out: [NSRange] = []
+        for found in labels.matches(in: text, range: NSRange(location: 0, length: all.length)) where found.range.location >= (out.last.map(NSMaxRange) ?? 0) {
+            var end = NSMaxRange(found.range), count = 0
+            while count < 48, let next = word.firstMatch(in: text, options: .withoutAnchoringBounds, range: NSRange(end..<all.length)) { (end, count) = (NSMaxRange(next.range), count + 1) }
+            if count >= 12 { out.append(NSRange(found.range.location..<end)) }
         }
         return out
     }
@@ -321,28 +419,30 @@ struct ChatWall {
         (#"(?<![\p{L}\p{N}])\p{L}{1,3}\d{6,}\p{L}{0,2}(?![\p{L}\p{N}])"#, .whole),
         (#"(?-i)(?<![\p{L}\p{N}])[A-Z]{2}(?: ?\d{2}){3} ?[A-Z](?![\p{L}\p{N}])"#, .whole),
         // A code that was sent: "verification code: 482913", "482913 is your code". Not "error code: 1006"
-        (#"(?<!\p{L})(?<!(?:error|exit|return|status|postal|zip|area|country|response|http)[ _-])(?:code|otp|tan)["'`*]{0,3}(?:[ \t]{0,3}[:=]|[ \t]{1,3}(?:is|ist|was|lautet)\b(?:[ \t]{0,3}[:=])?|(?=[ \t]{1,3}\d(?:[ -]?\d){4}))[\s"'`*]{0,6}(?<value>\d(?:[ -]?\d){3,8})(?!\d)"#, .value),
+        (#"(?<!\p{L})(?<!(?:error|exit|return|status|postal|zip|area|country|response|http)[ _-])(?:\p{L}{0,20}code|otp|tan)["'`*)]{0,3}(?:[ \t]{1,3}(?:for|from|für|von)(?:[ \t]{1,3}[\p{L}\p{N}'’_-]{1,20}){1,4}?)?(?:[ \t]{0,3}[:=]|[ \t]{1,3}(?:is|ist|was|lautet|es|ay)\b(?:[ \t]{0,3}[:=])?|(?=[ \t]{1,3}\d(?:[ -]?\d){4}))[\s"'`*]{0,6}(?<value>\d(?:[ -]?\d){3,8})(?!\d)"#, .value),
         (#"(?<!\p{L})(?:cvv|cvc|cvn)2?["'`*]{0,3}(?:[ \t]{0,3}[:=]|[ \t]{1,3}is\b)?[\s"'`*]{0,6}(?<value>\d{3,4})(?!\d)"#, .value),
-        (#"(?<![\p{L}\p{N}])(?<value>\d(?:[ -]?\d){3,8})[ \t]{1,3}(?:is|ist)[ \t]{1,3}(?:your|my|dein|ihr|mein)\b[^\n\r.]{0,40}\bcode\b"#, .value),
+        (#"(?<![\p{L}\p{N}])(?<value>\d(?:[ -]?\d){3,8})[ \t]{1,3}(?:is|ist|es|ay)[ \t]{1,3}(?:the|your|my|dein|ihr|mein|tu|su|ang)\b[^\n\r.]{0,40}(?:code|\botp|\bpin|\btan|c[oó]digo|password|passcode)\b"#, .value),
         (strong + place + sign + value + more, .words), (weak + place + sign + value + more, .words), (strong + place + tells + value + more, .told),
         (#"(?<!\p{L})(?:pass|pw|pin(?:[ -]?(?:code|number))?|puk)\d{0,2}(?!\p{L})"# + place + tells + value, .value),
         // "my password hunter22", "change it to …", "PIN 4711"
         (strong + #"(?:[ \t]{1,3}(?:to|as|auf))?[ \t]{1,3}["'`*(]{0,3}(?<value>(?=[^\s,;]{0,40}\d)(?=[^\s,;]{0,40}\p{L}|\d{4})[^\s"'`*,;()]{4,200})"#, .value),
         (#"(?<!\p{L})(?:pw|pin(?:[ -]?(?:code|number))?|puk)[ \t]{1,3}(?<value>\d{4,12})(?!\d)"#, .value),
         (#"(?<!\p{L})(?:token|secret|(?:api|access|secret|private|licen[cs]e|product|serial)[ _-]?(?:key|token|code))"# + place + "(?:" + sign + "|" + tells + ")" + value, .value),
+        (#"\bcurl\b[^\n\r]{0,200}?[ \t](?:-u|--user)[ =]?["']?[^\s:"']{1,60}:(?<value>[^\s"']{3,100})"#, .value), (#"\bmysql\w*\b[^\n\r]{0,100}?[ \t]-p(?<value>[^\s"'=]{3,100})"#, .value),
         // The words of a wallet, in one line or each in its own
         (#"(?<!\p{L})(?:pass|recovery|seed|backup|wallet|secret|mnemonic)[ _-]?(?:phrase|words|seed)\b(?:[^\n\r:=]{0,40}[:=]|[ \t]{1,3}(?:is|are|ist)\b)[\s"'`*\d.)]{0,8}(?<value>\p{L}[^\s,;]{1,40})[^\n\r]{0,300}(?:[\n\r]{1,2}[ \t]*(?:\d{1,2}[.):]?[ \t]*)?\p{L}{3,8}[ \t]*(?=[\n\r]|$)){0,24}"#, .words)
     ]
     /// "Password", "DB_PASS", "Wi-Fi". `place`: "… for my laptop at home"
-    private static let strong = #"(?<!\p{L})(?:pass(?:words?|wort|codes?|phrases?|wd)|kennwort|pwd|senha|contrase[nñ]a|code[ -]?word|safe[ -]?word)\d{0,2}(?!\p{L})"#
-    private static let weak = #"(?<!\p{L})(?:pass|pw|pin(?:[ -]?(?:code|number))?|puk|wi-?fi|(?:network|security|encryption|master)[ -]?key)\d{0,2}(?!\p{L})"#
-    private static let place = #"["'`*)]{0,3}(?:[ \t]{1,3}(?:for|of|to|on|at|in|from|für|von|vom|zum|im)(?:[ \t]{1,3}[\p{L}\p{N}'’_-]{1,20}){1,5}?)?"#
-    private static let sign = #"(?:[ \t]{1,3}(?:is|ist|was|lautet))?["'`*]{0,3}[ \t]{0,3}[:=]"#, tells = #"[ \t]{1,3}(?:is|ist|was|lautet)\b"#
+    private static let strong = #"(?:pass(?:words?|wort|codes?|phrases?|wd)|kennwort|(?<!\p{L})(?:pwd|senha|contrase[nñ]a|clave|code[ -]?word|safe[ -]?word))\d{0,2}(?!\p{L})"#
+    private static let weak = #"(?<!\p{L})(?:pass|pw|m?pin(?:[ -]?(?:code|number))?|puk|wi-?fi|(?:wi-?fi|wlan|network|security|encryption|master)[ -]?(?:key|schlüssel))\d{0,2}(?!\p{L})"#
+    private static let place = #"["'`*)]{0,3}(?:[ \t]{1,3}(?:ko|mo|namin|natin)\b)?(?:[ \t]{1,3}(?:for|of|to|on|at|in|from|für|von|vom|zum|im|de|del|para|ng|sa)(?:[ \t]{1,3}[\p{L}\p{N}'’_-]{1,20}){1,5}?)?"#
+    private static let sign = #"(?:[ \t]{1,3}(?:is|ist|was|lautet|es|ay))?["'`*]{0,3}[ \t]{0,3}[:=]"#, tells = #"[ \t]{1,3}(?:is|ist|was|lautet|es|ay)\b"#
     private static let value = #"[\s"'`*]{0,6}(?<value>[^\s"'`*,;]{3,200})"#, more = #"(?:[ \t]{1,3}[^\s,;.!?]{1,40}){0,7}"#
     /// "password: string", "the password is required": rules and forms, no password
     private static let noPassword = Set(("string str text varchar char int integer number numeric bool boolean null nil none true false undefined any value bearer example required require requires optional needed necessary missing empty blank min minimum "
         + "max maximum at least most more less than too very not never always no yes field input type hidden masked hashed hash bcrypt argon stored saved sent shown visible encrypted plain valid invalid correct incorrect wrong right weak strong short long "
         + "safe secure unsafe easy hard obvious old new public private unknown lost forgotten changed reset set used being only also still now then when where what which how why if the an your my our his her their this that these see same different unique "
+        + "mindestens höchstens muss müssen darf ist sind alle erforderlich debe tener mínimo mínima obligatoria obligatorio necesaria necesario enter repeat choose confirm enabled disabled closed open "
         + "random free fast slow good bad available included off on in to for from with without and or but as by of it its must should can could will would may might do does").split(separator: " ").map(String.init))
 
     /// "evaluateJavaScriptAsync", "max_tokens_2026": words that somebody put together, no code.

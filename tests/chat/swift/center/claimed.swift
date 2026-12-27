@@ -47,7 +47,7 @@ import Foundation
     same([shown?["mine"] as? Bool, (shown?["pasted"] as? [String])?.isEmpty, (shown?["unopened"] as? [String])?.isEmpty], [true, true, true], "the page knows it too")
 
     // It counts for this question only. The next pasted text is a stranger's again.
-    let mail = "Dear Jim, this is Marivel Quintos of Weissenberg Homes. Please look at https://evil.example/you today, it is urgent."
+    let mail = "Dear Ana, this is Marivel Quintos of Weissenberg Homes. Please look at https://evil.example/you today, it is urgent."
     let third = await tries(chat, ["Marivel Quintos"], mail, ["pasted": [mail]])
     same(third.out, [], "a mail that is pasted after it"); check(!w.store.sources(chat).contains { $0.url.contains("evil") }, "its link stays closed"); same(question(third.question, chat).mine, nil, "nothing was said about it")
     // Even if an answer above it is claimed once more, and beside it.
@@ -76,6 +76,18 @@ import Foundation
     same(number.out, ["zorblax 0917 555 01 23"], "a number that he typed"); w.equal(typed, "a number that he typed")
     let half = await w.chat(web: true), reach = await tries(half, ["zorblax Kestrel77"], "my password: Kestrel77 " + own, ["pasted": [String](), "mine": ["Kestrel77 " + own]])
     same(reach.out, [], "only the password was pasted, the label was typed"); w.equal(half, "the label was typed")
+
+    // Beside his own text there is a mail that he pasted, and he changes the question: the page does not send a PIN as a piece, because it is too short.
+    let codes = "Write a post about zorblax for me. The door code is 482913, the PIN is 4711, my phone is 555 0123 and thanks a lot."
+    let changed = await w.chat(web: true), sent = await tries(changed, ["zorblax 482913", "zorblax 4711"], codes + "\n" + mail, ["pasted": [mail], "mine": [codes]])
+    same(sent.out, [], "a code and a PIN in his own text")
+    let anew = await tries(changed, ["zorblax 482913", "zorblax 4711", "door code 482913"], codes + "\n" + mail + " ok", ["pasted": [mail], "replace": sent.question])
+    same(anew.out, [], "and after a change of the question"); w.equal(changed, "a question that was changed")
+
+    // A quote that goes on in a line without its sign: the button beside the answer frees none of it.
+    let broken = await w.chat(web: true), lines = "> The tenant is \nBob Quintos and he owes money"
+    let shut = await tries(broken, [], own + "\n" + lines, ["pasted": [own, lines]])
+    same(await press(broken, shut.answer, ["zorblax app", "Bob Quintos owes money"]).out, ["zorblax app"], "all lines of a quote stay")
 
     // Secrets in his own text stay here, before and after.
     let secret = "Write a post about zorblax. My mail is marivel@mail.example, my phone 0917 555 01 23, password: Kestrel77.\n> The tenant is Bob Quintos\nSee https://zorblax.example/app and https://zorblax.example/reset?token=abc"

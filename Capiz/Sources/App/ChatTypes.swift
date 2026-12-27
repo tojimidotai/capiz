@@ -99,6 +99,20 @@ enum ChatText {
     /// question could then never be sent. For every text that comes from outside of Swift.
     static func whole(_ text: String) -> String { String(decoding: Array(text.utf8), as: UTF8.self) }
 
+    /// Where a piece stands in a text, in UTF-16.
+    static func places(of piece: String, in text: String, _ how: NSString.CompareOptions = .literal) -> [Range<Int>] {
+        let all = text as NSString
+        var out: [Range<Int>] = [], from = 0
+        while from < all.length, !piece.isEmpty {
+            let found = all.range(of: piece, options: how, range: NSRange(location: from, length: all.length - from))
+            guard found.location != NSNotFound, found.length > 0 else { break }
+            out.append(found.location..<(found.location + found.length))
+            from = found.location + found.length
+        }
+        // "é" can be one sign or two. For Swift both are the same text.
+        return out.isEmpty && how == .literal && text.contains(piece) ? places(of: piece, in: text, []) : out
+    }
+
     /// The beginning, at most `size` in UTF-16, never through a letter.
     static func cut(_ text: String, _ size: Int) -> String {
         guard text.utf16.count > size else { return text }
@@ -944,7 +958,18 @@ struct ChatMessage: CodeShape {
     /// knows, only a short line counts as typed.
     var strange: [String] { pasted ?? (text.utf16.count > ChatLimit.ownText || text.contains(where: \.isNewline) ? [text] : []) }
     /// What the owner wrote himself.
-    var own: String { strange.sorted { $0.utf16.count > $1.utf16.count }.reduce(text) { $0.replacingOccurrences(of: $1, with: "\n") } }
+    var own: String {
+        let all = text as NSString
+        var out = "", at = 0
+        // All places at once: two pieces can share some letters, and then what is left of the second one is not his either.
+        for place in strange.flatMap({ ChatText.places(of: $0, in: text) }).sorted(by: { $0.lowerBound < $1.lowerBound }) where place.upperBound > at {
+            if place.lowerBound >= at { out += all.substring(with: NSRange(at..<place.lowerBound)) + "\n" }
+            at = place.upperBound
+        }
+        return out + all.substring(from: at)
+    }
+    /// A quote came out of a file or a page: the page puts ">" in front of it.
+    static func isQuote(_ piece: String) -> Bool { piece.first { !$0.isWhitespace } == ">" }
 }
 
 // MARK: - The parts (section 7.5)

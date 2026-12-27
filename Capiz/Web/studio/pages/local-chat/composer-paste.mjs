@@ -105,8 +105,15 @@ export function partsOfPaste(text) {
 }
 /** A quote came out of a file or a page. It stays a piece of its own, also if what stands beside it was pasted too. */
 const isQuote = (piece) => piece.trimStart().startsWith('>');
-/** Whether a person can say of a pasted piece that it is his own text. What the page put there itself, a quote or the name of a file, is not. */
-export const isOwnable = (piece) => partsOfPaste(piece).length > 0 && !isQuote(piece);
+/** The lines of a quote, each with its sign. */
+export const quoteOf = (text) => text.trim().split(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/).map((line) => `> ${line}`).join('\n');
+/** What the side view puts there: `sideAskSource`, `sideAskPage`, `sideAskFile`. */
+const ASK = /^About [^\n]{0,200}:$/;
+/**
+ * Whether a person can say of a pasted piece that it is his own text. What the page put there itself, a quote or the name of a file, is not. A rest of a pasted
+ * text counts, however short it is: Capiz holds that back too.
+ */
+export const isOwnable = (piece) => piece.length >= REST && !isQuote(piece) && !ASK.test(piece.trim());
 /** The parts of an older question about which nothing is known. */
 const partsOfGuess = (text) => (text.length > TYPED || LINES.test(text) ? whole(text) : []);
 const withMine = (words, mine) => (mine.length ? { ...words, mine } : words);
@@ -125,6 +132,8 @@ function without(parts, text) {
   for (const [from, to] of [...parts, [text.length, text.length]]) { if (at < from) out.push([at, from]); at = Math.max(at, to); }
   return out;
 }
+/** These parts, but not this place in them. */
+const around = (parts, [from, to]) => parts.flatMap(([a, b]) => (to <= a || from >= b ? [[a, b]] : [[a, from], [to, b]].filter(([c, d]) => c < d)));
 function placesOf(pieces, text) {
   const out = [];
   for (const piece of pieces) for (let at = text.indexOf(piece); piece && at >= 0; at = text.indexOf(piece, at + piece.length)) out.push([at, at + piece.length]);
@@ -182,8 +191,10 @@ export function wordsAfter({ text: old, parts, mine = [] }, text, { at = text.le
   const [from, to, end] = difference(old, text, at, start);
   onGone(to - from);
   const moved = (list) => list.map(([a, b]) => (to <= a ? [a + end - to, b + end - to] : from >= b ? [a, b] : [from > a ? a : end, to < b ? b + end - to : from])).filter(([a, b]) => a < b);
-  // What comes in is never his own by itself, also in the middle of a text that is.
-  return withMine({ text, parts: joined([...moved(parts), ...partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from])], text) }, joined(moved(mine), text));
+  // What comes in is never his own by itself, also in the middle of a text that is. A quote stays apart from the text around it.
+  const news = partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from]), quotes = news.filter((part) => isQuote(text.slice(...part)));
+  const beside = (list) => quotes.reduce(around, moved(list));
+  return withMine({ text, parts: joined([...beside(parts), ...news], text) }, joined(beside(mine), text));
 }
 
 /** The words of one field while somebody writes in it. */

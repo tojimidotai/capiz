@@ -5,7 +5,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { build, play, skip } from './tool.mjs';
-import { createWords, isOwnable, partsOfPaste, piecesOf, wordsAfter, wordsBelow, wordsOf } from '../../../Capiz/Web/studio/pages/local-chat/composer-paste.mjs';
+import { createWords, isOwnable, partsOfPaste, piecesOf, quoteOf, wordsAfter, wordsBelow, wordsOf } from '../../../Capiz/Web/studio/pages/local-chat/composer-paste.mjs';
 
 const HELP = `
   const $ = (what) => document.querySelector('.hs-page ' + what) ?? document.querySelector(what);
@@ -1167,8 +1167,16 @@ test('"This is my own text" counts for what stands there, and never for what is 
   assert.deepEqual(piecesOf(first.now).map(isOwnable), [false, true], 'behind a quote the button is there too');
   const again = wordsOf({ text: `${LETTER}\n${quote} ok?`, pasted: [quote], mine: true });
   assert.deepEqual([piecesOf(again), piecesOf({ text: again.text, parts: again.mine })], [[quote], [LETTER]], 'and when the question is changed');
-  // A quote and the name of a file come from the page itself.
-  assert.deepEqual([LINE, LETTER, `> ${LINE}`, ` > ${LETTER}`, 'About “Maria Sample.pdf”:', ADDRESS].map(isOwnable), [true, true, false, false, false, false]);
+  // In the middle of his text, and then he types in front of its sign; the button, "Undo" and the button again.
+  const [upper, lower] = [LETTER, LETTER.toUpperCase()], inside = createWords(), at = upper.length + 1;
+  paste(inside, `${upper}\n\n${lower}`);
+  inside.change(`${upper}\n${quote}\n\n\n${lower}`, { at: at + quote.length + 2, start: at, partsIn: () => [[0, quote.length]] });
+  inside.change(`${upper}\nlook: ${quote}\n\n\n${lower}`, { at: at + 6 });
+  for (const on of [true, false, true]) inside.claim(on);
+  assert.deepEqual([piecesOf(inside.now), mine(inside)], [[quote], [upper, lower]], 'a quote in the middle of a text');
+  assert.equal(quoteOf(' one\u2028two\r\nthree\ffour '), '> one\n> two\n> three\n> four');
+  // A quote and the name of a file come from the page itself. What is left of a pasted text is held back however short it is, so it has the button.
+  assert.deepEqual([LINE, LETTER, `> ${LINE}`, ` > ${LETTER}`, 'About “Maria Sample.pdf”:', 'About page 3 of “Maria Sample.pdf”:', 'About the page from pages.example:', ADDRESS, 'a short rest', 'word'].map(isOwnable), [true, true, false, false, false, false, false, true, true, false]);
 });
 
 /** As it happened: a person's own question, pasted as a whole. */

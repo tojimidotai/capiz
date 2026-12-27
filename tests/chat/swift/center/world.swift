@@ -170,6 +170,8 @@ final class SlowSearch: ChatAsking {
         }
     }
     private func take(_ event: [String: Any]) {
+        // A late word about the chat that was open before. The page passes over it too: `inOpen` in engine.mjs.
+        if ["message", "text", "think", "sources", "file", "room"].contains(event["t"] as! String), let chat = event["chat"] as? String, chat != outlet.chat { return }
         func add(_ key: String) {
             let id = event["message"] as! String
             guard var message = messages[id] else { check(false, "\(key) for a message that the page does not have"); return }

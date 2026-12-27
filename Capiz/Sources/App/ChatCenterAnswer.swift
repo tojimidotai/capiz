@@ -57,9 +57,10 @@ extension ChatCenter {
         guard mine.count == asked.count, !mine.contains(where: { $0.state == .failed }) else { throw ChatError(.bad_request) }
         guard asked.count <= ChatLimit.files, mine.filter({ $0.kind == .picture }).count <= ChatLimit.pictures else { throw ChatError(.file_many) }
         var parent = meta.leaf
+        var before: [String] = []
         if let replace {
             guard let old = store.message(replace, chat: chat), old.role == .user else { throw ChatError(.gone) }
-            parent = old.parent
+            (parent, before) = (old.parent, old.pasted ?? [])
         }
         func clean(_ piece: String) -> String { omlx.withoutKey(ChatText.whole(piece)).trimmingCharacters(in: .whitespacesAndNewlines) }
         let text = omlx.withoutKey(ChatText.whole(text)), pieces = pasted?.map(clean), claimed = own.map(clean).filter { !$0.isEmpty }
@@ -69,6 +70,8 @@ extension ChatCenter {
         if let pieces { question.pasted = pieces.allSatisfy { $0.isEmpty || text.contains($0) } ? pieces.filter { !$0.isEmpty } : [text] }
         // The same for what he calls his own.
         if !claimed.allSatisfy({ text.contains($0) }) { question.pasted = [text] } else if !claimed.isEmpty { claim(&question, claimed, chat) }
+        // A question that was changed: the page does not send short pieces, such as a PIN that Capiz had found in his own text. They stay here all the same.
+        if let known = question.pasted { question.pasted = known + before.filter { one in text.contains(one) && !(known + claimed).contains { $0.contains(one) } } }
         let sources = look(&question, claimed, meta)
         if let error = store.append(question, chat: chat) { throw error }
         let run: ChatRun
@@ -97,9 +100,10 @@ extension ChatCenter {
     func again(_ chat: String, _ id: String, _ how: ChatHow, own: Bool = false) throws -> String {
         let meta = try ready(chat)
         guard let old = store.message(id, chat: chat), old.role == .model, let question = old.parent else { throw ChatError(.gone) }
-        if own, var mine = store.message(question, chat: chat), mine.mine != true, !mine.strange.isEmpty {
-            let pieces = mine.strange
-            claim(&mine, pieces, chat, all: true)
+        if own, var mine = store.message(question, chat: chat), mine.mine != true, mine.strange.contains(where: { !ChatMessage.isQuote($0) }) {
+            let pieces = mine.strange.filter { !ChatMessage.isQuote($0) }
+            mine.pasted = mine.strange.filter(ChatMessage.isQuote)
+            claim(&mine, pieces, chat)
             mine.web = meta.webEver ? meta.web : nil
             let sources = look(&mine, pieces, meta)
             if let error = store.append(mine, chat: chat) { throw error }
@@ -167,17 +171,17 @@ extension ChatCenter {
         return ChatSentFile(id: file.id, from: from, to: max(from, asked.to == 0 ? file.pages : min(asked.to, file.pages)), of: file.pages)
     }
 
-    /// These pieces of the question are the owner's own text, he said. What `ChatWall` finds in them stays a stranger's all the same. `all`: they are everything
-    /// that was pasted.
-    private func claim(_ question: inout ChatMessage, _ pieces: [String], _ chat: String, all: Bool = false) {
-        let rest = all ? [] : question.strange, places = pieces.flatMap { ChatWall.places(of: $0, in: question.text) }
+    /// These pieces of the question are the owner's own text, he said. What `ChatWall` finds in them stays a stranger's all the same, and
+    /// so does what else is in `pasted`.
+    private func claim(_ question: inout ChatMessage, _ pieces: [String], _ chat: String) {
+        let rest = question.strange, places = pieces.flatMap { ChatText.places(of: $0, in: question.text) }
         // Looked for in the whole text, because a piece can be a part of what it belongs to: only "hunter2" of "password: hunter2". What reaches into a piece
         // stays as well; what he typed himself, beside it, does not.
         let kept = ChatWall.kept(in: question.text, names: store.files(chat).map(\.name), pieces: pieces)
-            .map { kept in kept.filter { one in ChatWall.places(of: one, in: question.text).contains { one in places.contains { $0.overlaps(one) } } } }
+            .map { kept in kept.filter { one in ChatText.places(of: one, in: question.text).contains { one in places.contains { $0.overlaps(one) } } } }
         question.pasted = rest + (kept ?? pieces)
         // A quote is nobody's own text: beside one there is nothing left to say.
-        question.mine = rest.allSatisfy { $0.hasPrefix(">") } ? true : nil
+        question.mine = rest.allSatisfy(ChatMessage.isQuote) ? true : nil
     }
 
     /// The web addresses of a question. Those that the owner typed, or that stand in his own text, become sources: the model may open them. What was pasted is left
