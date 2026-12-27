@@ -4,6 +4,7 @@ setvbuf(stdout, nil, _IOLBF, 0)
 testPlain()
 testWords()
 testWall(); testWays(); testLast(); testReaders(); testForm()
+testClaimed()
 testStream()
 testRequest()
 Task { @MainActor in

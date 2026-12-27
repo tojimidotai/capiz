@@ -50,8 +50,8 @@ extension ChatCenter {
         return try settleModel(chat) ?? existing(chat)
     }
 
-    /// `pasted`: what the owner did not write himself, as the page saw it; nil: the page does not know.
-    func send(_ chat: String, _ text: String, files asked: [ChatSentFile], pasted: [String]? = nil, replace: String?, from outlet: ChatOutlet?) throws -> (question: String, answer: String) {
+    /// `pasted`: what the owner did not write himself, as the page saw it; nil: the page does not know. `mine`: what he pasted and then called his own text.
+    func send(_ chat: String, _ text: String, files asked: [ChatSentFile], pasted: [String]? = nil, mine own: [String] = [], replace: String?, from outlet: ChatOutlet?) throws -> (question: String, answer: String) {
         var meta = try ready(chat)
         let known = store.files(chat), mine = asked.compactMap { ask in known.first { $0.id == ask.id } }
         guard mine.count == asked.count, !mine.contains(where: { $0.state == .failed }) else { throw ChatError(.bad_request) }
@@ -61,13 +61,15 @@ extension ChatCenter {
             guard let old = store.message(replace, chat: chat), old.role == .user else { throw ChatError(.gone) }
             parent = old.parent
         }
-        let text = omlx.withoutKey(ChatText.whole(text)), pieces = pasted?.map { omlx.withoutKey(ChatText.whole($0)).trimmingCharacters(in: .whitespacesAndNewlines) }
+        func clean(_ piece: String) -> String { omlx.withoutKey(ChatText.whole(piece)).trimmingCharacters(in: .whitespacesAndNewlines) }
+        let text = omlx.withoutKey(ChatText.whole(text)), pieces = pasted?.map(clean), claimed = own.map(clean).filter { !$0.isEmpty }
         var question = ChatMessage(id: store.nextMessage(chat), parent: parent, role: .user, at: clock(), text: text, day: ChatCenter.day.string(from: Date()),
                                    files: zip(asked, mine).map(ChatCenter.pages), web: meta.webEver ? meta.web : nil)
         // A piece that is not there as it was pasted: something in this text is a stranger's, and nobody knows what. Then all of it is.
         if let pieces { question.pasted = pieces.allSatisfy { $0.isEmpty || text.contains($0) } ? pieces.filter { !$0.isEmpty } : [text] }
-        let typed = meta.web ? addresses(in: question.own) : [], sources = typed.isEmpty ? [] : store.add(typed, chat: chat)
-        question.typed = sources.isEmpty ? nil : sources.map(\.n)
+        // The same for what he calls his own.
+        if !claimed.allSatisfy({ text.contains($0) }) { question.pasted = [text] } else if !claimed.isEmpty { claim(&question, claimed, chat) }
+        let sources = look(&question, claimed, meta)
         if let error = store.append(question, chat: chat) { throw error }
         let run: ChatRun
         do { run = try begin(meta, question: question.id, how: .same) } catch {
@@ -91,10 +93,18 @@ extension ChatCenter {
         return (question.id, run.message.id)
     }
 
-    /// Another version of an answer.
-    func again(_ chat: String, _ id: String, _ how: ChatHow) throws -> String {
+    /// Another version of an answer. `own`: the owner says that what he pasted into the question is his own text. That is kept with this question, and with no other.
+    func again(_ chat: String, _ id: String, _ how: ChatHow, own: Bool = false) throws -> String {
         let meta = try ready(chat)
         guard let old = store.message(id, chat: chat), old.role == .model, let question = old.parent else { throw ChatError(.gone) }
+        if own, var mine = store.message(question, chat: chat), mine.mine != true, !mine.strange.isEmpty {
+            let pieces = mine.strange
+            claim(&mine, pieces, chat, all: true)
+            mine.web = meta.webEver ? meta.web : nil
+            let sources = look(&mine, pieces, meta)
+            if let error = store.append(mine, chat: chat) { throw error }
+            if !sources.isEmpty { emit(.sources(chat: chat, sources)) }
+        }
         let run = try begin(meta, question: question, how: how)
         if !ChatField.hasLetter(old.text) {                     // no version: it goes, and the way leads through the new one again
             store.forget(id, chat: chat)
@@ -157,14 +167,35 @@ extension ChatCenter {
         return ChatSentFile(id: file.id, from: from, to: max(from, asked.to == 0 ? file.pages : min(asked.to, file.pages)), of: file.pages)
     }
 
-    /// Addresses that the owner typed. What he pasted is left out of `own`: its addresses are a stranger's.
-    private func addresses(in own: String) -> [ChatSource] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
-        let found = detector.matches(in: own, range: NSRange(own.startIndex..., in: own)).compactMap(\.url)
-        return found.filter { $0.user == nil && $0.password == nil && $0.absoluteString.utf16.count <= ChatLimit.url }.prefix(ChatLimit.found).compactMap { url in
-            let site = ChatText.site(url.absoluteString)
-            return site.isEmpty ? nil : ChatSource(n: 0, url: url.absoluteString, site: site, title: site, snippet: "", by: .owner)
+    /// These pieces of the question are the owner's own text, he said. What `ChatWall` finds in them stays a stranger's all the same. `all`: they are everything
+    /// that was pasted.
+    private func claim(_ question: inout ChatMessage, _ pieces: [String], _ chat: String, all: Bool = false) {
+        let rest = all ? [] : question.strange
+        // Looked for in the whole text, because a piece can be a part of what it belongs to: only "hunter2" of "password: hunter2".
+        let kept = ChatWall.kept(in: question.text, names: store.files(chat).map(\.name)).map { kept in kept.filter { one in pieces.contains { $0.contains(one) } } }
+        question.pasted = rest + (kept ?? pieces)
+        question.mine = rest.isEmpty ? true : nil
+    }
+
+    /// The web addresses of a question. Those that the owner typed, or that stand in his own text, become sources: the model may open them. What was pasted is left
+    /// out of `own`: its addresses are a stranger's, and the page and the model hear that they stayed closed.
+    private func look(_ question: inout ChatMessage, _ claimed: [String], _ meta: ChatMeta) -> [ChatSource] {
+        (question.typed, question.unopened) = (nil, nil)
+        guard meta.web else { return [] }
+        let own = Set(ChatWall.links(in: question.own).map(\.url)), given = question.strange + claimed
+        var open: [ChatSource] = [], closed: [String] = []
+        for link in ChatWall.links(in: question.text) {
+            let site = ChatText.site(link.url.absoluteString), isOpen = own.contains(link.url)
+            // "build.sh" and "README.md" in a pasted text are names of files, although there are such addresses.
+            guard !site.isEmpty, !link.isBare || isOpen && !claimed.contains(where: { $0.contains(link.text) }) else { continue }
+            if isOpen, link.url.user == nil, link.url.password == nil, link.url.absoluteString.utf16.count <= ChatLimit.url {
+                if open.count < ChatLimit.found, !open.contains(where: { $0.url == link.url.absoluteString }) { open.append(ChatSource(n: 0, url: link.url.absoluteString, site: site, title: site, snippet: "", by: .owner)) }
+            } else if closed.count < ChatLimit.found, !closed.contains(site), given.contains(where: { $0.contains(link.text) }) { closed.append(site) }
         }
+        let sources = open.isEmpty ? [] : store.add(open, chat: meta.id)
+        question.typed = sources.isEmpty ? nil : sources.map(\.n)
+        question.unopened = closed.isEmpty ? nil : closed
+        return sources
     }
 
     // MARK: - The way of an answer

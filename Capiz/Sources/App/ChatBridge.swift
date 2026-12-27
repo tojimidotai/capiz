@@ -108,9 +108,9 @@ final class ChatBridge {
                                               temporary: v.flag("temporary"), draft: v.may("draft")), from: outlet).json
         case "chat.delete": return ["removed": try await delete(chat)]
         case "chat.send":
-            let ids = try center.send(chat, v.text("text"), files: v.files, pasted: v.pasted, replace: v.may("replace"), from: outlet)
+            let ids = try center.send(chat, v.text("text"), files: v.files, pasted: v.pasted, mine: v.mine, replace: v.may("replace"), from: outlet)
             return ["question": ids.question, "answer": ids.answer]
-        case "chat.again": return ["answer": try center.again(chat, message, ChatHow(rawValue: v.text("how")) ?? .same)]
+        case "chat.again": return ["answer": try center.again(chat, message, ChatHow(rawValue: v.text("how")) ?? .same, own: v.flag("own") == true)]
         case "chat.more": return ["answer": try center.more(chat, message)]
         case "chat.stop": return ["stopped": center.stop(chat)]
         case "chat.find":
@@ -365,6 +365,7 @@ private struct ChatValues {
         }
     }
     var pasted: [String]? { body["pasted"] as? [String] }
+    var mine: [String] { body["mine"] as? [String] ?? [] }
     var span: Range<Int>? {
         let pair = (body["passage"] as? [Any] ?? []).compactMap(CodeField.int)
         return pair.count == 2 ? pair[0]..<(pair[0] + pair[1]) : nil

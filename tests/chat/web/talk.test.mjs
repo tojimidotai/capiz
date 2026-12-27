@@ -5,7 +5,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { build, play, skip } from './tool.mjs';
-import { createWords, partsOfPaste, piecesOf, wordsAfter, wordsOf } from '../../../Capiz/Web/studio/pages/local-chat/composer-paste.mjs';
+import { createWords, isOwnable, partsOfPaste, piecesOf, wordsAfter, wordsBelow, wordsOf } from '../../../Capiz/Web/studio/pages/local-chat/composer-paste.mjs';
 
 const HELP = `
   const $ = (what) => document.querySelector('.hs-page ' + what) ?? document.querySelector(what);
@@ -1129,6 +1129,39 @@ test('a draft that nobody saw being typed is one piece from 80 letters on or wit
   assert.deepEqual(piecesOf(wordsAfter(known, `${known.text}\n${LETTER}`)), [`${LINE}\n${LETTER}`]);
 });
 
+test('"This is my own text" counts for what stands there, and never for what is pasted after it', () => {
+  const paste = (words, text, at = words.now.text.length) => words.change(words.now.text.slice(0, at) + text + words.now.text.slice(at), { at: at + text.length, start: at });
+  const mine = (words) => piecesOf({ text: words.now.text, parts: words.now.mine ?? [] });
+  const own = (text = LINE) => { const words = createWords(); paste(words, text); words.claim(); return words; };
+  assert.deepEqual([piecesOf(own().now), mine(own())], [[], [LINE]]);
+  // Typed inside of it: still his own.
+  const typed = own(); typed.change(LINE.replace('tenant', 'tenants'), { at: 11 });
+  assert.deepEqual([piecesOf(typed.now), mine(typed)], [[], [LINE.replace('tenant', 'tenants')]]);
+  // A letter behind it, in the middle of it, and in its place
+  const behind = own(); paste(behind, `\n${LETTER}`);
+  assert.deepEqual([piecesOf(behind.now), mine(behind)], [[LETTER], [LINE]]);
+  const middle = own(); paste(middle, LETTER, 20);
+  assert.deepEqual(piecesOf(middle.now), [LETTER]);
+  const instead = own(); instead.change(LETTER, { at: LETTER.length, start: 0 });
+  assert.deepEqual([piecesOf(instead.now), mine(instead)], [[LETTER], []]);
+  // Gone and back again, by undo or by hand: it has to be said once more.
+  const back = own(); back.change('x', { at: 1 }); back.change(LINE, { back: true });
+  assert.deepEqual([piecesOf(back.now), mine(back)], [[], [LINE]], 'undo brings back what was said, too');
+  const never = createWords(); paste(never, LETTER); never.change('x', { at: 1 }); paste(never, LINE); never.claim(); never.change(LETTER, { back: true });
+  assert.deepEqual([piecesOf(never.now), mine(never)], [[LETTER], []], 'but not what was never said');
+  const taken = own(); taken.claim(false);
+  assert.deepEqual([piecesOf(taken.now), mine(taken)], [[LINE], []]);
+  // Two drafts that come together, and a question that is changed
+  const both = wordsBelow(own().now, own(LETTER).now);
+  assert.deepEqual([both.parts, piecesOf({ text: both.text, parts: both.mine })], [[], [LINE, LETTER]]);
+  assert.deepEqual(wordsOf({ text: LINE, pasted: ['tenant'], mine: true }), { text: LINE, parts: [], mine: [[0, LINE.length]] });
+  // A quote and the name of a file come from the page itself.
+  assert.deepEqual([LINE, LETTER, `> ${LINE}`, ` > ${LETTER}`, 'About “Maria Sample.pdf”:', ADDRESS].map(isOwnable), [true, true, false, false, false, false]);
+});
+
+/** As it happened: a person's own question, pasted as a whole. */
+const PROMPT = 'hey, help me write a post about my new app, and search the web https://pages.example/capiz';
+
 describe('what was pasted', { skip, concurrency: 4 }, () => {
   // Real input, so that undo is WebKit's own; the paste itself is played, because the clipboard of the Mac is never touched.
   const WORDS = `${PASTE}
@@ -1159,6 +1192,71 @@ describe('what was pasted', { skip, concurrency: 4 }, () => {
     for (const name of ['behind', 'around', 'dropped']) assert.deepEqual([name, seen[name].pasted, seen[name].text.startsWith(LETTER)], [name, [LETTER], true]);
     assert.deepEqual(seen.quote, { text: '> Maria Sample\n\nshort: who is this?', pasted: ['> Maria Sample'] }, 'a passage of a file is not typed, however short it is');
     assert.deepEqual(seen.about.pasted, ['About “Maria Sample.pdf”:'], 'and neither is the name of a file that a button put there');
+  });
+  const OWN = `${WORDS}
+      const PROMPT = ${JSON.stringify(PROMPT)};
+      const line = () => { const at = $$('.hs-lc-line').find((entry) => shown(entry) && /text/i.test(entry.textContent)); return at ? at.textContent : ''; };
+      const hit = async (words) => { button(words).click(); await settle(); };`;
+  test('"This is my own text" stands above the field with web search on, and counts until something else is pasted', async () => {
+    const seen = await look('file', `${OWN}
+      const out = {}, mine = () => { const { text, pasted, mine } = sent('send').at(-1); return { text, pasted, mine }; };
+      pasteIn(PROMPT); await settle(); out.off = line(); type('');
+      $('.hs-lc-web').click(); await settle();
+      write('short'); await settle(); out.typed = line(); type('');
+      await go('composer', { text: LINE, quote: true }); await settle(); out.quote = line(); type('');
+      pasteIn(PROMPT); await settle(); out.pasted = line();
+      await hit('This is my own text'); out.own = line(); out.cursor = document.activeElement === field;
+      await hit('Undo'); out.undone = line(); await hit('This is my own text');
+      write(' Thanks'); await settle(); out.goesOn = line();
+      await send(); out.first = mine();
+      out.after = line();
+      pasteIn(PROMPT); await settle(); await hit('This is my own text'); write(' '); pasteIn(LETTER); await settle(); out.more = line();
+      await send(); out.second = mine();
+      return out;`);
+    assert.deepEqual([seen.off, seen.typed, seen.quote], ['', '', ''], 'without the web nothing leaves the Mac, and a quote is nobody’s own text');
+    assert.match(seen.pasted, /^Pasted text: its links stay closed, and its words are not searched\.This is my own text$/);
+    assert.match(seen.own, /^Your own text: links may be opened and words searched\. Capiz keeps back the passwords, .+ that it recognises\.Undo$/);
+    assert.deepEqual([seen.cursor, seen.undone, seen.goesOn, seen.after], [true, seen.pasted, seen.own, '']);
+    assert.deepEqual(seen.first, { text: `${PROMPT} Thanks`, pasted: [], mine: [PROMPT] });
+    assert.equal(seen.more, seen.pasted, 'a letter behind it is a stranger’s');
+    assert.deepEqual(seen.second, { text: `${PROMPT} ${LETTER}`, pasted: [LETTER], mine: [PROMPT] });
+  });
+  for (const [scene, size] of [['file', undefined], ['window', { width: 420, height: 560 }]]) {
+    test(`the line above the answer says that it was pasted, and one click answers again (${scene})`, async () => {
+      const seen = await look(scene, `${OWN}
+        const out = {}, row = () => $('.hs-lc-turn.is-last .hs-lc-how'), words = () => $$('.hs-lc-turn.is-last .hs-lc-how-part').map((entry) => entry.textContent.trim()).filter((text) => !/^(Thought|Read) /.test(text)).join(' | ');
+        if (!state.open.chat.web) { $('.hs-lc-web').click(); await settle(); }
+        pasteIn(PROMPT.replace('search the web', 'only private words')); await settle();
+        $('.hs-lc-send').click(); await until(() => state.open.live.phase !== 'idle', 'an answer');
+        out.early = Boolean(button('This is my own text', row())); await idle(); await settle();
+        out.words = words();
+        const own = button('This is my own text', row()), at = own.getBoundingClientRect(); out.inside = at.left >= 0 && at.right <= innerWidth && at.height >= 20;
+        const why = own.previousElementSibling, said = why.querySelector('span:not(.hs-lc-how-glyph)'); out.whole = why.textContent.includes('pasted') && said.scrollWidth <= said.clientWidth + 1;
+        $$('.hs-lc-turn.is-last .hs-lc-how-part').find((entry) => entry.textContent.includes('pasted')).click(); await settle();
+        const box = $('.hs-lc-turn.is-last .hs-lc-found'); out.box = box.textContent; out.wide = box.scrollWidth <= box.clientWidth + 1;
+        $('.hs-lc-web').click(); await settle(); out.off = Boolean(button('This is my own text', row())); $('.hs-lc-web').click(); await settle();
+        button('This is my own text', row()).click(); await until(() => sent('again').length, 'again'); await idle(); await settle();
+        out.sent = sent('again'); out.gone = !button('This is my own text', row()); out.version = state.open.messages.at(-1).ver.of; out.mine = state.open.messages.at(-2).mine;
+        return out;`, size);
+      assert.deepEqual([seen.early, seen.words], [false, 'Not opened or searched: this message was pasted']);
+      assert.deepEqual([seen.inside, seen.whole, seen.wide, seen.off], [true, true, true, false], 'the reason can be read whole, and the button stands beside it');
+      assert.match(seen.box, /Not searched: these words stayed on this Mac, because they may be private\. .+This link was not opened: pages\.example.+press “This is my own text”/s);
+      assert.doesNotMatch(seen.box, /write them in your question/);
+      assert.deepEqual(seen.sent.map(({ how, own }) => [how, own]), [['same', true]]);
+      assert.deepEqual([seen.gone, seen.version, seen.mine], [true, 2, true]);
+    });
+  }
+  test('of a question from before this version, where only the searches were held back, it can be said too', async () => {
+    const seen = await look('file', `${OWN}
+      $('.hs-lc-web').click(); await settle(); pasteIn(PROMPT); await send();
+      const [question, last] = state.open.messages.slice(-2), out = {};
+      const show_ = async (name, change, steps) => { bridge.emit([{ t: 'message', chat: state.open.id, message: { ...question, ...change } }, { t: 'message', chat: state.open.id, message: { ...last, steps } }]); await settle(); out[name] = [$$('.hs-lc-turn.is-last .hs-lc-how-part').map((entry) => entry.textContent.trim()).find((text) => !/^(Thought|Read) /.test(text)), Boolean(button('This is my own text', $('.hs-lc-turn.is-last')))]; };
+      const no = [{ id: 's-1', kind: 'search', words: 'capiz', state: 'refused' }], yes = [{ id: 's-1', kind: 'search', words: 'capiz', state: 'done', found: [] }];
+      await show_('old', { unopened: [] }, no); await show_('mine', { unopened: [], mine: true, pasted: [] }, no); await show_('secret', { unopened: ['pages.example'], mine: true, pasted: ['x'] }, []);
+      await show_('quote', { unopened: [], pasted: ['> a quote'] }, no); await show_('both', { unopened: ['pages.example', 'other.example'] }, yes); await show_('fine', { unopened: [] }, yes); await show_('link', { unopened: ['pages.example'] }, []);
+      return out;`);
+    assert.deepEqual(seen, { old: ['Not searched, because this message was pasted', true], mine: ['Not searched: the words may be private', false], secret: ['Link not opened: it may be a private one', false],
+      quote: ['Not searched: the words may be private', false], both: ['Searched the web for capiz, 2 links not opened', true], fine: ['Searched the web for capiz', false], link: ['Link not opened, because this message was pasted', true] });
   });
   test('stays known while somebody writes in it, and when undo brings it back', async () => {
     const seen = await look('file', `${WORDS}

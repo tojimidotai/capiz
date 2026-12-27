@@ -53,10 +53,11 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
   const children = (t, parent) => t.tree.filter((node) => node.parent === parent).map((node) => node.message.id);
   const node = (t, id) => t.tree.find((entry) => entry.message.id === id);
   /** What of a question was pasted (ChatMessage.strange). If nobody knows, a long text counts as a whole, and one with more than one line. */
+  const closed = (id, pieces) => (talk(id).chat.web ? [...new Set(pieces.flatMap((piece) => piece.match(/https?:\/\/[^\s/]+/g) ?? []).map((link) => link.replace(/^https?:\/\//, '')))] : []);
   const strange = ({ text, pasted }) => pasted ?? (text.length > 300 || /\n/.test(text) ? [text] : []);
   function shown(t, entry) {
     const ids = children(t, entry.parent);
-    return { ...entry.message, ...(entry.message.role === 'user' ? { pasted: strange(entry.message) } : {}), ver: { at: ids.indexOf(entry.message.id) + 1, of: ids.length, ids } };
+    return { ...entry.message, ...(entry.message.role === 'user' ? { pasted: strange(entry.message), mine: Boolean(entry.message.mine), unopened: entry.message.unopened ?? [] } : {}), ver: { at: ids.indexOf(entry.message.id) + 1, of: ids.length, ids } };
   }
   function pathOf(t) {
     const path = [];
@@ -264,13 +265,14 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
       return t.chat;
     },
     delete({ chat: id }) { find(id); stop(id); say({ t: 'chatGone', chat: id }); if (open === id) open = null; return { removed: true }; },
-    send({ chat: id, text, files = [], replace, pasted }) {
+    send({ chat: id, text, files = [], replace, pasted, mine }) {
       const t = mayAnswer(id);
       if (plays.size >= 2) throw new Error('too_many');
       const used = files.map((file) => { const known = fileOf({ chat: id, file: file.id }); if (known.state === 'failed') throw new Error('bad_request'); return { id: file.id, from: known.pages && (file.from ?? 1), to: known.pages && (file.to ?? known.pages), of: known.pages }; });
       for (const file of used) say({ t: 'file', file: { ...fileOf({ chat: id, file: file.id }), sent: true } });
       if (replace && node(t, replace)?.message.role !== 'user') throw new Error('gone');
       const question = { id: nextId('m'), role: 'user', at: Date.now(), text, files: used, pasted: strange({ text, pasted: pasted?.filter((piece) => text.includes(piece)) }) };
+      Object.assign(question, { mine: Boolean(mine?.length) && !question.pasted.length, unopened: closed(id, question.pasted) });
       const answer = newAnswer(t, 'same');
       t.draft = '';
       if (replace) {
@@ -285,10 +287,11 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
       start(id, answer.id, text);
       return { question: question.id, answer: answer.id };
     },
-    again({ chat: id, message, how }) {
+    again({ chat: id, message, how, own }) {
       const t = mayAnswer(id);
       const old = node(t, message);
       if (old?.message.role !== 'model') throw new Error('gone');
+      if (own) Object.assign(node(t, old.parent).message, { pasted: [], mine: true, unopened: [] });
       const answer = newAnswer(t, how);
       const step = how === 'more' ? 1 : how === 'less' ? -1 : 0;
       if (step) chat(id, { thinking: LEVELS[Math.min(3, Math.max(0, LEVELS.indexOf(t.chat.thinking) + step))] });

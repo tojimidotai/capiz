@@ -73,6 +73,7 @@ The center and the bridge:
 - `path` after another version, an edit, a try again, and a removed file. `room` may differ from a new snapshot while an answer is being written.
 - Search words from the model through `ChatText.words`, then `ChatWall`: what may be private is not sent, the step ends `refused`, and the model reads why. Nobody is asked.
 - `chat.send` says in `pasted` what the person did not write himself. The wall treats it like a file. If a piece is not in the text, all of the text counts as pasted. A question brings it back (`Question.pasted`), so that "Change" can send it again.
+- `mine` in `chat.send`, or `own` in `chat.again` (a real click): the person says that a pasted text is his own. Then only what `ChatWall.kept` finds in it stays pasted, and its other links become sources.
 - A temporary chat is deleted when nothing is in it (no question, no draft, no file) and another chat is opened, and at the end of Capiz every one of them.
 - Pictures of a page: all addresses of `ChatPage.pictures` at the same time, each through `ChatReading.webPicture`, the first three good ones in the order of the page, and the
   answer goes on after 6 s with what is there.

@@ -4,7 +4,7 @@
 // begun in another one `words`, `take(words, from)` and `tellLeft({ files, text, back })`.
 import { createShared, say, show } from './talk-parts.mjs';
 import { createTray } from './composer-files.mjs';
-import { clipboardOf, createWords, pictureOf, piecesOf, wordsAfter, wordsBelow, wordsOf } from './composer-paste.mjs';
+import { clipboardOf, createWords, isOwnable, pictureOf, piecesOf, wordsAfter, wordsBelow, wordsOf } from './composer-paste.mjs';
 import { createVoice } from './composer-voice.mjs';
 
 /** From here on the model's memory gets a line with words. */
@@ -169,13 +169,14 @@ export function create(parts) {
     written.change(field.value, { at: field.selectionEnd });
     const { text } = written.now;
     const pasted = piecesOf(written.now);
+    const mine_ = piecesOf({ text, parts: written.now.mine ?? [] });
     const files = tray.chosen;
     const change = editing;
     sending = true;
     failure = null;
     drawSend();
     try {
-      await act.send({ chat: mine, text, pasted, ...(files.length ? { files } : {}), ...(change ? { replace: change.id } : {}) });
+      await act.send({ chat: mine, text, pasted, ...(mine_.length ? { mine: mine_ } : {}), ...(files.length ? { files } : {}), ...(change ? { replace: change.id } : {}) });
       if (chat === mine) {
         // What was typed while it was on its way is the next question.
         if (editing === change && change) endEdit(field.value === text ? change.before : written.now);
@@ -216,6 +217,12 @@ export function create(parts) {
     }
     if (trouble) out.push({ key: 'voice', tone: 'warn', icon: 'mic', text: t(`error_${trouble}`), button: shared.help(trouble, { chat: open?.id, language: state.voice?.language }), close: () => { trouble = ''; drawLines(); } });
     if (left) out.push({ key: 'left', icon: 'info', text: t(left.text ? 'composerLeftBoth' : 'composerLeftFiles', { count: left.files }), button: { label: t('composerLeftBack'), run: () => left.back() }, close: () => { left = null; drawLines(); focus(); } });
+    // Only where it changes something: without the web nothing of a question leaves the Mac.
+    if (now?.web && !shared.other()) {
+      const claim = (on) => () => { written.claim(on); save(); drawLines(); focus(); };
+      if (piecesOf(written.now).some(isOwnable)) out.push({ key: 'pasted', icon: 'lock', text: t('composerPasted'), button: { label: t('talkOwnText'), run: claim(true) } });
+      else if (written.now.mine) out.push({ key: 'mine', icon: 'globe', text: t('composerMine'), button: { label: t('composerMineBack'), run: claim(false) } });
+    }
     if (hint) out.push({ key: 'hint', icon: 'info', text: t(hint), close: () => { hint = ''; drawLines(); } });
     const memory = now?.memory;
     if (memory?.max && memory.used / memory.max > NEARLY_FULL) {
@@ -544,7 +551,7 @@ export function create(parts) {
   return {
     el, focus, put, edit,
     get words() { return written.now; },
-    take(given, from) { drafts.delete(from); insert(given.text, () => given.parts); },
+    take(given, from) { drafts.delete(from); insert(given.text, () => [...given.parts, ...(given.mine ?? [])]); },
     tellLeft(given) { left = { chat: state.open.id, ...given }; drawLines(); },
     /** The same key everywhere on the page: ⌘. stops an answer. */
     halt,

@@ -42,6 +42,11 @@ Without web search, your questions and files go only to oMLX on this Mac, or to 
   hidden forms can get through. For very private files, leave web search off.
 - It also holds back some harmless searches, more often when a file or picture is in the chat. If you want certain words to be
   searched, write them in your question. Then Capiz lets them through.
+- Text that you paste counts as somebody else's if it has 80 letters or more, or more than one line: Capiz does not open its links and
+  does not search with its words. A link that you paste alone is fine. If the text is your own, or was written for you, press
+  **This is my own text** above the message field, or later beside the answer. That counts for this one message. Passwords, codes, e-mail
+  addresses, long numbers and links that look private stay on this Mac even then, as far as Capiz recognises them. Names, streets and
+  other plain words in it can go out, so do not press the button for a letter with private details.
 - Capiz opens only public web pages. It refuses addresses on this Mac and in your home network.
 
 ## Limits

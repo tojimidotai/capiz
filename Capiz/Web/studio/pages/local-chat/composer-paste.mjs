@@ -79,7 +79,8 @@ export const pictureOf = async (file) => read(TAKEN.includes(file.type) && file.
 
 // ---------- whose words they are ----------
 // A letter or a mail that somebody pastes is a stranger's text and private at once. Before the model may search the web, Capiz has to know which part of
-// a question that is (ChatWall.swift), so the field remembers it. What it holds is { text, parts }: `parts` are the places [from, to] that nobody typed.
+// a question that is (ChatWall.swift), so the field remembers it. What it holds is { text, parts, mine }: `parts` are the places [from, to] that nobody typed,
+// `mine` those of which the person said "This is my own text"; without the key there are none.
 
 /** So many letters, or more than one line: that is a letter, a mail, a page. */
 const PIECE = 80;
@@ -102,8 +103,11 @@ export function partsOfPaste(text) {
   const words = text.trim();
   return (words.length >= PIECE || LINES.test(words)) && !/^(https?:\/\/|www\.)\S+$/i.test(words) ? whole(text) : [];
 }
+/** Whether a person can say of a pasted piece that it is his own text. What the page put there itself, a quote or the name of a file, is not. */
+export const isOwnable = (piece) => partsOfPaste(piece).length > 0 && !piece.trimStart().startsWith('>');
 /** The parts of an older question about which nothing is known. */
 const partsOfGuess = (text) => (text.length > TYPED || LINES.test(text) ? whole(text) : []);
+const withMine = (words, mine) => (mine.length ? { ...words, mine } : words);
 function joined(parts) {
   const out = [];
   for (const [from, to] of [...parts].sort((a, b) => a[0] - b[0])) { if (out.length && from <= out.at(-1)[1]) out.at(-1)[1] = Math.max(out.at(-1)[1], to); else out.push([from, to]); }
@@ -111,7 +115,9 @@ function joined(parts) {
 }
 
 /** A question that was sent, with the pieces that Capiz knows. */
-export function wordsOf({ text, pasted }) {
+export function wordsOf({ text, pasted, mine }) {
+  // Capiz looks through his own text once more. It does not say which part of it was pasted, so it looks through all of it.
+  if (mine) return { text, parts: [], mine: whole(text) };
   if (!pasted) return { text, parts: partsOfGuess(text) };
   const parts = [];
   for (const piece of pasted) for (let at = text.indexOf(piece); piece && at >= 0; at = text.indexOf(piece, at + piece.length)) parts.push([at, at + piece.length]);
@@ -121,7 +127,8 @@ export function wordsOf({ text, pasted }) {
 export function wordsBelow(above, below) {
   if (!above.text || !below.text) return above.text ? above : below;
   const start = above.text.length + 1;
-  return { text: `${above.text}\n${below.text}`, parts: [...above.parts, ...below.parts.map(([from, to]) => [from + start, to + start])] };
+  const both = (key) => [...(above[key] ?? []), ...(below[key] ?? []).map(([from, to]) => [from + start, to + start])];
+  return withMine({ text: `${above.text}\n${below.text}`, parts: both('parts') }, both('mine'));
 }
 /** The pieces for `chat.send`. Each stands in the text, and together they are never longer than it. */
 export function piecesOf({ text, parts }) {
@@ -155,19 +162,20 @@ function difference(old, next, at, start) {
  * it does not. partsIn(what came in): the parts of that; what this page did not see being typed counts as if it was pasted. onGone(count): so many letters
  * went. at, start: see `difference`.
  */
-export function wordsAfter({ text: old, parts }, text, { at = text.length, start, partsIn = partsOfPaste, onGone = () => {} } = {}) {
-  if (old === text) return { text, parts };
+export function wordsAfter({ text: old, parts, mine = [] }, text, { at = text.length, start, partsIn = partsOfPaste, onGone = () => {} } = {}) {
+  if (old === text) return withMine({ text, parts }, mine);
   const [from, to, end] = difference(old, text, at, start);
   onGone(to - from);
-  const moved = parts.map(([a, b]) => (to <= a ? [a + end - to, b + end - to] : from >= b ? [a, b] : [from > a ? a : end, to < b ? b + end - to : from])).filter(([a, b]) => a < b);
-  return { text, parts: joined([...moved, ...partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from])]) };
+  const moved = (list) => list.map(([a, b]) => (to <= a ? [a + end - to, b + end - to] : from >= b ? [a, b] : [from > a ? a : end, to < b ? b + end - to : from])).filter(([a, b]) => a < b);
+  // What comes in is never his own by itself, also in the middle of a text that is.
+  return withMine({ text, parts: joined([...moved(parts), ...partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from])]) }, joined(moved(mine)));
 }
 
 /** The words of one field while somebody writes in it. */
 export function createWords() {
   let now = { text: '', parts: [] };
   let pieces = [];                       // what came into this field and was not typed, also if it is gone again
-  let states = new Map();                // text → its parts: how it was before more than a few letters went
+  let states = new Map();                // text → its words: how it was before more than a few letters went
   const isPart = (text) => pieces.some((piece) => piece.includes(text));
   /** What undo brings back. In doubt it is a piece. */
   const partsOfBack = (text) => (isPart(text) || (pieces.length && partsOfPaste(text).length) ? whole(text) : []);
@@ -177,13 +185,19 @@ export function createWords() {
     get now() { return now; },
     /** Other words, in a field that has nothing to undo. */
     set(words) { now = words; pieces = words.parts.map(([from, to]) => words.text.slice(from, to)); states = new Map(); },
+    /** "This is my own text": all that was pasted so far. on: false takes it back. */
+    claim(on = true) {
+      const all = joined([...now.parts, ...(now.mine ?? [])]);
+      now = on ? withMine({ text: now.text, parts: [] }, all) : { text: now.text, parts: all };
+      states = new Map();
+    },
     /** The field holds `text` now. how: see `wordsAfter`. back: somebody took a step back or forward again. */
     change(text, { back = false, partsIn = partsOfNew, ...how }) {
       const old = now;
       const look = (came) => { const found = (back ? partsOfBack : partsIn)(came); pieces.push(...found.map(([from, to]) => came.slice(from, to))); return found; };
-      const keep = (count) => { if (count > REST) states.set(old.text, old.parts); if (states.size > STATES) states.delete(states.keys().next().value); };
+      const keep = (count) => { if (count > REST) states.set(old.text, old); if (states.size > STATES) states.delete(states.keys().next().value); };
       now = wordsAfter(old, text, { ...how, partsIn: look, onGone: keep });
-      if (back && states.has(text)) now = { text, parts: states.get(text) };
+      if (back && states.has(text)) now = states.get(text);
     },
   };
 }

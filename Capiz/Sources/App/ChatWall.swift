@@ -208,18 +208,93 @@ struct ChatWall {
     /// The address of a page that only those can open who were given it: a piece that nobody would write, also in the name of the server, a long number, or
     /// "token=". Rather one too many: then the page counts as the owner's file.
     static func isSecret(_ address: String) -> Bool {
+        let text = usual(address)
+        return hasKey(text)
+            || text.range(of: #"[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}|[?&#;](token|key|sig|signature|auth|access|pass|password|pw|secret|invite)=|^[^/?#]*@"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private static func usual(_ address: String) -> String {
         // What a site adds to follow people, and the numbers that shops and news sites give to pages for everybody
-        let text = [#"^\w+://((www|m|mobile)\.)?"#, #"(?<=[?&])(fbclid|gclid|si|igsh|utm_\w+)=[^&#]*"#, #"^(amazon|ebay)\.(com|com?\.[a-z]{2}|[a-z]{2})/([^/?#]+/)?(dp/[A-Z0-9]{10}(/ref=\w+)?|itm/\d+)"#,
+        [#"^\w+://((www|m|mobile)\.)?"#, #"(?<=[?&])(fbclid|gclid|si|igsh|utm_\w+)=[^&#]*"#, #"^(amazon|ebay)\.(com|com?\.[a-z]{2}|[a-z]{2})/([^/?#]+/)?(dp/[A-Z0-9]{10}(/ref=\w+)?|itm/\d+)"#,
                     #"^((x|twitter)\.com/\w+/status/\d+|tiktok\.com/@[\w.]+/video/\d+|bbc\.(com|co\.uk)/news/articles/\w+)"#].reduce(address) { $0.replacingOccurrences(of: $1, with: "", options: .regularExpression) }
-        func isKey(_ piece: Substring) -> Bool {
-            let letters = Array(piece.utf8), digits = letters.filter(ChatFolded.isDigit).count
-            let jumps = zip(letters, letters.dropFirst()).filter { isSmall($0) && isCapital($1) || ChatFolded.isDigit($0) != ChatFolded.isDigit($1) }.count
-            return letters.count >= 8 && jumps > 2 || letters.count >= 12 && digits > 0 && letters.count - digits > 1 || letters.count >= 10 && digits == letters.count
-        }
-        return text.split { !$0.isLetter && !$0.isNumber && $0 != "_" }.contains(where: isKey)
+    }
+
+    private static func isKey(_ piece: Substring) -> Bool {
+        let letters = Array(piece.utf8), digits = letters.filter(ChatFolded.isDigit).count
+        let jumps = zip(letters, letters.dropFirst()).filter { isSmall($0) && isCapital($1) || ChatFolded.isDigit($0) != ChatFolded.isDigit($1) }.count
+        return letters.count >= 8 && jumps > 2 || letters.count >= 12 && digits > 0 && letters.count - digits > 1 || letters.count >= 10 && digits == letters.count
+    }
+
+    /// `but`: pieces that only look like one
+    private static func hasKey(_ text: String, but isName: (Substring) -> Bool = { _ in false }) -> Bool {
+        text.split { !$0.isLetter && !$0.isNumber && $0 != "_" }.contains { isKey($0) && !isName($0) }
             // "9fK2-xQ7L-mZ3a"
             || text.split { "/?#=&.".contains($0) }.contains { $0.contains(where: \.isUppercase) && $0.contains("-") && $0.split(separator: "-").allSatisfy { $0.count < 7 } && isKey(Substring($0.filter { $0 != "-" })) }
-            || text.range(of: #"[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}|[?&#;](token|key|sig|signature|auth|access|pass|password|pw|secret|invite)=|^[^/?#]*@"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    // MARK: - The owner's own text
+
+    struct Link {
+        var text: String                    // as it stands there
+        var url: URL
+        /// "README.md": no "https://", no "www." and no path. It can be a file as well.
+        var isBare: Bool { !text.contains("/") && text.range(of: "www.", options: [.anchored, .caseInsensitive]) == nil }
+        fileprivate var place: NSRange
+    }
+
+    static func links(in text: String) -> [Link] {
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        let all = text as NSString
+        return detector.matches(in: text, range: NSRange(location: 0, length: all.length)).compactMap { found in found.url.map { Link(text: all.substring(with: found.range), url: $0, place: found.range) } }
+    }
+
+    /// The owner pasted this text and said that it is his own. He may not have read every line of it, so some things in it stay here all the same: quotes (the page
+    /// puts ">" in front of what comes out of a file or a page), the names of the files of this chat, e-mail addresses, long numbers, what stands behind
+    /// "password:", codes, and links that only those can open who were given them. Each as it stands in the text. nil: there are so many that all of it stays.
+    static func kept(in text: String, names: [String]) -> [String]? {
+        var out: [String] = [], known = Set<String>()
+        func keep(_ piece: String) {
+            let piece = piece.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !piece.isEmpty, out.count <= ChatLimit.kept, known.insert(piece).inserted { out.append(piece) }
+        }
+        for line in text.split(whereSeparator: \.isNewline) where line.first(where: { !$0.isWhitespace }) == ">" { keep(String(line)) }
+        for name in names where !name.isEmpty && text.contains(name) { keep(name) }
+
+        // An address is one thing: without the number in it, it would be another one.
+        let rest = NSMutableString(string: text)
+        for link in links(in: text) {
+            if out.count > ChatLimit.kept { return nil }
+            if !["http", "https"].contains(link.url.scheme?.lowercased() ?? "") || isSecret(link.text) || isSecret(link.url.absoluteString) { keep(link.text) }
+            rest.replaceCharacters(in: link.place, with: String(repeating: " ", count: link.place.length))
+        }
+        for (pattern, group) in signsOfPrivate {
+            guard let search = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
+            for found in search.matches(in: rest as String, range: NSRange(location: 0, length: rest.length)) {
+                let piece = rest.substring(with: found.range(at: group))
+                // "token: string" tells nothing
+                if group == 0 || !ChatCommonWords.has(ChatFolded(piece).letters) { keep(piece) }
+                if out.count > ChatLimit.kept { return nil }
+            }
+        }
+        for part in (rest as String).split(whereSeparator: { $0.isWhitespace || "\"'`<>()[]{},;".contains($0) }) where part.utf8.count >= 8 {
+            if hasKey(String(part), but: isName) { keep(part.trimmingCharacters(in: CharacterSet(charactersIn: ".:!?"))) }
+            if out.count > ChatLimit.kept { return nil }
+        }
+        return out
+    }
+
+    /// [what to look for, which group of it]
+    private static let signsOfPrivate: [(String, Int)] = [
+        (#"[^\s@<>()\[\]"',;:]{1,64}@[^\s@<>()\[\]"',;:]{1,200}\.\p{L}{2,}"#, 0),
+        // A telephone, a card, an account, a day of birth
+        (#"(?<![\p{L}\p{N}])\+?\(?\d(?:[ \t\u00A0\u2000-\u2015\u202F().\-/·]{0,3}\d){6,}"#, 0),
+        (#"(?-i)(?<![\p{L}\p{N}])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?(?![\p{L}\p{N}])"#, 0),
+        (#"(?<!\p{L})(?:pass(?:word|wort|code|phrase)?|kennwort|pwd|pin|puk|token|secret|(?:api|access)[ _-]?key)[\s"'`*]{0,4}(?:[:=]|\bis\b|\bist\b)[\s"'`*]{0,6}([^\s"'`*,;]{3,200})"#, 1)
+    ]
+
+    /// "evaluateJavaScriptAsync", "max_tokens_2026": words that somebody put together, no code.
+    private static func isName(_ piece: Substring) -> Bool {
+        piece.split(separator: "_").allSatisfy { String($0).range(of: #"^([a-z]*([A-Z]+[a-z]{2,})*[A-Z]*|\d{1,4}|\p{L}{2,}\d{1,2})$"#, options: .regularExpression) != nil }
     }
 
     private static func parts(_ text: String) -> [String] { simple(text).split(whereSeparator: \.isWhitespace).map(String.init) }

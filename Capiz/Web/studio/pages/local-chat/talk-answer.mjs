@@ -8,6 +8,7 @@ export function createAnswer(parts, shared, slip, { onStep, readAloud }) {
   const { h, t, act } = parts;
   let chat = '';
   let growing = false;
+  let asked = null;                      // the question
   const prose = createProse({
     t,
     copyText: (text) => act.copy({ text }),
@@ -29,8 +30,9 @@ export function createAnswer(parts, shared, slip, { onStep, readAloud }) {
       id = message.id;
       chat = open.id;
       growing = !message.end;
+      asked = question;
       el.classList.toggle('is-writing', live?.phase === 'writing' && !live.quiet);
-      how.draw(message, open, live);
+      how.draw(message, open, live, asked);
       prose.draw({ text: message.text, growing, answer: message, sources: open.sources, files: open.files });
       show(prose.el, Boolean(message.text));
       end.draw(message, open, question);
@@ -39,7 +41,7 @@ export function createAnswer(parts, shared, slip, { onStep, readAloud }) {
     grow(message, open, live) {
       prose.draw({ text: message.text, growing: !message.end, answer: message, sources: open.sources, files: open.files });
       show(prose.el, Boolean(message.text));
-      how.draw(message, open, live);
+      how.draw(message, open, live, asked);
     },
     tick: how.tick,
     stop() { prose.stop(); end.stop(); },

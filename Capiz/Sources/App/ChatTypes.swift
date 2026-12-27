@@ -76,6 +76,7 @@ enum ChatLimit {
     static let toolTokens = 800                                         // with less room left nothing is searched or opened any more
     static let searches = 3, held = 2, searchTries = 3, wallSeconds = 4.0, opened = 4, rounds = 6, words = 200, webText = 12_000
     static let pasted = 20, ownText = 300                               // pieces of a question; without them a longer one counts as pasted, see `ChatMessage.own`
+    static let kept = 100                                               // so many private things in a text that the owner calls his own; with more, all of it stays here
     static let fetchBytes = 2 << 20, fetchSeconds = 15.0, redirects = 3
     static let found = 10, sourceTitle = 200, snippet = 600             // of a list of results: strangers write it, so it can't be endless
     static let hitBefore = 60, hitAfter = 120
@@ -305,6 +306,8 @@ struct ChatQuestion: CodeShape {
     var text: String
     var files: [ChatSentFile] = []
     var pasted: [String] = []           // the parts of the text that were pasted, for "Change"
+    var mine = false                    // the owner said that what he pasted is his own text. `pasted` is then only what stays here all the same
+    var unopened: [String] = []         // sites of addresses in the pasted text that were not opened, for the line above the answer
     var ver: ChatVersions
 }
 
@@ -797,13 +800,16 @@ struct ChatRule {
                              some: true, clickIf: { isTrue("web")($0) || $0["temporary"] != nil }, place: .both, windowKeys: ["chat", "web", "draft"]),
         "chat.delete": ChatRule(needs: chat),
         // `pasted`: the pieces of the text that the person did not write, but pasted or dropped, letter for letter. If one is not in the text, all of it counts
-        // as pasted. Without the key Capiz has to guess (`ChatMessage.own`).
-        "chat.send": ChatRule(needs: with(chat, ["text": .text(0...ChatLimit.text)]), may: ["files": .files, "replace": .id, "pasted": .pasted], gate: .here, place: .both,
+        // as pasted. Without the key Capiz has to guess (`ChatMessage.own`). `mine`: pieces that were pasted too, but of which the person said that they are
+        // his own text. The page knows what was pasted only from itself, so this needs no more than `pasted` does.
+        "chat.send": ChatRule(needs: with(chat, ["text": .text(0...ChatLimit.text)]), may: ["files": .files, "replace": .id, "pasted": .pasted, "mine": .pasted], gate: .here, place: .both,
                               also: { body in
-                                  let text = body["text"] as? String ?? "", pasted = body["pasted"] as? [String] ?? []
-                                  return (ChatField.hasLetter(text) || (body["files"] as? [Any])?.isEmpty == false) && pasted.reduce(0) { $0 + $1.utf16.count } <= text.utf16.count
+                                  let text = body["text"] as? String ?? ""
+                                  func fits(_ key: String) -> Bool { (body[key] as? [String] ?? []).reduce(0) { $0 + $1.utf16.count } <= text.utf16.count }
+                                  return (ChatField.hasLetter(text) || (body["files"] as? [Any])?.isEmpty == false) && fits("pasted") && fits("mine")
                               }),
-        "chat.again": ChatRule(needs: with(message, ["how": .word(ChatHow.self)]), gate: .here, place: .both),
+        // `own`: the button "This is my own text". It opens a pasted question for the web, so it takes a real click.
+        "chat.again": ChatRule(needs: with(message, ["how": .word(ChatHow.self)]), may: ["own": .only(true)], gate: .here, clickIf: isTrue("own"), place: .both),
         "chat.more": ChatRule(needs: message, gate: .here, place: .both),
         "chat.stop": ChatRule(needs: chat, place: .both),
         "chat.find": ChatRule(needs: ["text": .text(1...ChatLimit.find)], may: ["limit": .int(1...ChatLimit.hits)]),
@@ -908,6 +914,8 @@ struct ChatMessage: CodeShape {
     var web: Bool? = nil                // the switch at that moment; nil: the web was never on in this chat
     var typed: [Int]? = nil             // sources made from addresses in this question: "w1 is nyc.gov/deposit"
     var pasted: [String]? = nil         // the parts of the text that were pasted; nil: nobody knows (an older Capiz)
+    var mine: Bool? = nil               // true: the owner said that it is his own text. `pasted` is then what `ChatWall.kept` found in it
+    var unopened: [String]? = nil       // sites of addresses in the pasted text that the model was not given; nil: none, or the web was off
 
     // Answer
     var thinking: String? = nil
@@ -925,7 +933,7 @@ struct ChatMessage: CodeShape {
 
     func shown(_ ver: ChatVersions) -> ChatShown {
         switch role {
-        case .user: return .question(ChatQuestion(id: id, at: at, text: text, files: files ?? [], pasted: strange, ver: ver))
+        case .user: return .question(ChatQuestion(id: id, at: at, text: text, files: files ?? [], pasted: strange, mine: mine == true, unopened: unopened ?? [], ver: ver))
         case .model:
             return .answer(ChatAnswer(id: id, at: at, text: text, thinking: thinking ?? "", thinkMs: thinkMs ?? 0, ms: ms ?? 0, model: model ?? "", end: end,
                                       error: error, detail: detail, steps: steps ?? [], given: given ?? [], sources: sources ?? [], how: how ?? .same, ver: ver))

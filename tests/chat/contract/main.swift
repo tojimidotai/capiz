@@ -217,7 +217,7 @@ check(meta.info(phase: .idle).temporary && !ChatMeta(id: "c-1", model: "m", thin
 let question = ChatMessage(id: "m-1", role: .user, at: 5, text: "Hi", day: "Friday, 25 December 2026", files: [ChatSentFile(id: uuid, from: 1, to: 2, of: 3)], web: false, typed: [1], pasted: [])
 same(try! decode(question.json, ChatMessage.self), question, "a line of items.jsonl")
 let version = ChatVersions(at: 1, of: 1, ids: ["m-1"])
-same(text(question.shown(version).json), #"{"at":5,"files":[{"from":1,"id":"\#(uuid)","of":3,"to":2}],"id":"m-1","pasted":[],"role":"user","text":"Hi","ver":{"at":1,"ids":["m-1"],"of":1}}"#, "a question for the page")
+same(text(question.shown(version).json), #"{"at":5,"files":[{"from":1,"id":"\#(uuid)","of":3,"to":2}],"id":"m-1","mine":false,"pasted":[],"role":"user","text":"Hi","unopened":[],"ver":{"at":1,"ids":["m-1"],"of":1}}"#, "a question for the page")
 // What the owner wrote himself, and what he pasted. Without a word about it (an older Capiz) only a short line is his own.
 func owned(_ text: String, _ pasted: [String]?) -> [String] { let one = ChatMessage(id: "m-1", role: .user, at: 5, text: text, pasted: pasted); return [one.own] + one.strange }
 same(owned("Is this ok? Dear Ann, pay now. Thanks", ["Dear Ann, pay now."]), ["Is this ok? \n Thanks", "Dear Ann, pay now."], "a pasted piece"); same(owned("a\nb", []), ["a\nb"], "nothing was pasted")

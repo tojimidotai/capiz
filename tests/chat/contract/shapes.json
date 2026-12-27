@@ -35,10 +35,12 @@
     {"chat": "=Chat", "messages": ["=Question", "=Answer"], "files": ["=File"], "sources": ["=Source"], "live": "=Live", "firstKept": "m-30", "fill": [{"kind": "file", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "size": 14100}, {"kind": "talk", "size": 1900}, {"kind": "fixed", "size": 1200}], "draft": ""}
   ],
   "Question": [
-    {"id": "m-30", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 1, "to": 24, "of": 24}], "pasted": [], "ver": {"at": 2, "of": 2, "ids": ["m-12", "m-30"]}},
-    {"id": "m-1", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [], "pasted": [], "ver": {"at": 1, "of": 1, "ids": ["m-1"]}},
-    {"id": "m-40", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 0, "to": 0, "of": 0, "cut": true}], "pasted": [], "ver": {"at": 1, "of": 1, "ids": ["m-40"]}},
-    {"id": "m-41", "role": "user", "at": 1798156700000, "text": "What does this mean?\nDear Ms Example,\nyour visit is on Monday.", "files": [], "pasted": ["Dear Ms Example,\nyour visit is on Monday."], "ver": {"at": 1, "of": 1, "ids": ["m-41"]}}
+    {"id": "m-30", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 1, "to": 24, "of": 24}], "pasted": [], "mine": false, "unopened": [], "ver": {"at": 2, "of": 2, "ids": ["m-12", "m-30"]}},
+    {"id": "m-1", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [], "pasted": [], "mine": false, "unopened": [], "ver": {"at": 1, "of": 1, "ids": ["m-1"]}},
+    {"id": "m-40", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 0, "to": 0, "of": 0, "cut": true}], "pasted": [], "mine": false, "unopened": [], "ver": {"at": 1, "of": 1, "ids": ["m-40"]}},
+    {"id": "m-41", "role": "user", "at": 1798156700000, "text": "What does this mean?\nDear Ms Example,\nyour visit is on Monday.", "files": [], "pasted": ["Dear Ms Example,\nyour visit is on Monday."], "mine": false, "unopened": [], "ver": {"at": 1, "of": 1, "ids": ["m-41"]}},
+    {"id": "m-42", "role": "user", "at": 1798156700000, "text": "Write a post about https://capiz.example/app and call 0917 555 01 23 for more", "files": [], "pasted": ["0917 555 01 23"], "mine": true, "unopened": [], "ver": {"at": 1, "of": 1, "ids": ["m-42"]}},
+    {"id": "m-43", "role": "user", "at": 1798156700000, "text": "Write a post about\nhttps://capiz.example/app", "files": [], "pasted": ["Write a post about\nhttps://capiz.example/app"], "mine": false, "unopened": ["capiz.example"], "ver": {"at": 1, "of": 1, "ids": ["m-43"]}}
   ],
   "Answer": [
     {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "done", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},

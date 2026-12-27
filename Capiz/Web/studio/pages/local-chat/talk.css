@@ -62,6 +62,7 @@ html.hs-studio .hs-lc .hs-lc-how-part { box-sizing: border-box; display: inline-
 html.hs-studio .hs-lc-how-part > span:not(.hs-k-icon, .hs-lc-how-glyph) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* What stands behind the words is never cut: how long it takes, and that a search was held back. */
 html.hs-studio .hs-lc-how-part > .hs-lc-how-tail { flex: none; margin-inline-start: -6px; white-space: pre; }
+html.hs-studio .hs-lc-how > .hs-lc-own { align-self: center; margin: 1px 6px; }
 html.hs-studio .hs-lc-how-glyph { display: inline-grid; place-items: center; flex: none; }
 html.hs-studio .hs-lc-how-part > .hs-k-icon { flex: none; transition: transform var(--hs-dur-2) var(--hs-ease); }
 html.hs-studio .hs-lc .hs-lc-how-part q { color: var(--hs-text); font-weight: 500; quotes: "\201C" "\201D"; }

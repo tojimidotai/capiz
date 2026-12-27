@@ -1,5 +1,6 @@
 // Capiz › Chat: the one quiet line above an answer. It says what is happening now ("Thinking, 12 s") and, when that is over, what was
 // read, searched and thought. Each part unfolds. Thoughts stay folded and are not drawn until somebody wants to see them.
+import { isOwnable } from './composer-paste.mjs';
 import { createPlain, siteOf } from './prose.mjs';
 import { brief, say, show } from './talk-parts.mjs';
 
@@ -14,7 +15,9 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
   const note = h('p', { class: 'hs-lc-now-note', hidden: true });
   const el = h('div', { class: 'hs-lc-how-box' }, row, note);
   const parts = new Map();               // key → { el, glyph, words }
-  let last = null;                       // { message, open, live }
+  let last = null;                       // { message, open, live, question }
+  const own = kit.button({ label: t('talkOwnText'), size: 'small', title: t('talkOwnTitle'), className: 'hs-lc-own', onClick: claim });
+  own.el.hidden = true;
   let plain = null;                      // the unfolded thought
 
   const put = (box) => row.after(box);
@@ -56,10 +59,28 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
 
   // ---------- what was searched ----------
   const searches = (message) => message.steps.filter((step) => step.kind === 'search');
-  function searchPart(message) {
-    const held = searches(message).filter((step) => step.state === 'refused').length;
+  const heldIn = (message) => searches(message).filter((step) => step.state === 'refused').length;
+  const isPasted = (question) => Boolean(question) && !question.mine && question.pasted.some(isOwnable);
+  function searchPart(message, question) {
+    const held = heldIn(message);
+    const links = question?.unopened?.length ?? 0;
     const sent = sentPart(message);
-    return sent ? { ...sent, after: held ? t('talkSearchHeld', { count: held }) : '' } : held ? { glyph: 'slash-circle', text: t('talkSearchRefused') } : null;
+    const tail = held ? t('talkSearchHeld', { count: held }) : '';
+    if (sent) return { ...sent, after: tail + (links ? t('talkLinkHeld', { count: links }) : '') };
+    // The reason that one can do something about: a text that was pasted counts as somebody else's.
+    if (links && held && isPasted(question)) return { glyph: 'slash-circle', text: t('talkBothPasted') };
+    if (links) return { glyph: 'slash-circle', text: t(question.mine ? 'talkLinkPrivate' : 'talkLinkPasted', { count: links }), after: tail };
+    return held ? { glyph: 'slash-circle', text: t(isPasted(question) ? 'talkSearchPasted' : 'talkSearchRefused') } : null;
+  }
+  /** "This is my own text": the same question once more, and now its links may be opened and its words searched. */
+  function claim() {
+    const { message, open } = last;
+    void shared.ask(act.again({ chat: open.id, message: message.id, how: 'same', own: true }));
+  }
+  /** Only when the answer is there, and only where it changes something. */
+  function canClaim() {
+    const { message, open, live, question } = last;
+    return !live && Boolean(message.end) && open.chat?.web === true && !shared.other() && isPasted(question) && Boolean(question.unopened?.length || heldIn(message));
   }
   /** Only somebody with the oMLX app can change a setting. */
   const isSetting = (code) => SETTINGS.includes(code) && !shared.own() && !shared.other();
@@ -87,18 +108,24 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
     return help && kit.button({ label: help.label, size: 'small', onClick: help.run }).el;
   }
   function showSearch(line) {
-    const { message, open } = last;
+    const { message, open, question } = last;
     const step = (n) => message.steps.find((entry) => entry.kind === 'page' && entry.n === n);
     const shown = new Set();
     const lists = (numbers) => { const rows = numbers.filter((n) => !shown.has(n) && shown.add(n)).map((n) => open.source(n)).filter(Boolean); return rows.length ? h('ul', { class: 'hs-lc-rows' }, ...rows.map((source) => sourceRow(source, step(source.n), open.id))) : null; };
     const lastHeld = searches(message).findLast((entry) => entry.state === 'refused');
     const body = h('div', { class: 'hs-lc-found' }, ...searches(message).filter((entry) => entry.state !== 'running').flatMap((entry) => [
       h('p', null, t(entry.state === 'refused' ? 'talkSearchNo' : entry.state === 'failed' ? 'talkSearchTried' : 'talkSearchSent'), ' ', h('q', { text: entry.words })),
-      entry === lastHeld ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchAllow') }) : null,
+      entry === lastHeld && !isPasted(question) ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchAllow') }) : null,
       entry.state === 'failed' ? h('p', { class: 'hs-lc-slip-says', text: shared.words(shared.known(entry.error ?? 'web_none')) }) : null, isSetting(entry.error) ? openOmlx(entry.error) : null,
       lists(entry.found ?? [])]).filter(Boolean));
     const rest = lists(message.steps.filter((entry) => entry.kind === 'page').map((entry) => entry.n));
     if (rest) body.append(rest);
+    const links = question?.unopened ?? [];
+    if (links.length) body.append(h('p', null, t('talkLinkNo', { count: links.length }), ' ', h('q', { text: links.join(', ') })));
+    if (lastHeld || links.length) {
+      if (isPasted(question)) body.append(h('p', { class: 'hs-lc-slip-says', text: t('talkOwnNote') }));
+      else if (question?.mine) body.append(h('p', { class: 'hs-lc-slip-says', text: t('talkOwnKept') }));
+    }
     if (shown.size) body.append(h('p', { class: 'hs-lc-slip-says', text: t('talkSearchNote') }));
     slip.unfold({ key: `search:${message.id}`, line, put, plain: true, head: [h('b', { text: t('talkSearchTitle') })], body });
   }
@@ -139,13 +166,13 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
     return live?.phase === 'stopping' ? t('talkStopping') : '';
   }
   function drawNow() {
-    const { message, live } = last;
+    const { message, live, question } = last;
     const passed = live ? Date.now() - live.since : 0;
     const thinking = live?.phase === 'thinking';
     const wanted = [];
     const reading = live && ['waiting', 'starting', 'reading'].includes(live.phase);
     if (message.given?.length && !reading) wanted.push(['read', { glyph: 'file', text: readWords(message.given), onOpen: showRead }]);
-    const search = message.steps?.length ? searchPart(message) : null;
+    const search = message.steps?.length || question?.unopened?.length ? searchPart(message, question) : null;
     if (search) wanted.push(['search', { ...search, onOpen: showSearch }]);
     if (thinking) wanted.push(['think', { live: true, text: t('talkThinking', { time: shared.time(passed) }), onOpen: showThought }]);
     else if (message.thinking) wanted.push(['think', { glyph: 'local-chat:brain', text: message.thinkMs >= 1000 ? t('talkThought', { time: shared.time(message.thinkMs) }) : t('talkThoughtShort'), onOpen: showThought }]);
@@ -156,7 +183,11 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
     else if (now) wanted.push(['now', { live: true, text: quote ? t('talkSearchingFor') : now, quote, after: passed > SLOW ? t('talkSince', { time: shared.time(passed) }) : '' }]);
     const keys = new Set(wanted.map(([key]) => key));
     for (const [key, known] of parts) if (!keys.has(key)) { known.el.remove(); parts.delete(key); }
-    wanted.forEach(([key, how], i) => { const made = part(key, how); if (row.children[i] !== made) row.insertBefore(made, row.children[i] ?? null); });
+    show(own.el, canClaim());
+    // The button stands right behind the reason.
+    const order = wanted.flatMap(([key, how]) => (key === 'search' ? [part(key, how), own.el] : [part(key, how)]));
+    if (!search) own.el.remove();
+    order.forEach((made, i) => { if (row.children[i] !== made) row.insertBefore(made, row.children[i] ?? null); });
     show(row, wanted.length > 0);
     drawNote();
   }
@@ -173,8 +204,8 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
   return {
     el,
     /** live: only for the message that is being written. */
-    draw(message, open, live) {
-      last = { message, open, live };
+    draw(message, open, live, question = null) {
+      last = { message, open, live, question };
       drawNow();
       if (plain && slip.key === `think:${message.id}`) plain.draw(message.thinking);
     },

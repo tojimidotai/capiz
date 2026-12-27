@@ -66,7 +66,7 @@ enum ChatRequest: ChatRequesting {
         case .unknown: return "There is no such tool. Answer with what you have."
         case .arguments: return "This call was not understood. web_search takes {\"query\": \"a few words\"}, open_page takes {\"source\": 3}."
         case .source: return "There is no source with this number. Only the numbers of the results can be opened."
-        case .refused: return "These words may hold something private, so they were not sent. Try once more with a few general words: no names of people, companies or streets, and no numbers at all, also not in words. If it can't be found without such a word, say so, and that the person can write the word in the next question: then it may be sent."
+        case .refused: return "These words may hold something private, so they were not sent. Try once more with a few general words: no names of people, companies or streets, and no numbers at all, also not in words. If it can't be found without such a word, say so, and that the person can write the word in the next question: then it may be sent. Do not write as if you had looked it up."
         case .failed(let code):
             switch code {
             case .web_busy: return "The search services ask to wait. Answer with what you have, and say that the search did not work."
@@ -424,6 +424,7 @@ private struct ChatPlanner {
         let before = unit.before.compactMap { sources[$0] }.map { "w\($0.n) \(ChatWords.name($0.site))" }
         if !before.isEmpty { line.append("Sources so far: " + before.joined(separator: ", ")) }
         line += (message.typed ?? []).compactMap { sources[$0] }.map { "w\($0.n) is \(ChatPlanner.short($0))" }
+        if message.unopened?.isEmpty == false { line.append("The links in the pasted text were not opened, so you do not know what their pages say. Tell the person that in one sentence, and do not write as if you had looked") }
         // Also for another engine: earlier answers of this chat can show searches, and it would promise one more.
         if message.web == false || input.plain && message.web != nil { line.append("Web search is off.") }
         line.removeAll(where: \.isEmpty)
