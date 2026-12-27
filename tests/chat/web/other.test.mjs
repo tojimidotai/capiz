@@ -133,7 +133,7 @@ describe('another engine answers', { skip, concurrency: 4 }, () => {
     assert.deepEqual(seen.first.slice(0, 3), ['true', 'false', WEB]);
     assert.equal(seen.first[3], 'Goes only to Ollama', 'Capiz sends it nowhere else, but promises nothing for a program that it did not make');
     assert.deepEqual([seen.said, seen.calls, seen.focus], [WEB, 0, true]);
-    assert.deepEqual(seen.back, [false, 'true', 'Let the model search the web in this chat', '']);
+    assert.deepEqual(seen.back, [false, 'true', 'Search words go to the search service. Then the pages it finds are visited, with their pictures.', '']);
   });
 
   test('the menu of models: its own names, nothing to load, no choice about thinking, and a size only where it is known', async () => {

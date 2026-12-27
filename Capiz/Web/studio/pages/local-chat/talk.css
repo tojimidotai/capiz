@@ -169,8 +169,7 @@ html.hs-studio .hs-lc-jump .hs-lc-menu-head::after { content: ""; flex: 1; borde
 
 /* ---------- 7. Widths ---------- */
 @container hs-lc-talk (max-width: 560px) {
-  /* With the web on, the field of the small window begins with two lines of words. And reading aloud needs the middle. */
-  html.hs-studio .hs-lc-column:has(.hs-lc-comp-top > .hs-lc-where.is-web) .hs-lc-down { bottom: -7px; }
+  /* Reading aloud needs the middle. */
   html.hs-studio .hs-lc .hs-lc-reading:not([hidden]) ~ .hs-lc-down { left: auto; right: 0; }
   html.hs-studio .hs-lc-bubble { max-width: 90%; }
   html.hs-studio .hs-lc-acts > .hs-lc-act { width: 28px; padding: 0; }

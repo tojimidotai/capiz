@@ -412,13 +412,14 @@ export function create(parts) {
     const searches = Boolean(open?.chat?.web) && !noWeb;
     web.setAttribute('aria-checked', String(searches));
     if (noWeb) web.setAttribute('aria-disabled', 'true'); else web.removeAttribute('aria-disabled');
-    web.title = t(noWeb ? 'composerWebOther' : 'composerWebTitle');
-    const words = listening ? 'composerListenNote' : searches ? 'composerPlaceWeb' : engine ? 'composerPlaceOther' : 'composerPlaceMac';
+    // With the search on, where the words go stands in the switch's title: the line itself would be too long for the box.
+    web.title = t(noWeb ? 'composerWebOther' : searches ? 'composerPlaceWeb' : 'composerWebTitle');
+    show(place, listening || !searches);
+    const words = listening ? 'composerListenNote' : engine ? 'composerPlaceOther' : 'composerPlaceMac';
     const says = t(words, { name: engine });
     if (place.dataset.words !== says) {
       place.dataset.words = says;
-      place.classList.toggle('is-web', words === 'composerPlaceWeb');
-      place.replaceChildren(icon(words === 'composerPlaceWeb' ? 'globe' : 'local-chat:laptop', { size: 13 }), h('span', { text: says }));
+      place.replaceChildren(icon('local-chat:laptop', { size: 13 }), h('span', { text: says }));
     }
     const hintOf = busy() ? 'composerHintNext' : open?.files.some((file) => file.sent && file.kept) ? 'composerHintFile' : 'composerHint';
     field.placeholder = t(hintOf);

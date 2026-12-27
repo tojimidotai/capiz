@@ -313,7 +313,7 @@ describe('an answer', { skip, concurrency: 4 }, () => {
   test('a search runs without a question, and one with private words is not sent and says so', async () => {
     const seen = await look('file', `
       $('.hs-lc-web').click(); await settle();
-      const where = $('.hs-lc-where').textContent;
+      const where = [shown($('.hs-lc-where')), $('.hs-lc-web').title];
       const dialogs = new Set();
       await ask('search, but not the private words');
       while (state.open.live.phase !== 'idle') { for (const el of $$('.hs-lc-turn.is-last button')) if (shown(el) && !el.closest('.hs-lc-how, .hs-lc-under')) dialogs.add(el.textContent); await wait(15); }
@@ -323,7 +323,7 @@ describe('an answer', { skip, concurrency: 4 }, () => {
       line.click(); await settle();
       const box = $('.hs-lc-turn.is-last .hs-lc-found');
       return { where, dialogs: [...dialogs], words, first: box.children[0].textContent, allow: box.children[1].textContent, second: box.children[2].textContent, states: state.open.messages.at(-1).steps.filter((step) => step.kind === 'search').map((step) => step.state) };`);
-    assert.equal(seen.where, 'Search words go to the search service. Then the pages it finds are visited, with their pictures.');
+    assert.deepEqual(seen.where, [false, 'Search words go to the search service. Then the pages it finds are visited, with their pictures.'], 'no line in the box; the switch says it');
     assert.deepEqual(seen.dialogs.filter((words) => /search|web|yes|no/i.test(words)), [], 'nobody is asked');
     assert.deepEqual(seen.states, ['refused', 'done']);
     assert.match(seen.first, /^Not searched: these words stayed on this Mac, because they may be private\. \S/);
