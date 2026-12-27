@@ -1,0 +1,29 @@
+{
+  "setup.get": {"good": [{}], "bad": [{"model": "gemma-4-E4B-it-oQ4e-mtp"}, {"fresh": true}]},
+  "setup.start": {
+    "good": [{"goal": "chat"}, {"goal": "code"}, {"goal": "code", "model": "gemma-4-E4B-it-oQ4e-mtp"}],
+    "bad": [{}, {"goal": "engine"}, {"goal": "model", "model": "gemma-4-E4B-it-oQ4e-mtp"}, {"goal": 1}, {"goal": "chat", "model": ""}, {"goal": "chat", "model": null},
+            {"goal": "chat", "url": "https://huggingface.co/x/y"}, {"goal": "chat", "sha256": "00"}, {"goal": "chat", "size": 1}, {"goal": "chat", "path": "/tmp"}]
+  },
+  "setup.stop": {"good": [{}], "bad": [{"goal": "chat"}]},
+  "setup.resume": {"good": [{}], "bad": [{"model": "gemma-4-E2B-it-oQ4e-mtp"}]},
+  "setup.cancel": {"good": [{}], "bad": [{"keep": true}]},
+  "setup.model.get": {"good": [{"model": "gemma-4-E2B-it-oQ4e-mtp"}], "bad": [{}, {"model": 7}, {"model": ["gemma-4-E2B-it-oQ4e-mtp"]}, {"model": "gemma-4-E2B-it-oQ4e-mtp", "revision": "main"}]},
+  "setup.model.remove": {"good": [{"model": "gemma-4-E2B-it-oQ4e-mtp"}], "bad": [{}, {"model": ""}, {"model": "gemma-4-E2B-it-oQ4e-mtp", "ask": false}]},
+  "setup.engine.start": {"good": [{}], "bad": [{"fresh": true}, {"port": 8000}]},
+  "setup.engine.update": {"good": [{}], "bad": [{"version": "0.9.0"}]},
+  "setup.engine.remove": {"good": [{}], "bad": [{"ask": false}]},
+  "setup.use": {"good": [{"engine": "own"}, {"engine": "app"}], "bad": [{}, {"engine": "none"}, {"engine": "other"}, {"engine": "own", "port": 8000}]},
+  "setup.other.look": {
+    "good": [{}, {"port": 1234}, {"port": 65535}],
+    "bad": [{"port": 0}, {"port": 65536}, {"port": -1}, {"port": 1234.5}, {"port": "1234"}, {"port": true}, {"port": null}, {"port": [1234]}, {"host": "127.0.0.1"}, {"port": 1234, "host": "192.168.1.5"},
+            {"port": 1234, "url": "http://127.0.0.1:1234"}, {"port": 1234, "path": "/v1"}, {"port": 1234, "context": 32768}]
+  },
+  "setup.other.use": {
+    "good": [{"port": 11434}, {"port": 8080, "context": 4096}, {"port": 8080, "context": 4194304}],
+    "bad": [{}, {"context": 32768}, {"port": 0}, {"port": "11434"}, {"port": 8080, "context": 4095}, {"port": 8080, "context": 4194305}, {"port": 8080, "context": "32768"}, {"port": 8080, "context": 8192.5}, {"port": 8080, "context": null},
+            {"port": 11434, "host": "localhost"}, {"port": 11434, "url": "http://127.0.0.1:11434"}, {"port": 11434, "path": "/Applications/Ollama.app"}, {"port": 11434, "name": "Ollama"},
+            {"port": 11434, "kind": "ollama"}, {"port": 11434, "key": "x"}, {"port": 11434, "ask": false}]
+  },
+  "setup.other.forget": {"good": [{}], "bad": [{"port": 11434}, {"ask": false}]}
+}

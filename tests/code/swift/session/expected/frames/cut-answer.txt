@@ -1,0 +1,11 @@
+1 user      Write a very long text.
+1 answer    This answer is too long and [length]
+1 notice    warn too_long
+1 result    completed files 0 point true checks  | This answer is too long and
+2 user      Once more.
+2 answer    This one breaks [error]
+2 notice    error model_error OpenAI completions stream closed before a finish_reason was received
+2 result    error files 0 point true checks  | This one breaks
+# phases: asleep starting idle saving working wrapping idle saving working wrapping idle
+# copies: before 1, after 1, before 2, after 2
+# session: Write a very long text., mock-coder, low, plan false, steps 0, last 2 error files 0

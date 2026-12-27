@@ -1,0 +1,394 @@
+/* Approval and clarify card (lib/prompt-card.mjs). Shared by the side panel and
+   the full view, so it uses only the shared design tokens. */
+.agent-prompt-card {
+  margin: 2px 0 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--hermes-accent, currentColor) 55%, transparent);
+  border-left: 3px solid var(--hermes-accent, currentColor);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--hermes-accent, currentColor) 14%, transparent), transparent 58%),
+    var(--hermes-paper, Canvas);
+  color: var(--hermes-ink, CanvasText);
+  box-shadow: 0 8px 24px color-mix(in srgb, currentColor 10%, transparent);
+  min-width: 0;
+  /* Security round 8 (sec-fix8, rck7-1): nothing in the card may be wider than the card. Every text in it (the
+     description Hermes fills with agent-chosen paths and plugin names, notes, labels) wraps at any character when a run
+     has no break opportunity, and its pieces never grow past the card's own width. */
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  /* sec-fix8 (rck7-1): and never taller than the window above the composer: a long request scrolls inside the card, so
+     its top (the command) and its end (Reject, Allow) can always be reached. The command box's coverage check treats
+     the card as a clipping ancestor like any other. */
+  max-height: calc(100vh - 176px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.agent-prompt-card[hidden] { display: none; }
+/* sec-fix8 (rck7-1): one column that is exactly as wide as the card (minmax(0, 1fr)), so a long unbroken run in any
+   piece can't widen the grid track (it made the command box 2,781 px wide and pushed Reject off screen). */
+.agent-prompt-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.agent-prompt-body > *,
+.agent-prompt-head > *,
+.agent-prompt-question > * { min-width: 0; max-width: 100%; }
+.agent-prompt-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.agent-prompt-kicker {
+  color: var(--hermes-accent, currentColor);
+  font-family: var(--hermes-font-ui);
+  font-size: calc(9px * var(--hermes-text-zoom, 1));
+  line-height: 1;
+  letter-spacing: 0.16em;
+}
+.agent-prompt-title {
+  font-family: var(--hermes-font-ui);
+  font-size: calc(13px * var(--hermes-text-zoom, 1));
+  font-weight: 500;
+  line-height: 1.2;
+}
+.agent-prompt-command {
+  display: block;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-family: var(--hermes-font-mono);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 10em;
+  overflow-y: auto;
+  text-align: left;
+  /* Security round 5 (sec-fix5, strict rule): drawn strictly left to right. Was the plaintext bidi mode, which let
+     right-to-left letters turn a line right to left and reorder its ASCII punctuation (`echo "א" ;ב`). */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.agent-prompt-reason,
+.agent-prompt-hint,
+.agent-prompt-note,
+.agent-prompt-countdown,
+.agent-prompt-queue {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-family: var(--hermes-font-ui);
+  font-size: calc(10.5px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+}
+.agent-prompt-reason:empty { display: none; }
+/* sec-fix8 (rck7-1): the description is Hermes' text with agent-chosen parts (a file write names the raw paths, a
+   plugin rule its tool name): it wraps at any character, so all of it is drawn inside the card. Line breaks still fold
+   into spaces (as before): it is prose, and a description made of thousands of line breaks must not make the card
+   thousands of lines tall. */
+.agent-prompt-reason {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.agent-prompt-countdown { font-variant-numeric: tabular-nums; }
+.agent-prompt-error {
+  color: var(--hermes-danger, #b3261e);
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+}
+.agent-prompt-edit summary {
+  cursor: pointer;
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  overflow-wrap: anywhere;
+}
+.agent-prompt-diff {
+  margin: 6px 0 0;
+  padding: 6px 0;
+  max-height: 14em;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-family: var(--hermes-font-mono);
+  font-size: calc(10.5px * var(--hermes-text-zoom, 1));
+  text-align: left;
+}
+.agent-prompt-diff-row {
+  display: block;
+  padding: 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* sec-fix5 (strict rule): left to right like the command (was plaintext). */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.agent-prompt-diff-row.is-added { background: color-mix(in srgb, #1a7f37 22%, transparent); }
+.agent-prompt-diff-row.is-removed { background: color-mix(in srgb, #cf222e 22%, transparent); }
+.agent-prompt-diff-row.is-gap { opacity: 0.55; }
+.agent-prompt-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+/* sec-fix8 (rck7-1): a button (a clarify choice's label is the model's text) wraps inside the card instead of widening
+   it, so Reject and every other choice stay on screen. */
+.agent-prompt-card button {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.agent-prompt-actions button,
+.agent-prompt-card .agent-prompt-choice,
+.agent-prompt-card .agent-prompt-body > button {
+  min-height: 28px;
+  padding: 6px 9px;
+  font-size: calc(9px * var(--hermes-text-zoom, 1));
+  letter-spacing: 0.1em;
+}
+.agent-prompt-deny { border-style: dashed; }
+.agent-prompt-deny:focus-visible,
+.agent-prompt-actions button:focus-visible,
+.agent-prompt-choice:focus-visible,
+.agent-prompt-input:focus-visible {
+  outline: 2px solid var(--hermes-accent, currentColor);
+  outline-offset: 2px;
+}
+.agent-prompt-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.agent-prompt-question-text {
+  margin: 0;
+  font-family: var(--hermes-font-ui);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.agent-prompt-choices { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.agent-prompt-choice.is-selected {
+  border-color: var(--hermes-accent, currentColor);
+  background: color-mix(in srgb, var(--hermes-accent, currentColor) 16%, transparent);
+}
+.agent-prompt-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+}
+.agent-prompt-card button:disabled,
+.agent-prompt-input:disabled { opacity: 0.5; cursor: default; }
+
+/* Capiz: Mac-native card. One heading (small eyebrow + the question as title), no 3px
+   accent bar, buttons at a readable size in sentence case so model text keeps its own case
+   ("Tea (Recommended)"), and a quiet keyboard hint. Scoped to html.hs-native so the browser build
+   is unchanged. */
+html.hs-native .agent-prompt-card {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--hermes-accent, currentColor) 35%, transparent);
+  border-left-width: 1px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hermes-accent, currentColor) 6%, var(--hermes-paper, Canvas));
+  box-shadow: 0 6px 18px color-mix(in srgb, currentColor 8%, transparent);
+}
+html.hs-native .agent-prompt-body { gap: 10px; }
+html.hs-native .agent-prompt-head { gap: 4px; }
+html.hs-native .agent-prompt-kicker {
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-native .agent-prompt-title {
+  font-size: calc(14px * var(--hermes-text-zoom, 1));
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+html.hs-native .agent-prompt-question-text { font-size: calc(13px * var(--hermes-text-zoom, 1)); }
+html.hs-native .agent-prompt-reason,
+html.hs-native .agent-prompt-hint,
+html.hs-native .agent-prompt-note,
+html.hs-native .agent-prompt-countdown,
+html.hs-native .agent-prompt-queue,
+html.hs-native .agent-prompt-keys {
+  color: color-mix(in srgb, currentColor 65%, transparent);
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11.5px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+}
+html.hs-native .agent-prompt-card button,
+html.hs-native .agent-prompt-actions button,
+html.hs-native .agent-prompt-card .agent-prompt-choice,
+html.hs-native .agent-prompt-card .agent-prompt-body > button {
+  min-height: 28px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-family: var(--hermes-font-ui);
+  font-size: calc(13px * var(--hermes-text-zoom, 1));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-native .agent-prompt-deny { border-style: solid; }
+html.hs-native .agent-prompt-input {
+  min-height: 30px;
+  border-radius: 7px;
+  font-family: var(--hermes-font-ui);
+  font-size: calc(13px * var(--hermes-text-zoom, 1));
+}
+/* Capiz: the theme's own danger colour (--danger is light on dark themes), so the
+   failure reads on any background. */
+html.hs-native .agent-prompt-error {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: var(--hermes-danger, var(--danger, #b3261e));
+  background: color-mix(in srgb, var(--hermes-danger, var(--danger, #b3261e)) 12%, transparent);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+}
+/* Capiz: on light backgrounds the theme's danger pink is darkened for contrast. */
+html.hs-native[data-hermes-effective-mode="light"] .agent-prompt-error {
+  color: color-mix(in srgb, var(--hermes-danger, var(--danger, #b3261e)) 72%, black);
+}
+/* Capiz: on dark backgrounds (the card's blue fill in the default theme) the danger colour is
+   lightened toward white so the title clears 4.5:1; the reason line uses secondary label text. */
+html.hs-native:not([data-hermes-effective-mode="light"]) .agent-prompt-error {
+  color: color-mix(in srgb, var(--hermes-danger, var(--danger, #ff4d72)) 55%, white);
+  background: color-mix(in srgb, var(--hermes-danger, var(--danger, #ff4d72)) 18%, transparent);
+}
+html.hs-native .agent-prompt-error-title { font-weight: 600; }
+html.hs-native .agent-prompt-error-reason { color: rgba(var(--hermes-fg-rgb), 0.8); }
+/* The keyboard hint only appears natively; hide it anywhere else just in case. */
+html:not(.hs-native) .agent-prompt-keys { display: none; }
+/* Capiz: a clarify card's default action (Return sends) is filled with the accent and Skip stays
+   secondary. On approvals Reject stands apart at the far end and "Always" is quieter; no allow choice is
+   filled, because the card's default (focus, Return) is deliberately Reject. */
+html.hs-native .agent-prompt-actions > .agent-prompt-allow:not([data-choice]) {
+  border-color: var(--hermes-primary-border, var(--hermes-accent));
+  background: var(--hermes-primary-bg, var(--hermes-accent));
+  color: var(--hermes-primary-fg, #ffffff);
+}
+html.hs-native .agent-prompt-actions > .agent-prompt-allow:not([data-choice]):disabled { opacity: 0.55; }
+html.hs-native .agent-prompt-actions > [data-choice="deny"] { margin-inline-start: auto; }
+html.hs-native .agent-prompt-actions > [data-choice="always"] {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Security round (sec-agent-5): a command never hides part of itself. Long commands start collapsed with a
+   "Show all N lines" step (Allow stays off until then); the scroll bar is always visible (macOS overlay scroll bars
+   are invisible until scrolled); warnings name multi-line commands, hidden characters and long space runs. */
+.agent-prompt-command::-webkit-scrollbar { width: 9px; height: 9px; }
+.agent-prompt-command::-webkit-scrollbar-thumb { background: color-mix(in srgb, currentColor 38%, transparent); border-radius: 5px; }
+.agent-prompt-command::-webkit-scrollbar-track { background: color-mix(in srgb, currentColor 8%, transparent); }
+.agent-prompt-command.is-collapsed { max-height: 7.5em; overflow: hidden; mask-image: linear-gradient(to bottom, #000 70%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.agent-prompt-command.is-expanded { max-height: 45vh; overflow-y: scroll; }
+.agent-prompt-warning {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  border: 1px solid color-mix(in srgb, #d97706 45%, transparent);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+}
+.agent-prompt-expand { align-self: flex-start; }
+/* Security round 4 (sec-fix4, rck3-2): while part of the command has not been on screen, Allow stays off and this note
+   says why (scroll the box, or make the window taller when the card is cut off). */
+.agent-prompt-scroll-hint {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  line-height: 1.35;
+}
+.agent-prompt-scroll-hint[hidden] { display: none; }
+.agent-prompt-command.is-expanded:focus-visible { outline: 2px solid var(--hermes-accent, currentColor); outline-offset: 1px; }
+/* Security round 3 (sec-fix3, rck2-1): markers for hidden or unusual characters, padding and blank-line runs are chips
+   Capiz drew, distinct from command text (a "⟦…⟧" typed into a command stays plain). Tabs are drawn 8 columns wide,
+   the width text-safety.mjs assumes when it decides what is padding. */
+.agent-prompt-command, .agent-prompt-diff { tab-size: 8; }
+.agent-prompt-chip {
+  padding: 0 3px;
+  margin: 0 1px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, #d97706 60%, transparent);
+  background: color-mix(in srgb, #d97706 20%, transparent);
+  font-weight: 600;
+  unicode-bidi: isolate;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.agent-prompt-diff-row.is-clipped { text-decoration: underline dotted; }
+/* Security round 5 (sec-fix5, strict rule): every character outside printable ASCII in an approval field (command, an
+   edit's path, diff lines, the description) that is not hidden is drawn as itself inside this mark: a dashed violet
+   border, tint and wavy underline (distinct from the amber chips for hidden characters), its code points in the title
+   and VoiceOver label. Each mark is an isolate, so right-to-left letters inside it can't reorder the ASCII around it. */
+.agent-prompt-nonascii {
+  padding: 0 2px;
+  margin: 0 1px;
+  border-radius: 3px;
+  border: 1px dashed color-mix(in srgb, #7c3aed 75%, transparent);
+  background: color-mix(in srgb, #7c3aed 16%, transparent);
+  text-decoration: underline wavy color-mix(in srgb, #7c3aed 85%, transparent);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 2px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.agent-prompt-path,
+.agent-prompt-reason {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Security round 6 (sec-fix6, rck5-1 / rck5-2): text Hermes put in place of hidden content in a command or description
+   (a secret it replaced: [REDACTED PRIVATE KEY], ***, the "..." of abcdef...wxyz; an escape it wrote for a hidden
+   character: \u202e, \x1b, \r) is drawn as itself in a flag: red for a replaced secret (what runs may be longer), amber
+   for an escape (a hidden character may stand there). Title and VoiceOver label say what it may hide. */
+.agent-prompt-flag {
+  padding: 0 2px;
+  margin: 0 1px;
+  border-radius: 3px;
+  font-weight: 600;
+  direction: ltr;
+  unicode-bidi: isolate;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.agent-prompt-flag.is-redacted {
+  border: 1px solid color-mix(in srgb, #dc2626 80%, transparent);
+  background: color-mix(in srgb, #dc2626 18%, transparent);
+  text-decoration: underline wavy color-mix(in srgb, #dc2626 85%, transparent);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 2px;
+}
+.agent-prompt-flag.is-escape {
+  border: 1px dashed color-mix(in srgb, #d97706 80%, transparent);
+  background: color-mix(in srgb, #d97706 20%, transparent);
+}
+/* sec-fix6 (rck5-3): an edit of several files names each one as a row at the top of the diff box. */
+.agent-prompt-diff-row.is-file { font-weight: 600; }
+.agent-prompt-file-label { font-family: var(--hermes-font-ui); opacity: 0.75; }
+/* sec-fix6: a field with many marked pieces wraps at any character. WebKit lays out a long unbreakable run split over
+   thousands of inline marks in quadratic time (an agent could freeze the window with "aéaéaé…"); with a wrap
+   opportunity at every character the same text takes milliseconds. Set by prompt-card.mjs (more than 128 pieces). */
+.agent-prompt-card .is-dense { line-break: anywhere; }
+/* Security round 7 (sec-fix7, rck6-1): a place where Hermes may have deleted text without a marker (a secret value, with
+   its quotes and line breaks): an amber chip Capiz inserts there, drawn stronger than a hidden-character chip (solid
+   border, wavy underline, UI font) so it reads as Capiz's warning, not as part of the command. */
+.agent-prompt-chip.is-site {
+  border: 1.5px solid color-mix(in srgb, #d97706 90%, transparent);
+  background: color-mix(in srgb, #d97706 28%, transparent);
+  color: inherit;
+  font-family: var(--hermes-font-ui);
+  font-style: italic;
+  text-decoration: underline wavy color-mix(in srgb, #b45309 85%, transparent);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 2px;
+  direction: ltr;
+}

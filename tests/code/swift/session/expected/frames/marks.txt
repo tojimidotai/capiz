@@ -1,0 +1,8 @@
+0 user      /marks
+0 notice    info  Marked: 2
+? choose “Which pages?”, Home=plain+/Prices=plain-/Contact=plain-/Done=plain, many -> answered
+? choose “Which pages?”, Home=plain+/Prices=plain-/Contact=plain+/Done=plain, many -> answered
+? choose “Which pages?”, Home=plain-/Prices=plain-/Contact=plain+/Done=plain, many -> answered
+# phases: asleep starting idle saving working waiting working waiting working waiting working wrapping idle
+# copies: before 1, after 1, drop 1
+# session: , mock-coder, low, plan false, steps 0, last -

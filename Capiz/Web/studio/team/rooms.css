@@ -1,0 +1,594 @@
+/* Capiz, Stage 3 (R1 s3-rooms): the room bar, Room details and the room sheets (DESIGN-3 §5.6, §5.9).
+   Linked by the room modules (studio/ is allowed by the page CSP). Capiz's own look: Stage 2 tokens, hairlines,
+   sentence case, accent only for selection, focus and the primary action. The room bar sits on the chat background
+   (shell colours, no .hs-ui); Room details and the sheets are content (.hs-ui roots). No relative colour syntax.
+   Sections:
+   1. Room bar (slot #hsChatTopSlot)
+   2. Room details (slot #hsChatInspectorSlot)
+   3. New room and Room settings sheets
+   4. Narrow columns, reduced motion, reduced transparency, forced colours */
+
+/* ---------- 1. Room bar ---------- */
+
+html.hs-desktop .app-scroll > .hs-chat-top-slot {
+  container-type: inline-size;
+  container-name: hs-room-bar;
+}
+/* The transcript scroller has 16 px of top padding (native/studio.css §6); a sticky box sticks below it. The slot
+   reaches up over that padding (top and margin −16 px, padding 16 px), so no line of the transcript shows above the
+   bar once it scrolls. */
+html.hs-desktop .app-scroll > .hs-chat-top-slot:not([hidden]) {
+  top: calc(-1 * var(--hs-room-bar-lift, 16px));
+  margin-top: calc(-1 * var(--hs-room-bar-lift, 16px));
+  padding-top: var(--hs-room-bar-lift, 16px);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+html.hs-desktop .hs-room-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--hs-text, var(--hermes-fg));
+  font: 400 calc(12.5px * var(--hermes-text-zoom, 1))/1.3 var(--hs-font, var(--hermes-font-ui));
+}
+/* Transparent at rest; blur and a hairline once the transcript scrolls under it (layout.mjs sets html.hs-scrolled). */
+html.hs-desktop.hs-scrolled .app-scroll > .hs-chat-top-slot:not([hidden]) {
+  background: color-mix(in srgb, var(--hermes-app-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 1px 0 var(--hs-sep);
+}
+html.hs-desktop .hs-room-bar-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding-inline-end: 4px;
+}
+html.hs-desktop .hs-room-bar-id .hs-k-room {
+  flex: none;
+}
+html.hs-desktop .hs-room-bar-name {
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: calc(13px * var(--hermes-text-zoom, 1));
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-room-bar-capsule {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--hermes-accent-rgb), 0.24);
+  color: var(--hs-text, var(--hermes-fg));
+  font: 600 calc(10px * var(--hermes-text-zoom, 1))/1.4 var(--hs-font, var(--hermes-font-ui));
+  white-space: nowrap;
+}
+html.hs-desktop .hs-room-bar-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hs-text-2, var(--hermes-muted));
+  font: inherit;
+  cursor: default;
+}
+html.hs-desktop .hs-room-bar-btn:hover {
+  background: var(--hs-hover);
+  color: var(--hs-text, var(--hermes-fg));
+}
+html.hs-desktop .hs-room-bar-btn:active {
+  background: var(--hs-press);
+}
+html.hs-desktop .hs-room-bar-btn:focus-visible {
+  outline: 2px solid var(--hs-focus, var(--hermes-accent));
+  outline-offset: 1px;
+}
+html.hs-desktop .hs-room-bar-agents {
+  padding: 0 6px;
+  gap: 0;
+}
+html.hs-desktop .hs-room-bar-member {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 0 0 var(--hs-avatar-gap, 1.5px) var(--hermes-app-bg);
+}
+html.hs-desktop .hs-room-bar-member + .hs-room-bar-member {
+  margin-inline-start: -5px;
+}
+html.hs-desktop .hs-room-bar-more-count {
+  margin-inline-start: 4px;
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  color: var(--hs-text-2, var(--hermes-muted));
+}
+/* "Couldn't answer": a danger dot at 1:30 with a page-coloured gap (Room details uses the same dot). */
+html.hs-desktop .hs-room-fail-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  /* s3-fix2 (matrix-a M4): the danger tone tuned to ≥ 3:1 where it is drawn (contrast.mjs; 1.54:1 on a custom light
+     theme's dark shell before). */
+  background: var(--hs-danger-mark, var(--hs-danger, #e0475f));
+  box-shadow: 0 0 0 var(--hs-avatar-gap, 1.5px) var(--hermes-app-bg);
+  pointer-events: none;
+}
+html.hs-desktop .hs-room-bar-thread {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+html.hs-desktop .hs-room-bar-thread-text {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-room-bar-spacer {
+  flex: 1 1 0;
+  min-width: 4px;
+}
+html.hs-desktop .hs-room-bar-details[aria-pressed="true"] {
+  background: var(--hs-current);
+  color: var(--hs-text, var(--hermes-fg));
+}
+
+/* ---------- 2. Room details ---------- */
+
+html.hs-desktop .shell > .hs-inspector-slot > .hs-room-details {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  border-inline-start: 1px solid var(--hs-sep);
+  background: var(--hs-surface, var(--hermes-app-bg));
+  color: var(--hs-text, var(--hermes-fg));
+  font: 400 calc(13px * var(--hermes-text-zoom, 1))/1.4 var(--hs-font, var(--hermes-font-ui));
+}
+html.hs-desktop .hs-rd-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--hs-sep);
+}
+html.hs-desktop .hs-room-details .hs-rd-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 600 calc(13px * var(--hermes-text-zoom, 1))/1.3 var(--hs-font, var(--hermes-font-ui));
+  color: var(--hs-text);
+}
+html.hs-desktop .hs-rd-close,
+html.hs-desktop .hs-rd-back {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hs-text-3);
+  font: inherit;
+}
+html.hs-desktop .hs-rd-close {
+  width: 24px;
+}
+html.hs-desktop .hs-rd-back {
+  display: none;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 0 6px 0 2px;
+  color: var(--hs-accent-text);
+  font-size: calc(12.5px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop .hs-inspector-slot[data-mode="overlay"] .hs-rd-back {
+  display: grid;
+}
+html.hs-desktop .hs-inspector-slot[data-mode="overlay"] .hs-rd-close {
+  display: none;
+}
+html.hs-desktop :is(.hs-rd-close, .hs-rd-back):hover {
+  background: var(--hs-hover);
+  color: var(--hs-text);
+}
+html.hs-desktop .hs-rd-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 14px 32px;
+}
+html.hs-desktop .hs-rd-room {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 6px;
+}
+html.hs-desktop .hs-rd-room .hs-k-room {
+  flex: none;
+}
+html.hs-desktop .hs-rd-room-text {
+  min-width: 0;
+}
+html.hs-desktop .hs-rd-room-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: calc(15px * var(--hermes-text-zoom, 1));
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-rd-room-sub {
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop .hs-rd-room-sub.is-notsaved {
+  color: var(--hs-warn-text, var(--hs-text-2));
+}
+html.hs-desktop .hs-room-details .hs-rd-heading {
+  margin: 16px 2px 4px;
+  color: var(--hs-text-3);
+  font: 600 calc(11.5px * var(--hermes-text-zoom, 1))/1.3 var(--hs-font, var(--hermes-font-ui));
+}
+html.hs-desktop :is(.hs-rd-agents, .hs-rd-threads) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.hs-desktop .hs-rd-agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+html.hs-desktop :is(.hs-rd-agent, .hs-rd-thread):hover {
+  background: var(--hs-hover);
+}
+html.hs-desktop :is(.hs-rd-agent, .hs-rd-thread, .hs-rd-link):focus-visible {
+  outline: 2px solid var(--hs-focus);
+  outline-offset: -1px;
+}
+html.hs-desktop .hs-rd-agent-av {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+html.hs-desktop .hs-rd-agent-av .hs-room-fail-dot {
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 var(--hs-avatar-gap, 1.5px) var(--hs-surface, var(--hermes-app-bg));
+}
+html.hs-desktop .hs-rd-agent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-rd-agent-state {
+  flex: none;
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop .hs-rd-agent.is-answering .hs-rd-agent-state {
+  color: var(--hs-accent-text);
+}
+html.hs-desktop .hs-rd-agent.is-failed .hs-rd-agent-state {
+  color: var(--hs-danger-text, var(--hs-danger));
+}
+html.hs-desktop .hs-rd-retry-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px 6px 46px;
+}
+html.hs-desktop .hs-room-details .hs-rd-note {
+  margin: 10px 8px 0;
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop .hs-rd-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--hs-accent-text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html.hs-desktop .hs-rd-link:hover {
+  text-decoration: underline;
+}
+html.hs-desktop .hs-rd-thread {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+html.hs-desktop .hs-rd-thread .hs-k-icon {
+  flex: none;
+  color: var(--hs-text-3);
+}
+html.hs-desktop .hs-rd-thread.is-current {
+  background: var(--hs-current);
+}
+html.hs-desktop .hs-rd-thread-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-rd-thread-count {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--hs-accent-soft);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  text-align: center;
+}
+html.hs-desktop .hs-rd-settings {
+  margin: 18px 2px 0;
+}
+
+/* ---------- 3. Sheets ---------- */
+
+html.hs-studio .hs-rs-new,
+html.hs-studio .hs-rs-settings {
+  display: grid;
+  gap: 4px;
+}
+html.hs-studio .hs-rs-who-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+html.hs-studio .hs-ui .hs-rs-heading {
+  margin: 0;
+  color: var(--hs-text);
+  font: 600 calc(12.5px * var(--hs-z, 1))/1.3 var(--hs-font);
+}
+html.hs-studio .hs-rs-count {
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hs-z, 1));
+  font-variant-numeric: tabular-nums;
+}
+html.hs-studio .hs-rs-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 8px 2px 2px;
+}
+html.hs-studio .hs-rs-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 68px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--hs-text);
+  font: inherit;
+}
+html.hs-studio .hs-rs-pick-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--hs-sep);
+  transition: box-shadow 140ms ease;
+}
+html.hs-studio .hs-rs-pick:hover .hs-rs-pick-disc {
+  box-shadow: inset 0 0 0 1px var(--hs-sep), 0 0 0 4px var(--hs-hover);
+}
+html.hs-studio .hs-rs-pick.is-on .hs-rs-pick-disc {
+  box-shadow: 0 0 0 2px var(--hs-ring, var(--hs-accent));
+}
+html.hs-studio .hs-rs-pick-check {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--hs-primary-bg, var(--hs-accent));
+  color: var(--hs-primary-fg, #fff);
+  box-shadow: 0 0 0 2px var(--hs-surface);
+}
+html.hs-studio .hs-rs-pick.is-on .hs-rs-pick-check {
+  display: grid;
+}
+html.hs-studio .hs-rs-pick.is-disabled {
+  opacity: 0.45;
+}
+html.hs-studio .hs-rs-pick:focus-visible {
+  outline: none;
+}
+html.hs-studio .hs-rs-pick:focus-visible .hs-rs-pick-disc {
+  outline: 2px solid var(--hs-focus);
+  outline-offset: 3px;
+}
+html.hs-studio .hs-rs-pick-name {
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12px * var(--hs-z, 1));
+  unicode-bidi: isolate;
+}
+html.hs-studio .hs-ui .hs-rs-hint,
+html.hs-studio .hs-ui .hs-rs-empty {
+  min-height: 1.3em;
+  margin: 2px 2px 8px;
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hs-z, 1));
+}
+html.hs-studio .hs-rs-error:not([hidden]) {
+  margin-top: 10px;
+}
+html.hs-studio .hs-rs-picture {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+html.hs-studio .hs-rs-label {
+  color: var(--hs-text);
+  font-weight: 600;
+  font-size: calc(12.5px * var(--hs-z, 1));
+}
+html.hs-studio .hs-rs-picture-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html.hs-studio .hs-rs-picture-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html.hs-studio .hs-ui .hs-rs-picture-note:empty {
+  display: none;
+}
+html.hs-studio .hs-ui .hs-rs-picture-note {
+  margin: 0;
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hs-z, 1));
+}
+html.hs-studio .hs-rs-members-block {
+  display: grid;
+  gap: 6px;
+}
+html.hs-studio .hs-rs-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.hs-studio .hs-rs-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--hs-text-2);
+  font-size: calc(12.5px * var(--hs-z, 1));
+}
+html.hs-studio .hs-ui .hs-rs-save-error {
+  margin: 8px 0 0;
+  color: var(--hs-danger-text, var(--hs-danger));
+  font-size: calc(12px * var(--hs-z, 1));
+}
+
+/* ---------- 4. Narrow columns, reduced motion, reduced transparency, forced colours ---------- */
+
+/* A narrow chat column (900 px window, or Room details docked): Details shows its glyph only; names cut earlier. */
+@container hs-room-bar (max-width: 640px) {
+  html.hs-desktop .hs-room-bar-details > span:not(.hs-k-icon) {
+    display: none;
+  }
+  html.hs-desktop .hs-room-bar-name {
+    max-width: 150px;
+  }
+  html.hs-desktop .hs-room-bar-thread-text {
+    max-width: 130px;
+  }
+}
+@container hs-room-bar (max-width: 500px) {
+  html.hs-desktop .hs-room-bar-capsule {
+    display: none;
+  }
+  html.hs-desktop .hs-room-bar-name {
+    max-width: 110px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hs-desktop :is(.app-scroll > .hs-chat-top-slot, .hs-rs-pick-disc) {
+    transition: none;
+  }
+}
+html.hs-reduced-motion.hs-desktop :is(.app-scroll > .hs-chat-top-slot, .hs-rs-pick-disc) {
+  transition: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.hs-desktop.hs-scrolled .app-scroll > .hs-chat-top-slot:not([hidden]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--hermes-app-bg);
+  }
+}
+html.hs-reduced-transparency.hs-desktop.hs-scrolled .app-scroll > .hs-chat-top-slot:not([hidden]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--hermes-app-bg);
+}
+@media (forced-colors: active) {
+  html.hs-desktop :is(.hs-room-bar-btn, .hs-rd-agent, .hs-rd-thread, .hs-rs-pick) {
+    forced-color-adjust: auto;
+  }
+  html.hs-desktop .hs-room-fail-dot {
+    background: CanvasText;
+    box-shadow: 0 0 0 1px Canvas;
+  }
+  html.hs-desktop .hs-room-bar-details[aria-pressed="true"],
+  html.hs-desktop .hs-rd-thread.is-current {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  html.hs-studio .hs-rs-pick.is-on .hs-rs-pick-disc {
+    box-shadow: none;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  html.hs-desktop .hs-room-bar-capsule {
+    border: 1px solid CanvasText;
+  }
+}

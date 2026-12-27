@@ -1,0 +1,8 @@
+1 user      Make a file.
+1 step      bash stopped | Making a file | touch made.txt
+1 result    stopped files 0 point true checks  | 
+? approve “Run a command”, at a step, tool bash, command touch made.txt in ., Approve=allow/Approve bash for this session=allow-session/Deny=deny -> stopped
+# back: []
+# phases: asleep starting idle saving working waiting stopping wrapping idle
+# copies: before 1, after 1
+# session: Make a file., mock-coder, low, plan false, steps 1, last 1 stopped files 0

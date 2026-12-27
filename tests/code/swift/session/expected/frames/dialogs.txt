@@ -1,0 +1,15 @@
+0 user      /ask-all
+0 notice    info  Questions are coming
+0 notice    warn  {"one":"Small","sure":true,"name":"Ada","secret":true,"text":"first line\nchanged line","l…(101)
+0 user      /oops
+0 notice    error  An extension reported an error: made to fail
+? choose “Which size?”, Small=plain (Fits a phone)/Large=plain (Fills the screen) -> answered
+? confirm “Really?”, message This only shows a question. -> answered
+? text “Your name”, hint First name -> answered
+? text “A password”, hint Nobody sees it, secret -> answered
+? text “Edit the text”, preset first line⏎second line, long -> answered
+? confirm “Quick?”, message This question ends by itself., ends by itself -> gone
+# draft: text for the composer
+# phases: asleep starting idle saving working waiting working waiting working waiting working waiting working waiting working waiting wrapping idle saving working wrapping idle
+# copies: before 1, after 1, drop 1, before 1, after 1, drop 1
+# session: , mock-coder, low, plan false, steps 0, last -

@@ -1,0 +1,34 @@
+# Security
+
+## Report a problem
+
+Please do not open a public issue for a security problem. Use the private form:
+<https://github.com/tojimidotai/capiz/security/advisories/new>
+
+Say what you did, what happened, what you expected, and your versions of Capiz, macOS and Hermes. Leave out real passwords, keys and private chats.
+Please don't attach programs. Text is enough.
+
+Capiz is a hobby project by one person. You get an answer as soon as possible, but without a promise of a time, and there is no reward. Please give it
+a fair chance to be repaired before you write about it.
+
+Only the newest version gets repairs.
+
+## What counts
+
+For example:
+
+- A web page, a file or a chat makes Capiz run, open or send something without your click.
+- The app's page reaches a server that is not on its list.
+- An approval card in Capiz shows a command wrongly and gives no warning.
+- A website, or another user of the Mac, gets at Capiz's data or keys, or at Hermes through Capiz.
+
+## Known limits
+
+These are described in [Security and your data](docs/security.md), [Code](docs/code.md) and [Chat](docs/chat.md):
+
+- The agent in Code has your full rights. The settings decide when it asks. They do not lock anything.
+- The check of search words in Chat can be tricked. For very private files, leave web search off.
+- Hermes shortens commands before Capiz gets them. Capiz marks the places where something may be missing.
+- Capiz does not run in Apple's App Sandbox. It can't protect you from other software that already runs under your account.
+
+Problems in Hermes Agent, oh-my-pi or oMLX themselves belong to those projects.

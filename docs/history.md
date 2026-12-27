@@ -1,0 +1,62 @@
+# Version history
+
+[Back to the README](../README.md)
+
+Capiz began as a small window for Hermes Agent. These are its steps so far. All of them are developer previews.
+
+Only the newest code is here. The earlier versions were made in a private repository. They are not offered for download, because 0.4.0 also closes
+weak spots that they still had.
+
+| Version | Date | In one line |
+| --- | --- | --- |
+| [0.4.0](#040) | December 26, 2026 | One click sets up the local AI, and one switch leads to Agents, Chat and Code |
+| [0.3.0](#030) | December 25, 2026 | Chat: talk to a model on your own Mac |
+| [0.2.0](#020) | December 25, 2026 | Code: say what you want built |
+| [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
+| [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
+
+## 0.4.0
+
+![The side panel three times: Agents, Chat and Code, each with its own list](layout.jpg)
+
+- **One switch for three sections.** Agents, Chat and Code stand at the top of the side panel, and the panel changes with them.
+- **One-click setup.** Capiz downloads the oMLX engine, a model that fits your Mac's memory and, for Code, oh-my-pi. You see the size and the time
+  first, and every file is checked before it is used.
+- **The page Models.** Get more models, remove them, or start the engine again.
+- **Other engines.** Chat and Code can also use LM Studio, Ollama, llama.cpp and others that run on your Mac.
+- **Safer.** Before each request in Code, Capiz checks again that the port still belongs to your oMLX app. If that app quits, the agent stops.
+- **Gone.** Themes can no longer be downloaded from the VS Code Marketplace. You can still import a theme file.
+- **A licence.** Capiz's own code and artwork are under the MIT License.
+
+## 0.3.0
+
+![Chat in version 0.3.0, dark: an answer with a flowchart that helps to decide about a trip](history/0.3-chat.jpg)
+
+- **Chat,** a new section for a model that runs on your own Mac, separate from Hermes and its agents.
+- **Answers that are more than text:** tables, flowcharts, timelines, charts, small drawings, colored words and tip boxes.
+- **Files:** PDFs, Word documents, text files and pictures.
+- **Web search,** only when you turn it on. The answer names its sources.
+- **Temporary chats,** which are never saved.
+- **Voice,** a window of its own, and a search through all chats.
+
+## 0.2.0
+
+![Code in version 0.2.0, dark: a request for a tea shop's page, the finished answer, and the page beside it](history/0.2-code.jpg)
+
+- **Code,** a new section. The coding agent oh-my-pi builds what you ask for, with a model on your Mac. It works without Hermes.
+- **See the result right away.** Point at a part of the page and say what should change.
+- **Go back.** Capiz saves a copy of the project before each request.
+- **You choose how much it asks,** and you can let it plan first.
+- **Changes and checks.** You see what changed, and Capiz checks whether the page opens.
+
+## 0.1.1
+
+- A cleaner title bar, and the window can be moved by it again.
+
+## 0.1.0
+
+![The first screen of version 0.1: Welcome to Capiz, with greetings in seven languages](history/0.1-welcome.jpg)
+
+- **A native Mac window for Hermes Agent:** chats, approvals, agents, routines, inbox, boards, memory, skills and connections.
+- **Mac extras:** a quick-ask panel, a menu bar icon, notifications and screen capture with a preview.
+- **The opening:** a shell window that opens on a low sun over the sea.

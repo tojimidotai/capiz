@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-hermes-theme="studio" data-hermes-mode="dark" data-hermes-effective-mode="dark" class="hs-studio hs-desktop hs-native hs-wide hs-page-open">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The small window of a chat. Capiz sends a policy with every page; this one is stricter still: no connection of any kind, no script in the page. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'" />
+    <title>Capiz Chat</title>
+    <!-- The same style sheets in the same order as in the main page (sidepanel.html, then shell.mjs, then the page). -->
+    <link rel="stylesheet" href="../../../lib/fonts.css" />
+    <link rel="stylesheet" href="../../../sidepanel.css" />
+    <link rel="stylesheet" href="../../../sidepanel-themes.css" />
+    <link rel="stylesheet" href="../../../lib/adaptive-ui.css" />
+    <link rel="stylesheet" href="../../../native/chat-only.css" />
+    <link rel="stylesheet" href="../../../native/studio.css" />
+    <link rel="stylesheet" href="../../shell.css" />
+    <link rel="stylesheet" href="../../kit.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="talk.css" />
+    <link rel="stylesheet" href="talk-prose.css" />
+    <link rel="stylesheet" href="rich/figure.css" />
+    <link rel="stylesheet" href="composer.css" />
+    <link rel="stylesheet" href="window.css" />
+  </head>
+  <body>
+    <main class="hs-lc hs-lc-window hs-page hs-ui" data-page="local-chat" data-small="true"></main>
+    <script type="module" src="window.mjs"></script>
+  </body>
+</html>

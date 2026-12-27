@@ -1,0 +1,33 @@
+/* Only what the shell does in the app: the page fills the window, beside a stand-in for the sidebar. */
+html, body { height: 100%; margin: 0; overflow: hidden; }
+html.hs-desktop .shell { display: block; height: 100%; }
+html.hs-desktop .shell::before, html.hs-desktop .shell::after { display: none; }
+html.hs-desktop .shell > #hsPageHost { position: absolute; inset: 0; padding-top: 8px; background: var(--hermes-app-bg); }
+html.demo-with-side .shell > #hsPageHost { left: 288px; }
+.demo-side { position: fixed; inset: 0 auto 0 0; z-index: 2; box-sizing: border-box; width: 288px; padding: 44px 8px 8px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; border-inline-end: 1px solid var(--hs-sep); background: var(--hermes-app-bg); }
+.demo-side[hidden] { display: none; }
+.demo-side > #hsPageBodySlot { flex: 1; min-height: 0; overflow: auto; }
+
+/* The bare page (bare.mjs): what is in the state, without any design. It goes as soon as index.mjs is there. */
+.demo-bare { height: 100%; overflow: auto; }
+.demo-bare > div { max-width: 44rem; margin: 0 auto; padding: 12px 20px 40px; color: var(--hs-text); font: 13px/1.5 var(--hs-font); }
+.demo-bare h2 { margin: 16px 0 6px; font: 600 14px/1.3 var(--hs-font); letter-spacing: 0; text-transform: none; }
+.demo-bare section { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--hs-sep); border-radius: 8px; }
+.demo-bare section.is-user { margin-inline-start: 20%; background: var(--hs-surface-sunken); }
+.demo-bare small { display: block; color: var(--hs-text-2); }
+.demo-bare details > div { max-height: 160px; overflow: auto; color: var(--hs-text-2); }
+.demo-bare .hs-lc-mark { padding: 0 6px; border: 1px solid var(--hs-sep); border-radius: 9px; background: none; color: var(--hs-accent-text); font: inherit; font-size: 0.86em; }
+.demo-bare .hs-lc-mark.is-none { border-style: dashed; color: var(--hs-text-2); }
+.demo-bare .hs-lc-link { text-decoration: underline; cursor: pointer; }
+.demo-bare .hs-lc-link-site { color: var(--hs-text-2); }
+.demo-bare .hs-lc-plain p { min-height: 1em; margin: 0; }
+.demo-bare textarea { box-sizing: border-box; width: 100%; min-height: 60px; }
+/* The colours of code. In sidepanel.css they are there only below .message-content, so the page needs rules of its own like these. */
+.demo-bare .hs-lc-prose { --syntax-comment: #52606d; --syntax-keyword: #741b78; --syntax-string: #146b3a; --syntax-number: #9a3b00; --syntax-title: #074f9b; --syntax-meta: #765400; }
+html[data-hermes-effective-mode="dark"] .demo-bare .hs-lc-prose { --syntax-comment: #aeb8c4; --syntax-keyword: #e6a7ff; --syntax-string: #b9f6ca; --syntax-number: #ffb58a; --syntax-title: #9ecbff; --syntax-meta: #ffe082; }
+.demo-bare .hs-lc-prose :is(.hljs-comment, .hljs-quote) { color: var(--syntax-comment); font-style: italic; }
+.demo-bare .hs-lc-prose :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag) { color: var(--syntax-keyword); }
+.demo-bare .hs-lc-prose :is(.hljs-string, .hljs-regexp, .hljs-attribute, .hljs-attr) { color: var(--syntax-string); }
+.demo-bare .hs-lc-prose :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) { color: var(--syntax-number); }
+.demo-bare .hs-lc-prose :is(.hljs-title, .hljs-section, .hljs-function, .hljs-built_in, .hljs-type, .hljs-tag, .hljs-name) { color: var(--syntax-title); }
+.demo-bare .hs-lc-prose :is(.hljs-meta, .hljs-selector-id, .hljs-selector-class, .hljs-punctuation) { color: var(--syntax-meta); }

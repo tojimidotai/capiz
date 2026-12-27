@@ -1,0 +1,18 @@
+import Foundation
+
+setvbuf(stdout, nil, _IOLBF, 0)
+testPlain()
+testWords()
+testWall(); testWays(); testLast(); testReaders(); testForm()
+testStream()
+testRequest()
+Task { @MainActor in
+    await testWire()
+    await testOwn()
+    await testOther()
+    await testBusy()
+    finish("client")
+}
+RunLoop.main.run()
+/// `text` of the kit, for the files here that have an own `text`.
+func json(_ value: Any) -> String { text(value) }

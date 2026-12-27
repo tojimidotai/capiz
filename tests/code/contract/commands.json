@@ -1,0 +1,170 @@
+{
+  "code.hello": [
+    {"payload": {}, "answer": {"v": 1, "seq": 7, "omp": {"state": "ready", "version": "19.8.14", "tested": "19.8.14"}, "omlx": {"state": "ready", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": false, "sees": true, "context": 32768, "thinking": ["off"]}]}, "key": {"saved": true}, "prefs": {"mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1"}, "projects": [{"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}], "sessions": [{"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, {"id": "7d1e9c40-8f5b-4b7a-8a34-2c5f9be0d822", "project": "shop-1", "name": "Older", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}], "asks": [{"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}]}},
+    {"payload": {}, "answer": {"v": 1, "seq": 0, "omp": {"state": "none", "tested": "19.8.14"}, "omlx": {"state": "unknown", "models": []}, "key": {"saved": false}, "prefs": {"mode": "ask-commands", "model": "", "thinking": "medium", "contextCap": 131072, "checksAuto": true}, "projects": [], "sessions": [], "asks": []}}
+  ],
+  "code.watch": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, "items": [{"id": "i-1", "kind": "user", "request": 3, "at": 1787000000100, "text": "Add a price page.", "images": 1, "point": {"tag": "button", "selector": "#menu > button", "text": "Open menu", "rect": [12, 40.5, 96, 32]}}, {"id": "i-2", "kind": "user", "request": 3, "at": 1787000000200, "text": "Make it red.", "gone": true}, {"id": "i-3", "kind": "thinking", "request": 3, "at": 1787000000300, "text": "The page has no prices yet.", "done": true, "ms": 820}, {"id": "i-4", "kind": "answer", "request": 3, "at": 1787000000400, "text": "I add the page.\n\n- first the list", "done": false}, {"id": "i-5", "kind": "answer", "request": 3, "at": 1787000000500, "text": "The page is there.", "done": true, "end": "stop"}, {"id": "i-6", "kind": "answer", "request": 3, "at": 1787000000600, "text": "The page has these parts: one, two", "done": true, "end": "length"}, {"id": "i-7", "kind": "step", "request": 3, "at": 1787000000700, "tool": "write", "title": "Writing the page", "target": "prices.html", "state": "writing", "long": false}, {"id": "i-8", "kind": "step", "request": 3, "at": 1787000000800, "tool": "bash", "title": "Counting the files", "target": "ls | wc -l", "state": "waiting", "long": false}, {"id": "i-9", "kind": "step", "request": 3, "at": 1787000000900, "tool": "bash", "title": "Running the tests", "target": "npm test", "state": "running", "tail": "ok 1\nok 2\n", "long": false}, {"id": "i-10", "kind": "step", "request": 3, "at": 1787000001000, "tool": "edit", "title": "Adding the link", "target": "index.html", "state": "done", "long": true, "add": 1, "del": 1, "ms": 140}, {"id": "i-11", "kind": "step", "request": 3, "at": 1787000001100, "tool": "bash", "title": "Building", "target": "./build.sh", "state": "failed", "tail": "[exit code 3]", "long": false, "ms": 2020}, {"id": "i-12", "kind": "step", "request": 3, "at": 1787000001200, "tool": "bash", "title": "Deleting the folder", "target": "rm -r old", "state": "refused", "long": false}, {"id": "i-13", "kind": "step", "request": 3, "at": 1787000001300, "tool": "bash", "title": "Waiting", "target": "sleep 60", "state": "stopped", "long": false}, {"id": "i-14", "kind": "step", "request": 3, "at": 1787000001400, "tool": "read", "title": "Reading the page", "target": "index.html", "state": "done", "long": false, "helper": "h-1"}, {"id": "i-15", "kind": "notice", "request": 3, "at": 1787000001500, "level": "info", "text": "Plan mode on."}, {"id": "i-16", "kind": "notice", "request": 3, "at": 1787000001600, "level": "error", "code": "model_error", "text": "500 the mock model is broken"}, {"id": "i-17", "kind": "result", "request": 3, "at": 1787000001700, "state": "completed", "summary": "The page is there.", "files": 2, "ms": 41250, "checks": [{"id": "page-opens", "title": "The page opens", "state": "ok", "onClick": false}, {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}, {"id": "python", "title": "Python files are readable", "state": "skipped", "note": "No Python 3.10 or newer was found.", "onClick": false}, {"id": "tests", "title": "Run the project's tests", "state": "skipped", "note": "Only after a click.", "onClick": true}], "point": true}, {"id": "i-18", "kind": "result", "request": 3, "at": 1787000001800, "state": "stopped", "summary": "", "files": 0, "ms": 900, "checks": [], "point": false}], "older": true, "asks": [{"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}], "live": {"phase": "working", "since": 1787000000000, "steps": 4, "queue": [{"id": "w-1", "text": "Then tidy up.", "when": "after"}], "todos": [{"name": "Build", "tasks": [{"text": "Add a menu", "state": "done"}, {"text": "Add a footer", "state": "now"}, {"text": "Write it down", "state": "open"}, {"text": "Add a map", "state": "dropped"}]}], "helpers": [{"id": "h-1", "name": "Links", "state": "working", "note": "Reading the page"}, {"id": "h-2", "name": "Pictures", "state": "stopped"}], "context": {"used": 20480, "max": 131072, "percent": 15.6}, "plan": {"on": false}, "goal": {"objective": "Every page has a title", "state": "active", "used": 1200, "budget": 50000}, "loop": false, "tidying": false, "retry": {"attempt": 2, "at": 1787000008000}}}},
+    {"payload": {"session": "7d1e9c40-8f5b-4b7a-8a34-2c5f9be0d822"}, "answer": {"session": {"id": "7d1e9c40-8f5b-4b7a-8a34-2c5f9be0d822", "project": "shop-1", "name": "Add a price page", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, "items": [], "older": false, "asks": [], "live": {"phase": "idle", "since": 1787000000000, "steps": 0, "queue": [], "todos": [], "helpers": [], "context": null, "plan": {"on": false}, "goal": null, "loop": false, "tidying": false, "retry": null}}},
+    {"payload": {"session": null}, "answer": null}
+  ],
+  "code.items": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "before": "i-1", "limit": 200}, "answer": {"items": [{"id": "i-2", "kind": "user", "request": 3, "at": 1787000000200, "text": "Make it red.", "gone": true}, {"id": "i-5", "kind": "answer", "request": 3, "at": 1787000000500, "text": "The page is there.", "done": true, "end": "stop"}], "older": false}}
+  ],
+  "code.output": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": "i-10"}, "answer": {"text": "[index.html]\n-3|<nav>\n+3|<nav class=\"menu\">", "cut": false}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"text": "error: cannot open the settings\n", "cut": false}}
+  ],
+  "code.prefs.set": [
+    {"payload": {"mode": "ask-first"}, "answer": {"mode": "ask-first", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1"}},
+    {"payload": {"model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false}, "answer": {"mode": "ask-commands", "model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false, "lastProject": "shop-1"}}
+  ],
+  "code.omp.download": [
+    {"payload": {"version": "tested"}, "answer": {"state": "downloading", "tested": "19.8.14", "size": 362722368, "got": 0}},
+    {"payload": {"version": "latest"}, "answer": {"state": "downloading", "version": "19.8.14", "tested": "19.8.14", "newer": "19.9.0", "size": 363000000, "got": 0}}
+  ],
+  "code.omp.cancel": [
+    {"payload": {}, "answer": {"state": "none", "tested": "19.8.14"}}
+  ],
+  "code.omp.look": [
+    {"payload": {}, "answer": {"state": "looking", "version": "19.8.14", "tested": "19.8.14"}}
+  ],
+  "code.key.set": [
+    {"payload": {"key": "example-key-1234"}, "answer": {"saved": true}}
+  ],
+  "code.key.clear": [
+    {"payload": {}, "answer": {"saved": false}}
+  ],
+  "code.omlx.find": [
+    {"payload": {}, "answer": {"state": "ready", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": false, "sees": true, "context": 32768, "thinking": ["off"]}]}},
+    {"payload": {"port": 8001}, "answer": {"state": "missing", "error": "omlx_other", "port": 8001, "models": []}}
+  ],
+  "code.omlx.load": [
+    {"payload": {"model": "mock-eyes"}, "answer": {"state": "loading", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": true, "sees": true, "context": 32768, "thinking": ["off"]}]}}
+  ],
+  "code.omlx.open": [
+    {"payload": {}, "answer": {"opened": true}}
+  ],
+  "code.project.add": [
+    {"payload": {}, "answer": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}},
+    {"payload": {}, "answer": null}
+  ],
+  "code.project.remove": [
+    {"payload": {"project": "shop-1"}, "answer": {"removed": true}}
+  ],
+  "code.session.new": [
+    {"payload": {"project": "shop-1"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "New session", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"payload": {"project": "shop-1", "name": "Prices"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Prices", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.session.rename": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "name": "Prices"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Prices", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.session.delete": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"removed": false}}
+  ],
+  "code.session.warm": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "starting", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.session.retry": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "starting", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.send": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "Add a price page.", "when": "now"}, "answer": {"item": "i-1"}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "Make this one bigger.", "when": "after", "images": [{"mime": "image/png", "base64": "iVBORw0KGgo="}], "point": {"tag": "button", "selector": "#menu > button", "text": "Open menu", "rect": [12, 40.5, 96, 32]}}, "answer": {"item": "i-2"}}
+  ],
+  "code.stop": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"waiting": [{"text": "Then tidy up.", "when": "after"}, {"text": "And look at this.", "when": "now", "images": [{"mime": "image/png", "base64": "iVBORw0KGgo="}]}]}}
+  ],
+  "code.queue.remove": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "w-1"}, "answer": {"removed": true, "waiting": {"text": "Then tidy up.", "when": "after"}}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "w-2"}, "answer": {"removed": false}}
+  ],
+  "code.answer": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-1", "value": "Approve"}, "answer": {"sent": true}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-7", "yes": true}, "answer": {"sent": true}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-11", "data": {"title": "Corner shop", "count": 6, "pages": ["home", "prices"]}}, "answer": {"sent": true}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-13", "data": {"dark": true, "blog": false}}, "answer": {"sent": true}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-5", "cancel": true}, "answer": {"sent": true}}
+  ],
+  "code.mode.set": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "mode": "full-speed"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "full-speed", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.model.set": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "model": "mock-eyes"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-eyes", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "model": "mock-coder", "thinking": "high"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "high", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.plan.set": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "on": true}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "idle", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}}
+  ],
+  "code.goal.set": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "action": "create", "objective": "Every page has a title", "budget": 50000}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "action": "pause"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
+  ],
+  "code.compact": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"started": true}}
+  ],
+  "code.aside": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "question": "What does the menu do?"}, "answer": {"id": "b-1"}}
+  ],
+  "code.aside.stop": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {}}
+  ],
+  "code.helper.stop": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "helper": "h-1"}, "answer": {"sent": true}}
+  ],
+  "code.helper.tell": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "helper": "h-1", "text": "Look at the footer too."}, "answer": {"sent": true}}
+  ],
+  "code.commands": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"commands": [{"name": "compact", "about": "Tidy the conversation", "hint": "[focus]", "from": "omp"}, {"name": "security", "from": "omp", "subs": [{"name": "scan", "about": "Start a scan"}, {"name": "status"}]}, {"name": "skill:greeting", "about": "Writes a greeting", "from": "skill"}, {"name": "hours", "about": "Opening hours", "from": "project"}, {"name": "stock", "from": "mcp"}, {"name": "autoresearch", "from": "other"}]}}
+  ],
+  "code.changes": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3}, "answer": {"changes": [{"path": "prices.html", "kind": "added", "add": 24, "binary": false}, {"path": "index.html", "kind": "changed", "add": 1, "del": 1, "binary": false}, {"path": "old.html", "kind": "removed", "binary": false}, {"path": "logo.png", "kind": "changed", "binary": true}, {"path": "node_modules", "kind": "added", "binary": false, "folder": 1240}], "files": 1244, "notCovered": ["private.key"], "more": false}}
+  ],
+  "code.diff": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3, "path": "index.html"}, "answer": {"text": "--- index.html\n+++ index.html\n@@ -3 +3 @@\n-<nav>\n+<nav class=\"menu\">\n", "cut": false, "binary": false}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3, "path": "logo.png"}, "answer": {"text": "", "cut": false, "binary": true}}
+  ],
+  "code.restore.list": [
+    {"payload": {"project": "shop-1"}, "answer": {"points": [{"request": 4, "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "at": 1787000009000, "text": "Before going back", "files": 2, "undo": true, "to": 3}, {"request": 3, "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "at": 1787000000000, "text": "Add a price page.", "files": 2, "undo": false}]}}
+  ],
+  "code.restore.look": [
+    {"payload": {"project": "shop-1", "request": 3}, "answer": {"back": [{"path": "prices.html", "kind": "added", "add": 24, "binary": false}, {"path": "index.html", "kind": "changed", "add": 1, "del": 1, "binary": false}], "files": 2, "yours": ["notes.txt"]}}
+  ],
+  "code.restore.go": [
+    {"payload": {"project": "shop-1", "request": 3, "replaceYours": false}, "answer": {"undo": 4, "kept": ["notes.txt"]}}
+  ],
+  "code.checks.run": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"checks": [{"id": "page-opens", "title": "The page opens", "state": "ok", "onClick": false}, {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}, {"id": "python", "title": "Python files are readable", "state": "skipped", "note": "No Python 3.10 or newer was found.", "onClick": false}, {"id": "tests", "title": "Run the project's tests", "state": "skipped", "note": "Only after a click.", "onClick": true}]}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ids": ["tests"]}, "answer": {"checks": [{"id": "tests", "title": "Run the project's tests", "state": "running", "onClick": true}]}}
+  ],
+  "code.preview.find": [
+    {"payload": {"project": "shop-1"}, "answer": {"pages": ["index.html", "prices.html"], "ports": [{"port": 5173, "name": "node"}], "apps": ["build/Focus Timer.app"]}}
+  ],
+  "code.preview.open": [
+    {"payload": {"project": "shop-1", "path": "prices.html"}, "answer": {"state": "opening", "path": "prices.html", "size": "mac", "point": false}},
+    {"payload": {"project": "shop-1", "port": 5173}, "answer": {"state": "opening", "port": 5173, "size": "phone", "point": false}}
+  ],
+  "code.preview.place": [
+    {"payload": {"x": 640, "y": 52.5, "w": 480, "h": 700, "radius": 10, "visible": true}, "answer": {}}
+  ],
+  "code.preview.set": [
+    {"payload": {"size": "phone", "point": true}, "answer": {"state": "open", "path": "prices.html", "size": "phone", "point": true, "title": "Prices"}},
+    {"payload": {"reload": true}, "answer": {"state": "open", "path": "prices.html", "size": "mac", "point": false, "title": "Prices"}}
+  ],
+  "code.preview.close": [
+    {"payload": {}, "answer": {}}
+  ],
+  "code.show": [
+    {"payload": {"project": "shop-1"}, "answer": {}},
+    {"payload": {"project": "shop-1", "path": "prices.html"}, "answer": {}},
+    {"payload": {"project": "shop-1", "path": ".git", "copy": 3}, "answer": {}},
+    {"payload": {"place": "omp"}, "answer": {}}
+  ],
+  "code.open": [
+    {"payload": {"project": "shop-1", "path": "prices.html"}, "answer": {"opened": true}}
+  ],
+  "code.pick": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"files": [{"path": "/Users/me/Pictures/logo.png", "name": "logo.png", "size": 20480, "image": true}]}}
+  ]
+}

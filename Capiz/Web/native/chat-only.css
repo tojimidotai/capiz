@@ -1,0 +1,227 @@
+/* Capiz: hides browser-only UI (page context, tab control, inline assist, …).
+ *
+ * Keyed on html.hs-native (set by native/preload.js), so the extension build is untouched.
+ * sidepanel.js also guards every hidden feature so it never runs (P7 in analysis/PARITY.md);
+ * these rules only keep the controls off screen. `!important` wins over the `hidden` attribute
+ * being removed by a renderer. Owned by the chat-core stream (native/HOOKS.md).
+ */
+
+/* -- Top bar: Hermes Web launcher, YOLO (Hermes Control) chip ------------------------------ */
+html.hs-native #openFullViewButton,
+html.hs-native #yoloModeChip {
+  display: none !important;
+}
+
+/* -- Composer: page context chip, scope menu, preview, site capture, browser notices ------- */
+html.hs-native #contextChip,
+html.hs-native #contextScopeButton,
+html.hs-native #contextScopeMenu,
+html.hs-native #contextPreview,
+html.hs-native #explicitSiteCaptureWrap,
+html.hs-native #localDocumentApprovalNotice,
+html.hs-native #contextMenuRouteNotice,
+html.hs-native #statusStackToggle {
+  display: none !important;
+}
+
+/* The header row only held the context chip and scope button; keep its sr-only label. */
+html.hs-native #composerStatusStack {
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  gap: 0 !important;
+}
+
+/* -- Attach menu: tab screenshot, element pick, page comments (files/folder/images/paste/url stay) */
+html.hs-native #attachMenu [data-attach="tab-screenshot"],
+html.hs-native #attachMenu [data-attach="pick-element"],
+html.hs-native #attachMenu [data-attach="comment-page"],
+html.hs-native #attachMenu [data-attach="clear-pick"] {
+  display: none !important;
+}
+
+/* -- Page comments tray and panel; Hermes Control strip and action-row button --------------- */
+html.hs-native #pageAnnotationPanel,
+html.hs-native #pageCommentTrayButton,
+html.hs-native #pageCommentTray,
+html.hs-native #browserControlMenuButton {
+  display: none !important;
+}
+
+/* -- Dialogs: Hermes Control, YOLO, Hermes Web, extension update review -------------------- */
+html.hs-native #browserControlDialog,
+html.hs-native #yoloModeDialog,
+html.hs-native #webappDialog,
+html.hs-native #updateDialog {
+  display: none !important;
+}
+
+/* -- "What Hermes saw" page-context receipts on user messages (older chats included) ------- */
+html.hs-native .context-receipt {
+  display: none !important;
+}
+
+/* -- Settings: extension release/update card ------------------------------------------------ */
+html.hs-native #settingsDialog .browser-release-card {
+  display: none !important;
+}
+
+/* Inline Assist and right-click actions (the whole pane, and its category card). */
+html.hs-native [data-settings-category="assist"],
+html.hs-native #settingsPane-assist {
+  display: none !important;
+}
+
+/* Capiz (integrator): with the browser controls gone the Permissions pane only repeated the
+   current chat's title; gateway status lives in Settings > Connections (native/gateway-panel.mjs).
+   The pane is dropped from SETTINGS_PANES natively (lib/settings-panes.mjs). */
+html.hs-native [data-settings-category="permissions"],
+html.hs-native #settingsPane-permissions {
+  display: none !important;
+}
+
+/* Permissions: active-tab label, Hermes Control card (scope, background browser, task tabs,
+   Firefox screenshots, YOLO), browser-context consent, private/LAN page scripts. The status
+   message itself stays: it reports the gateway connection. */
+html.hs-native #statusCard .status-label,
+html.hs-native #browserControlCard,
+html.hs-native #browserContextConsentControl,
+html.hs-native #settingsPane-permissions .page-context-skip-settings {
+  display: none !important;
+}
+
+/* Sessions: prompt context (tabs, page text, selection), context depth, YouTube transcripts,
+   panel residency. Session id/title, auto-name, message times and the context window stay. */
+html.hs-native #settingsPane-sessions .browser-behavior-settings .settings-control-group,
+html.hs-native #contextDepthOptions,
+html.hs-native #transcriptModeOptions,
+html.hs-native #transcriptProviderField,
+html.hs-native #panelResidencyOptions {
+  display: none !important;
+}
+
+/* Voice: the browser's offscreen wake-word fallback. */
+html.hs-native #settingsPane-voice .settings-toggle-card:has(#wakeWordBrowserFallbackInput) {
+  display: none !important;
+}
+
+/* About: Firefox limits panel. */
+html.hs-native #browserLimitsPanel {
+  display: none !important;
+}
+
+/* -- First-prompt starters (generic, built by sidepanel.js in native mode) ------------------ */
+html.hs-native #firstPromptChips:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* -- Capiz (integrator): Settings > Connections in native mode ----------------------
+ * The connection is always the local gateway listener (control socket + native tickets), so the
+ * extension's connection form does not apply. native/gateway-panel.mjs adds a status card
+ * (#hsGatewayCard) in its place; the Agent Profile card stays. */
+html.hs-native .saved-connections,
+html.hs-native #connectionModeLabel,
+html.hs-native .gateway-mode,
+html.hs-native #gatewayUrlField,
+html.hs-native #cloudPreviewHelp,
+html.hs-native #gatewayHelp,
+html.hs-native #apiKeyField,
+html.hs-native .connection-flow-note,
+html.hs-native #hermesWebAddressField,
+html.hs-native #hermesWebAddressHint,
+html.hs-native #webappKeepSignedInField,
+html.hs-native #remoteDiagnosticsPanel,
+html.hs-native .agent-connected-card,
+html.hs-native .connection-security,
+html.hs-native #hermesAccountRow {
+  display: none !important;
+}
+
+/* Pane titles take focus programmatically (for screen readers) when a category opens; they are not
+ * controls, so no focus ring. */
+html.hs-native .settings-pane-title:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html.hs-native .hs-gateway-card {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--hermes-panel-border, var(--hermes-line));
+  border-radius: 10px;
+  background: var(--hermes-card-bg, transparent);
+}
+html.hs-native .hs-gateway-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+html.hs-native .hs-gateway-dot {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-block-start: 5px;
+  border-radius: 50%;
+  background: var(--hermes-muted);
+}
+html.hs-native .hs-gateway-card[data-state="ok"] .hs-gateway-dot {
+  background: var(--hermes-trim, #2fe3c8);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hermes-trim, #2fe3c8) 22%, transparent);
+}
+html.hs-native .hs-gateway-card[data-state="warn"] .hs-gateway-dot { background: #f0b429; }
+html.hs-native .hs-gateway-card[data-state="off"] .hs-gateway-dot { background: #ef5f5f; }
+html.hs-native .hs-gateway-titles {
+  display: grid;
+  gap: 2px;
+}
+html.hs-native .hs-gateway-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--hermes-fg);
+}
+html.hs-native .hs-gateway-sub {
+  color: var(--hermes-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+html.hs-native .hs-gateway-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+html.hs-native .hs-gateway-facts dt {
+  color: var(--hermes-muted);
+}
+html.hs-native .hs-gateway-facts dd {
+  margin: 0;
+  color: var(--hermes-fg);
+  font-family: var(--hermes-font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+html.hs-native .hs-gateway-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html.hs-native .hs-gateway-actions [hidden] { display: none !important; }
+html.hs-native .hs-gateway-message:empty { display: none; }
+
+/* -- Capiz (integrator): Settings > Sessions in native mode --------------------------
+ * Chats are opened, renamed and copied from the sidebar; a new chat is a local draft (with an
+ * internal placeholder id) until its first message, and the gateway names it. So the raw Session
+ * ID / Session title fields and the client-side "auto-name" switch are not shown. */
+html.hs-native label:has(> #sessionIdInput),
+html.hs-native label:has(> #sessionTitleInput),
+html.hs-native label:has(#autoNameSessionsInput) {
+  display: none !important;
+}
+/* Security round: the Network protection card under "Hermes on this Mac". */
+html.hs-native .hs-security-card { margin-top: 12px; }
+html.hs-native .hs-security-facts dd { white-space: pre-line; overflow-wrap: anywhere; }

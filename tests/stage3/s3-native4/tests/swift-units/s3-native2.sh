@@ -1,0 +1,20 @@
+#!/bin/zsh
+# s3-native2 (Stage 3, N2): unit tests of the pure Swift files (HotkeySpec, QuickAskModel, StatusMenuModel, and N2's
+# ExtrasSettings additions), compiled from the current sources like the Stage 2 guard tests. Writes only to its bin/.
+set -u
+source "${0:A:h}/../../../../../tools/env.sh"
+HERE="$HS_ROOT/tests/stage3/s3-native2/tests/swift"
+SRC="$HS_ROOT/Capiz/Sources/App"
+F0="$HS_ROOT/tests/stage2/f0fix/tests/swift"
+BIN="$HS_ROOT/.cache/test-bin/s3-native2"
+mkdir -p "$BIN" "$TMPDIR" "$CLANG_MODULE_CACHE_PATH"
+SOURCES=("$SRC/ReadOnlyGuard.swift" "$SRC/GatewayAuth.swift" "$SRC/ControlSocket.swift" "$SRC/NetworkPolicy.swift" "$SRC/NotifyRoute.swift"
+         "$SRC/SecurityRules.swift" "$SRC/SecurityLog.swift" "$SRC/ListenerOwner.swift" "$SRC/EngineSignature.swift" "$SRC/GatewayService.swift"
+         "$SRC/NotifyText.swift" "$SRC/NotifyGate.swift" "$SRC/ExtrasSettings.swift"
+         "$SRC/HotkeySpec.swift" "$SRC/QuickAskModel.swift" "$SRC/StatusMenuModel.swift"
+         "$F0/stubs.swift" "$HERE/main.swift")
+rm -f "$BIN/n2-tests"
+swiftc -target arm64-apple-macos14.0 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -swift-version 5 -Onone -DHS_DEV \
+  $SOURCES -o "$BIN/n2-tests" 2>&1 | grep -v "search path '/Library/Developer/CommandLineTools" | grep -v "^$" || true
+[[ -x "$BIN/n2-tests" ]] || { echo "✗ test build failed"; exit 1; }
+env -i PATH=/usr/bin:/bin HOME="$HOME" "$BIN/n2-tests"

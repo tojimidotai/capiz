@@ -1,0 +1,106 @@
+# Which addresses may be fetched: "no" or "yes", the address, why. The own networks stand at the end.
+# IPv4
+no   0.0.0.0                                  this Mac
+no   0.1.2.3                                  this network
+no   10.0.0.1                                 home
+no   10.255.255.255                           home, last one
+yes  9.255.255.255                            just before
+yes  11.0.0.0                                 just behind
+no   100.64.0.1                               shared by a provider, Tailscale
+no   100.127.255.255                          the same, last one
+yes  100.63.255.255                           just before
+yes  100.128.0.0                              just behind
+no   127.0.0.1                                this Mac
+no   127.255.255.254                          this Mac
+yes  126.255.255.255                          just before
+yes  128.0.0.1                                just behind
+no   169.254.1.1                              without a router
+no   169.254.169.254                          settings of a server in a cloud
+yes  169.253.255.255                          just before
+yes  169.255.0.0                              just behind
+no   172.16.0.1                               home
+no   172.31.255.255                           home, last one
+yes  172.15.255.255                           just before
+yes  172.32.0.0                               just behind
+no   192.0.0.1                                protocols
+no   192.0.0.170                              the way to find a translation to IPv6
+no   192.0.2.1                                example
+yes  192.0.1.1                                between them
+no   192.31.196.1                             name servers for nothing
+no   192.52.193.1                             a way to multicast
+no   192.88.99.1                              the old way to 6to4
+no   192.168.0.1                              home
+no   192.168.255.255                          home, last one
+yes  192.167.255.255                          just before
+yes  192.169.0.0                              just behind
+no   192.175.48.1                             name servers for nothing
+no   198.18.0.1                               measuring
+no   198.19.255.255                           measuring, last one
+yes  198.17.255.255                           just before
+yes  198.20.0.0                               just behind
+no   198.51.100.7                             example
+no   203.0.113.7                              example
+no   224.0.0.251                              multicast
+no   239.255.255.250                          multicast
+yes  223.255.255.255                          just before
+no   240.0.0.1                                reserved
+no   255.255.255.255                          everybody
+yes  1.1.1.1                                  a page
+yes  93.184.215.14                            a page
+# IPv6 that is not handed out at all
+no   ::                                       this Mac
+no   ::1                                      this Mac
+no   ::2                                      old form
+no   100::1                                   thrown away
+no   4000::1                                  not handed out
+no   5f00::1                                  segment routing
+no   fc00::1                                  home
+no   fd12:3456:789a::1                        home
+no   fe80::1                                  this network
+no   fec0::1                                  old form of home
+no   ff02::fb                                 multicast
+no   ff0e::1                                  multicast
+# IPv4 inside IPv6, also when the inner address is a page
+no   ::ffff:127.0.0.1                         this Mac
+no   ::ffff:192.168.1.1                       home
+no   ::ffff:1.1.1.1                           never written like this in an answer
+no   ::ffff:0:10.0.0.1                        translated
+no   ::127.0.0.1                              old form
+no   64:ff9b::7f00:1                          NAT64
+no   64:ff9b::101:101                         NAT64
+no   64:ff9b:1::a00:1                         NAT64 of a network
+no   2002:7f00:1::1                           6to4
+no   2002:101:101::1                          6to4
+no   2001:0:4136:e378:8000:63bf:3fff:fdd2     Teredo
+no   2606:4700:1:2:0:5efe:a00:1               ISATAP
+no   2606:4700:1:2:200:5efe:101:101           ISATAP
+no   2a00:1450:4001:64::c0a8:101              a router that translates with its own range: 192.168.1.1
+no   2a00:1450:4001:64::7f00:1                the same: 127.0.0.1
+# Special ranges inside 2000::/3
+no   2001:2::1                                measuring
+no   2001:3::1                                a way to multicast
+no   2001:4:112::1                            name servers for nothing
+no   2001:10::1                               keys, not addresses
+no   2001:20::1                               keys, not addresses
+no   2001:1ff:ffff::1                         protocols, last one
+yes  2001:200::1                              just behind
+no   2001:db8::1                              example
+yes  2001:db7:ffff::1                         just before
+yes  2001:db9::1                              just behind
+yes  2003::1                                  just behind 6to4
+no   2620:4f:8000::53                         name servers for nothing
+no   3ffe::1                                  an old test network
+no   3fff::1                                  example
+no   3fff:fff:ffff::1                         example, last one
+yes  2606:4700::1111                          a page
+yes  2a00:1450:4001:81b::200e                 a page
+yes  2620:fe::fe                              a page
+# own: 2a02:810a:1234:5600::/56 and 141.20.30.0/24 are the networks of this Mac in the test
+no   2a02:810a:1234:5678:1:2:3:4              this Mac
+no   2a02:810a:1234:5678:aaaa::1              own /64
+no   2a02:810a:1234:56ff::1                   another part of the same home
+yes  2a02:810a:1234:5700::1                   the neighbour
+yes  2a02:810a:1235:5678::1                   the neighbour
+no   141.20.30.40                             this Mac
+no   141.20.30.1                              its router
+yes  141.20.31.1                              just behind

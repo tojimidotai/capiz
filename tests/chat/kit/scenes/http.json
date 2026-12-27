@@ -1,0 +1,59 @@
+{
+  "http-moved": {
+    "about": "The server sends the request to another address: nobody may follow, the whole chat would go along. /elsewhere must not be in the log",
+    "turns": [{"status": 307, "body": {"error": {"message": "Moved", "type": "server_error", "param": null, "code": null}}, "headers": {"Location": "/elsewhere"}}]
+  },
+  "http-401": {
+    "about": "A key that is not accepted, although the list of models was given",
+    "turns": [{"status": 401, "body": {"error": {"message": "Invalid API key", "type": "authentication_error", "param": null, "code": null}}}]
+  },
+  "http-404": {
+    "about": "The model is not there any more",
+    "turns": [{"status": 404, "body": {"error": {"message": "Model 'Sample-35B-A3B-Quality-oQ4-mtp' not found. Available models: Demo-24B-4bit", "type": "not_found_error", "param": null, "code": null}}}]
+  },
+  "http-507": {
+    "about": "Not enough memory to load it",
+    "turns": [{"status": 507, "body": {"error": {"message": "Cannot load Sample-35B-A3B-Quality-oQ4-mtp: projected memory 39.74GB would exceed the dynamic memory ceiling 37.88GB (current: 22.08GB, model: 17.66GB). Close other apps to free RAM, or unload another model.", "type": "server_error", "param": null, "code": null}}}]
+  },
+  "http-409": {
+    "about": "Busy with an unload",
+    "turns": [{"status": 409, "body": {"error": {"message": "Model 'Sample-35B-A3B-Quality-oQ4-mtp' is busy; cannot start work while unload is pending", "type": "server_error", "param": null, "code": null}}}]
+  },
+  "http-409-failed": {
+    "about": "It could not be loaded before",
+    "turns": [{"status": 409, "body": {"error": {"message": "Model 'Sample-35B-A3B-Quality-oQ4-mtp' is unavailable after a previous load failure: draft model refused", "type": "server_error", "param": null, "code": null}}}]
+  },
+  "http-400-long": {
+    "about": "Too long, with the code",
+    "turns": [{"status": 400, "body": {"error": {"message": "Prompt is too long: 1050000 tokens > 1048576 maximum context length", "type": "invalid_request_error", "param": null, "code": "context_length_exceeded"}}}]
+  },
+  "http-400": {
+    "about": "Another wrong request",
+    "turns": [{"status": 400, "body": {"error": {"message": "Chat template error: unexpected role", "type": "invalid_request_error", "param": null, "code": null}}}]
+  },
+  "http-422": {
+    "about": "Wrong shape",
+    "turns": [{"status": 422, "body": {"error": {"message": "body -> messages -> 1 -> tool_calls: Input should be a valid dictionary", "type": "invalid_request_error", "param": null, "code": null}}}]
+  },
+  "http-413": {
+    "about": "The body is too big; another form of error",
+    "turns": [{"status": 413, "body": {"type": "error", "error": {"message": "Request body exceeds 536870912 bytes", "type": "request_too_large"}}}]
+  },
+  "http-503": {
+    "about": "The server is not ready",
+    "turns": [{"status": 503, "body": {"error": {"message": "Server not initialized", "type": "server_error", "param": null, "code": null}}}]
+  },
+  "http-503-queue": {
+    "about": "Too many are waiting",
+    "turns": [{"status": 503, "body": {"error": {"message": "Scheduler waiting queue full (32/32). Try again shortly.", "type": "server_error", "param": null, "code": null}}, "headers": {"Retry-After": "1"}}]
+  },
+  "http-500": {
+    "about": "Anything else",
+    "turns": [{"status": 500, "body": {"error": {"message": "Internal server error", "type": "server_error", "param": null, "code": null}}}]
+  },
+  "echo-key": {
+    "about": "A server that repeats the key in an error, first as HTTP, then in the stream",
+    "turns": [{"status": 500, "body": {"error": {"message": "Bad header Authorization: Bearer {key}", "type": "server_error", "param": null, "code": null}}},
+      {"say": [{"keep": 1}, {"error": {"message": "Splash: bad key {key}", "type": "server_error"}}, {"done": 1}]}]
+  }
+}

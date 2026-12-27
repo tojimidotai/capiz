@@ -1,0 +1,147 @@
+{
+  "chat.hello": {"from": "both", "gate": "none", "examples": [
+    {"with": {}, "answer": {"v": 1, "seq": 41, "omlx": "=Omlx", "key": {"saved": true}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": null}},
+    {"with": {}, "answer": {"v": 1, "seq": 3, "omlx": "=Omlx", "key": {"saved": true}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": {"chat": "c-5d1e0a7b", "front": false, "look": {"theme": "studio", "mode": "dark", "effective": "dark", "vars": {"--hermes-accent": "#7c5cff"}}}}, "only": "window"}
+  ]},
+  "chat.open": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31"}, "answer": "=Snapshot"},
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": "=Snapshot"},
+    {"with": {"chat": null}, "answer": null, "window": false}
+  ]},
+  "chat.new": {"from": "main", "gate": "none", "examples": [
+    {"with": {}, "answer": "=Chat/1"},
+    {"with": {"web": true}, "answer": "=Chat/1", "gate": "click"},
+    {"with": {"temporary": true}, "answer": "=Chat/2"},
+    {"with": {"temporary": true, "web": true}, "answer": "=Chat/2", "gate": "click"}
+  ]},
+  "chat.set": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "title": "Rental contract for the studio"}, "answer": "=Chat", "window": false},
+    {"with": {"chat": "c-5d1e0a7b", "web": true}, "answer": "=Chat", "gate": "click"},
+    {"with": {"chat": "c-5d1e0a7b", "web": false}, "answer": "=Chat"},
+    {"with": {"chat": "c-5d1e0a7b", "draft": "What about\nthe second page?"}, "answer": "=Chat"},
+    {"with": {"chat": "c-5d1e0a7b", "temporary": false}, "answer": "=Chat", "gate": "click", "window": false},
+    {"with": {"chat": "c-5d1e0a7b", "pinned": true, "model": "Demo-24B-4bit", "thinking": "off"}, "answer": "=Chat", "window": false}
+  ]},
+  "chat.delete": {"from": "main", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"removed": true}},
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"removed": false}}
+  ]},
+  "chat.send": {"from": "both", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 1, "to": 24}]}, "answer": {"question": "m-30", "answer": "m-31"}},
+    {"with": {"chat": "c-5d1e0a7b", "text": "Hello\n\tthere"}, "answer": {"question": "m-1", "answer": "m-2"}},
+    {"with": {"chat": "c-5d1e0a7b", "text": "", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}]}, "answer": {"question": "m-1", "answer": "m-2"}},
+    {"with": {"chat": "c-5d1e0a7b", "text": "What will this cost me each month?", "files": [], "replace": "m-30", "pasted": []}, "answer": {"question": "m-33", "answer": "m-34"}},
+    {"with": {"chat": "c-5d1e0a7b", "text": "What does this mean?\nDear Ms Example,\nyour visit is on Monday.", "pasted": ["Dear Ms Example,\nyour visit is on Monday."]}, "answer": {"question": "m-35", "answer": "m-36"}}
+  ]},
+  "chat.again": {"from": "both", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31", "how": "shorter"}, "answer": {"answer": "m-32"}},
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31", "how": "same"}, "answer": {"answer": "m-32"}}
+  ]},
+  "chat.more": {"from": "both", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31"}, "answer": {"answer": "m-31"}}
+  ]},
+  "chat.stop": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"stopped": true}},
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"stopped": false}}
+  ]},
+  "chat.find": {"from": "main", "gate": "none", "examples": [
+    {"with": {"text": "deposit", "limit": 50}, "answer": {"hits": ["=Hit"], "more": false}},
+    {"with": {"text": "zitronenfalter"}, "answer": {"hits": [], "more": false}}
+  ]},
+  "chat.copy": {"from": "both", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31"}, "answer": {"copied": true}},
+    {"with": {"text": "let a = 1\n"}, "answer": {"copied": true}}
+  ]},
+  "chat.save": {"from": "main", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31"}, "answer": {"saved": true}},
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"saved": false}}
+  ]},
+  "chat.link": {"from": "both", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "url": "https://www.nyc.gov/site/hpd/index.page"}, "answer": {"opened": true}},
+    {"with": {"chat": "c-5d1e0a7b", "url": "mailto:someone@example.com"}, "answer": {"opened": false}}
+  ]},
+  "chat.file.pick": {"from": "both", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"files": ["=File"], "refused": [{"name": "server.key", "code": "file_secret"}]}},
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"files": [], "refused": []}}
+  ]},
+  "chat.file.paste": {"from": "both", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "mime": "image/png", "base64": "iVBORw0KGgo="}, "answer": {"files": ["=File"], "refused": []}}
+  ]},
+  "chat.file.remove": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}, "answer": {"removed": true}}
+  ]},
+  "chat.file.scan": {"from": "main", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}, "answer": "=File"}
+  ]},
+  "chat.file.page": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "page": 5, "near": "The deposit is $7,350, three months' rent"}, "answer": {"page": 5, "of": 24, "text": "4. Security deposit\nBefore moving in, the Tenant pays a security deposit of $7,350.", "passage": [20, 63]}},
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}, "answer": {"page": 0, "of": 0, "text": "The whole text of a file without pages.", "passage": null}},
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "near": "somewhere in the middle"}, "answer": {"page": 0, "of": 0, "text": "A part of a very long file without pages.", "passage": [2, 4], "cut": true}}
+  ]},
+  "chat.file.picture": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "page": 5, "passage": [20, 63]}, "answer": {"mime": "image/jpeg", "base64": "/9j/4AAQ", "w": 1100, "h": 1424, "marks": [[0.11, 0.42, 0.78, 0.02]]}, "window": false},
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}, "answer": {"mime": "image/jpeg", "base64": "/9j/4AAQ", "w": 1536, "h": 1024, "marks": []}},
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "small": true}, "answer": {"mime": "image/jpeg", "base64": "/9j/4AAQ", "w": 320, "h": 213, "marks": []}},
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "page": 5}, "answer": {"mime": "image/jpeg", "base64": "/9j/4AAQ", "w": 1100, "h": 1424, "marks": []}, "window": false}
+  ]},
+  "chat.file.use": {"from": "main", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "use": false}, "answer": "=File"}
+  ]},
+  "chat.file.open": {"from": "main", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10"}, "answer": {"opened": true}}
+  ]},
+  "chat.web.page": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "n": 3, "near": "A landlord may ask for one month at most"}, "answer": {"source": "=Source", "text": "Security deposits are limited to one month's rent.", "passage": [0, 50], "cut": false}},
+    {"with": {"chat": "c-5d1e0a7b", "n": 4}, "answer": {"source": "=Source/1", "text": "How to get your deposit back.", "passage": null, "cut": false}}
+  ]},
+  "chat.web.picture": {"from": "both", "gate": "none", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "n": 3, "k": 1}, "answer": {"mime": "image/jpeg", "base64": "/9j/4AAQ", "w": 1200, "h": 800, "marks": []}}
+  ]},
+  "chat.prefs.set": {"from": "main", "gate": "none", "examples": [
+    {"with": {"textSize": 17}, "answer": "=Prefs"},
+    {"with": {"model": "Demo-24B-4bit", "thinking": "high", "language": "", "voice": "", "rate": 1}, "answer": "=Prefs/1"}
+  ]},
+  "chat.omlx.find": {"from": "both", "gate": "none", "examples": [
+    {"with": {}, "answer": "=Omlx"},
+    {"with": {}, "answer": "=Omlx/1"}
+  ]},
+  "chat.omlx.load": {"from": "main", "gate": "click", "examples": [
+    {"with": {"model": "Demo-24B-4bit"}, "answer": "=Omlx"}
+  ]},
+  "chat.omlx.open": {"from": "main", "gate": "click", "examples": [
+    {"with": {}, "answer": {"opened": true}}
+  ]},
+  "chat.key.set": {"from": "main", "gate": "click", "examples": [
+    {"with": {"key": "example-key-0000"}, "answer": {"saved": true}}
+  ]},
+  "chat.voice.listen": {"from": "both", "gate": "click", "examples": [
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": "=Voice"}
+  ]},
+  "chat.voice.stop": {"from": "both", "gate": "none", "examples": [
+    {"with": {}, "answer": "=Voice"},
+    {"with": {}, "answer": "=Voice/1"}
+  ]},
+  "chat.voice.load": {"from": "main", "gate": "click", "examples": [
+    {"with": {"language": "de-DE"}, "answer": "=Voice"}
+  ]},
+  "chat.voice.read": {"from": "both", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b", "message": "m-31", "parts": ["The rent is 2,450 dollars a month."], "language": "en"}, "answer": "=Voice"}
+  ]},
+  "chat.voice.quiet": {"from": "both", "gate": "none", "examples": [
+    {"with": {}, "answer": "=Voice"}
+  ]},
+  "chat.window.open": {"from": "main", "gate": "here", "examples": [
+    {"with": {"chat": "c-5d1e0a7b"}, "answer": {"opened": true}}
+  ]},
+  "chat.window.set": {"from": "window", "gate": "none", "examples": [
+    {"with": {"front": true}, "answer": {"front": true}, "gate": "click"},
+    {"with": {"front": false}, "answer": {"front": false}}
+  ]},
+  "chat.window.main": {"from": "window", "gate": "none", "examples": [
+    {"with": {}, "answer": {"opened": true}}
+  ]},
+  "chat.look": {"from": "main", "gate": "none", "examples": [
+    {"with": {"theme": "studio", "mode": "dark", "effective": "dark", "vars": {"--hermes-accent": "#7c5cff"}}, "answer": {"taken": true}},
+    {"with": {"theme": "custom:6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "mode": "light", "effective": "dark", "vars": {}}, "answer": {"taken": true}}
+  ]}
+}

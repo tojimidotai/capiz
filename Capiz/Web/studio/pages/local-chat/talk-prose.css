@@ -1,0 +1,214 @@
+/* Capiz › Chat: the text of the model (prose.mjs), and the questions of the person in the same hand. Loaded after page.css and talk.css, in the
+   page and in the small window.
+   1 text · 2 colours and small things in a line · 3 call-outs · 4 tables · 5 marks and links · 6 code · 7 figures and pictures · 8 questions · 9 thoughts
+   --lc-text is the size of the letters that the person has chosen (talk.mjs sets it); everything here is measured in it.
+   Things with an edge or a ground hang out by --lc-hang, so that all words of an answer stand on one line. */
+
+/* ---------- 1. Text ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md { color: var(--hs-text); font: 400 calc(var(--lc-text, 15px) * var(--hs-z))/1.6 var(--hs-font); letter-spacing: -0.003em; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+/* Nothing in it can paint outside of its box (prose.mjs), so the box reaches as far as a block of code does. */
+html.hs-studio .hs-lc-prose.hs-k-md { margin-inline: calc(var(--lc-hang) * -1); padding-inline: var(--lc-hang); }
+html.hs-studio .hs-lc-prose.hs-k-md > * { margin: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md > * + * { margin-top: 0.87em; }
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-slip { margin: 10px calc(var(--lc-hang) * -1) 14px; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) { max-width: calc(var(--lc-line) * var(--lc-scale, 1)); text-wrap: pretty; }
+html.hs-studio .hs-lc-prose.hs-k-md p { margin-bottom: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md strong { font-weight: 600; }
+
+/* A heading stands near to what it is about: about four times as far from the text above as from the text below. */
+html.hs-studio .hs-lc-prose.hs-k-md :is(h1, h2, h3, h4, h5, h6) { margin: 1.5em 0 0; color: var(--hs-text); font: 600 1.067em/1.35 var(--hs-font); letter-spacing: -0.01em; text-wrap: balance; }
+html.hs-studio .hs-lc-prose.hs-k-md h1 { margin-top: 1.35em; font-size: 1.54em; font-weight: 650; line-height: 1.22; letter-spacing: -0.021em; }
+html.hs-studio .hs-lc-prose.hs-k-md h2 { margin-top: 1.6em; font-size: 1.27em; font-weight: 650; line-height: 1.28; letter-spacing: -0.016em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(h4, h5, h6) { margin-top: 1.55em; color: var(--hs-text-2); font-size: 0.9em; letter-spacing: 0.004em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(h1, h2) strong { font-weight: inherit; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(h1, h2, h3, h4, h5, h6) + * { margin-top: 0.4em; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(h1, h2) + * { margin-top: 0.56em; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(h1, h2, h3) + :is(h2, h3, h4) { margin-top: 0.75em; }
+html.hs-studio .hs-lc-prose.hs-k-md > :first-child { margin-top: 0; }
+
+html.hs-studio .hs-lc-prose.hs-k-md :is(ul, ol) { margin-bottom: 0; padding: 0; list-style: none; }
+html.hs-studio .hs-lc-prose.hs-k-md li { position: relative; padding-inline-start: 1.3em; }
+html.hs-studio .hs-lc-prose.hs-k-md li + li { margin-top: 0.4em; }
+html.hs-studio .hs-lc-prose.hs-k-md li > * + p { margin-top: 0.6em; }
+html.hs-studio .hs-lc-prose.hs-k-md li > :is(ul, ol, blockquote) { margin-top: 0.4em; }
+html.hs-studio .hs-lc-prose.hs-k-md ul > li::before { content: ""; position: absolute; top: 0.66em; inset-inline-start: 0.2em; box-sizing: border-box; width: round(0.34em, 1px); height: round(0.34em, 1px); border-radius: 50%; background: color-mix(in srgb, var(--hs-text) 46%, transparent); }
+html.hs-studio .hs-lc-prose.hs-k-md ul ul > li::before { border: 1.5px solid color-mix(in srgb, var(--hs-text) 46%, transparent); background: none; }
+html.hs-studio .hs-lc-prose.hs-k-md ol { padding-inline-start: 1.6em; list-style: decimal outside; }
+html.hs-studio .hs-lc-prose.hs-k-md ol > li { padding-inline-start: 0.2em; }
+html.hs-studio .hs-lc-prose.hs-k-md ol ol { list-style-type: lower-alpha; }
+html.hs-studio .hs-lc-prose.hs-k-md ol > li::marker { color: var(--hs-text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Tasks. The box is drawn; its letter stays for copying. */
+html.hs-studio .hs-lc-prose.hs-k-md li:has(> .md-task, > p > .md-task) { padding-inline-start: 1.65em; }
+html.hs-studio .hs-lc-prose.hs-k-md li:has(> .md-task, > p > .md-task)::before { display: none; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-task { position: absolute; top: 0.29em; inset-inline-start: 0; display: block; box-sizing: border-box; width: 1.07em; height: 1.07em; margin: 0; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--hs-text) 46%, transparent); border-radius: 0.3em; color: transparent; font-size: inherit; line-height: 1; opacity: 1; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-task.checked { border-color: var(--lc-green); background: var(--lc-green); color: transparent; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-task.checked::after { content: ""; position: absolute; top: 8%; left: 32%; width: 26%; height: 54%; border: solid var(--hermes-app-bg); border-width: 0 0.13em 0.13em 0; transform: rotate(42deg); }
+html.hs-studio .hs-lc-prose.hs-k-md li:has(> .md-task.checked, > p > .md-task.checked) { color: var(--hs-text-2); }
+
+html.hs-studio .hs-lc-prose.hs-k-md blockquote { position: relative; margin-bottom: 0; padding-inline-start: 1em; border: 0; color: var(--hs-text-2); }
+html.hs-studio .hs-lc-prose.hs-k-md > blockquote { margin-inline-start: calc(var(--lc-hang) * -1); padding-inline-start: var(--lc-hang); }
+html.hs-studio .hs-lc-prose.hs-k-md blockquote::before { content: ""; position: absolute; inset-block: 0.22em; inset-inline-start: 0; width: 3px; border-radius: 2px; background: color-mix(in srgb, var(--hs-text) 24%, transparent); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call-body) > * + * { margin-top: 0.6em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call-body) > :first-child { margin-top: 0; }
+/* Words can stand before it, which are no element of their own. */
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call-body) > :is(ul, ol):first-child { margin-top: 0.35em; }
+
+html.hs-studio .hs-lc-prose.hs-k-md hr { height: 1px; border: 0; background: var(--hs-sep); }
+html.hs-studio .hs-lc-prose.hs-k-md > hr, html.hs-studio .hs-lc-prose.hs-k-md > hr + * { margin-top: 1.75em; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-k-md-img-alt { padding: 1px 7px; border-radius: 5px; background: var(--hs-surface-sunken); color: var(--hs-text-2); font-size: 0.87em; }
+
+/* The end of a text that is being written. "pretty" would set its lines anew with every word, so it waits until the paragraph is finished. */
+html.hs-studio .is-writing > .hs-lc-prose.hs-k-md > :last-child, html.hs-studio .is-writing > .hs-lc-prose.hs-k-md > :last-child * { text-wrap: wrap; }
+html.hs-studio .is-writing > .hs-lc-prose > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+html.hs-studio .is-writing > .hs-lc-prose > :is(ul, ol):last-child > li:last-child:not(:has(> :is(ul, ol, p, .md-code):last-child))::after,
+html.hs-studio .is-writing > .hs-lc-prose > :is(ul, ol):last-child > li:last-child > :is(ul, ol):last-child > li:last-child:not(:has(> :is(ul, ol, p, .md-code):last-child))::after,
+html.hs-studio .is-writing > .hs-lc-prose > blockquote:last-child:not(:has(> :is(ul, ol, p, .md-code, .md-table-wrap):last-child))::after,
+html.hs-studio .is-writing > .hs-lc-prose > .hs-lc-call:last-child > .hs-lc-call-body:not(:has(> :is(ul, ol, p, .md-code, .md-table-wrap):last-child))::after,
+html.hs-studio .is-writing > .hs-lc-prose > :is(ul, ol, blockquote, .hs-lc-call):last-child > :is(li, .hs-lc-call-body, p):last-child > p:last-child::after { content: ""; display: inline-block; width: 3px; height: 1.1em; margin-inline-start: 3px; border-radius: 2px; background: var(--lc-signal); vertical-align: -0.18em; animation: hs-lc-pulse 1.4s ease-in-out infinite; }
+
+/* ---------- 2. Colours and small things in a line ---------- */
+/* The nine colours: one set for dark themes and one for light ones, each at least 4.5 : 1 on every ground that an answer has, also on the tinted
+   one of a call-out (tests/chat/web/inline.test.mjs measures all of them). */
+html.hs-studio .hs-lc-prose.hs-k-md { --lc-red: #b01722; --lc-orange: #994602; --lc-yellow: #755a00; --lc-green: #0a6d31; --lc-teal: #006868; --lc-blue: #0b59b5; --lc-purple: #7036b8; --lc-pink: #a9146b; --lc-gray: #5b5c63; --tint: 9%; --marker: 24%; --marker-yellow: #ffcf14; --edge: #000; }
+html.hs-studio[data-hermes-effective-mode="dark"] .hs-lc-prose.hs-k-md { --lc-red: #ff9a98; --lc-orange: #fdaa64; --lc-yellow: #f0d24e; --lc-green: #6cdc89; --lc-teal: #5adad3; --lc-blue: #86bbff; --lc-purple: #cba9ff; --lc-pink: #ff98c6; --lc-gray: #b3b4bc; --tint: 11%; --marker: 28%; --marker-yellow: #efa900; --edge: #fff; }
+/* Of a theme that the person has made nobody knows the ground: a dark one can call itself light. Only its text can surely be read on it, so the
+   colours are middle ones that lean half towards the text, whichever way that is. */
+html.hs-studio[data-hermes-theme^="custom:"] .hs-lc-prose.hs-k-md.hs-lc-prose { --lc-red: #e0483f; --lc-orange: #d97a1c; --lc-yellow: #a88a14; --lc-green: #2fa352; --lc-teal: #17a39b; --lc-blue: #3f86e8; --lc-purple: #9160e6; --lc-pink: #dc4c98; --lc-gray: #85868f; --lean: 50%; --marker: 24%; --marker-yellow: #d9a800; --edge: var(--hs-text); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-red { --tone: var(--lc-red); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-orange { --tone: var(--lc-orange); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-yellow { --tone: var(--lc-yellow); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-green { --tone: var(--lc-green); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-teal { --tone: var(--lc-teal); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-blue { --tone: var(--lc-blue); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-purple { --tone: var(--lc-purple); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-pink { --tone: var(--lc-pink); }
+html.hs-studio .hs-lc-prose.hs-k-md .is-gray { --tone: var(--lc-gray); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hs-lc-ink, .hs-lc-call-head) { color: color-mix(in srgb, var(--hs-text) var(--lean, 0%), var(--tone)); }
+/* On a marker the letters are those of the text, a little stronger: a colour on a colour can be read by nobody. */
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-ground { padding: 0.06em 0.22em; border-radius: 0.24em; background: color-mix(in srgb, var(--tone) var(--marker), transparent); color: color-mix(in srgb, var(--hs-text) 26%, var(--edge)); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-ground.is-yellow { background: color-mix(in srgb, var(--marker-yellow) calc(var(--marker) * 1.3), transparent); }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-ground :is(.hs-lc-ink, small, .hs-lc-link) { color: inherit; }
+html.hs-studio .hs-lc-prose.hs-k-md small { color: var(--hs-text-2); font-size: 0.86em; line-height: 1.5; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-ink small { color: inherit; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(p, li, td, blockquote, .hs-lc-call-body) > small:only-child { display: inline-block; }
+html.hs-studio .hs-lc-prose.hs-k-md u { text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+/* They never push the lines of a paragraph apart. */
+html.hs-studio .hs-lc-prose.hs-k-md :is(sub, sup) { position: relative; font-size: 0.72em; line-height: 0; vertical-align: baseline; }
+html.hs-studio .hs-lc-prose.hs-k-md sup { top: -0.42em; }
+html.hs-studio .hs-lc-prose.hs-k-md sub { top: 0.22em; }
+html.hs-studio .hs-lc-prose.hs-k-md kbd { display: inline-block; box-sizing: border-box; min-width: 1.75em; padding: 0 0.45em; border: 1px solid color-mix(in srgb, var(--hs-text) 22%, transparent); border-bottom-width: 2px; border-radius: 0.4em; background: color-mix(in srgb, var(--hs-text) 6%, transparent); color: color-mix(in srgb, var(--hs-text) 80%, var(--edge)); font: 500 0.8em/1.55 var(--hs-font); text-align: center; vertical-align: 0.08em; white-space: nowrap; }
+
+/* ---------- 3. Call-outs ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-call { padding: 11px var(--lc-hang) 12px; border-radius: 12px; background: color-mix(in srgb, var(--tone) var(--tint), transparent); }
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-call { margin-inline: calc(var(--lc-hang) * -1); }
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-call, html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-call + * { margin-top: 1.15em; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-call-head { display: flex; align-items: center; gap: 0.5em; margin: 0 0 0.2em; font-size: 0.9em; font-weight: 600; line-height: 1.5; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-call-head svg { flex: none; width: 1.2em; height: 1.2em; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-call-body { max-width: calc(var(--lc-line) * var(--lc-scale, 1)); color: color-mix(in srgb, var(--hs-text) 86%, var(--edge)); font-size: 0.96em; line-height: 1.55; text-wrap: pretty; }
+
+/* ---------- 4. Tables ---------- */
+/* The head is a band that stays in sight while a long table goes by, the rows have a quiet line between them. No box around it. */
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap { container: hs-lc-table / inline-size; max-width: none; margin-inline: calc(var(--lc-hang) * -1); margin-bottom: 0; padding-inline: var(--lc-hang); overflow: visible; border: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md > .md-table-wrap, html.hs-studio .hs-lc-prose.hs-k-md > .md-table-wrap + * { margin-top: 1.1em; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(h1, h2, h3, h4, h5, h6) + .md-table-wrap { margin-top: 0.7em; }
+html.hs-studio .hs-lc-prose.hs-k-md table { --gap: calc(var(--lc-text, 15px) * var(--hs-z) * 0.93); width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 0.935em; line-height: 1.45; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(th, td) { min-width: 5.6em; padding-block: 0.62em; padding-inline: 0 var(--gap); border: 0; text-align: start; vertical-align: baseline; overflow-wrap: break-word; word-break: normal; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(th, td):last-child { padding-inline-end: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(th, td).is-end { text-align: end; font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(th, td).is-middle { text-align: center; }
+html.hs-studio .hs-lc-prose.hs-k-md .is-end + :is(th, td):not(.is-end, .is-middle) { padding-inline-start: var(--gap); }
+html.hs-studio .hs-lc-prose.hs-k-md tr + tr > td { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-prose.hs-k-md td:first-child:not(:only-child) { font-weight: 550; }
+html.hs-studio .hs-lc-prose.hs-k-md th { --band: linear-gradient(var(--lc-band), var(--lc-band)); position: sticky; top: 10px; z-index: 1; padding-block: 0.52em; background: var(--band), var(--hermes-app-bg); color: var(--hs-text-2); font: 600 0.86em/1.4 var(--hs-font); vertical-align: bottom; }
+html.hs-studio .hs-lc-prose.hs-k-md { --lc-band: color-mix(in srgb, var(--hs-text) 7%, transparent); }
+/* The band hangs out on both sides, but the cells do not: a slip between two rows (talk.css) counts on that. */
+html.hs-studio .hs-lc-prose.hs-k-md th:is(:first-child, :last-child)::before { content: ""; position: absolute; inset-block: 0; width: var(--lc-hang); background: var(--band), var(--hermes-app-bg); }
+html.hs-studio .hs-lc-prose.hs-k-md th:first-child::before { inset-inline-end: 100%; border-start-start-radius: 8px; border-end-start-radius: 8px; }
+html.hs-studio .hs-lc-prose.hs-k-md th:last-child:not(:first-child)::before { inset-inline-start: 100%; border-start-end-radius: 8px; border-end-end-radius: 8px; }
+html.hs-studio .hs-lc-prose.hs-k-md thead:not(:has(th:not(:empty))) { display: none; }
+/* Wider than its place: it scrolls in a frame of its own. */
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap.is-wide { overflow: auto hidden; overscroll-behavior-x: contain; border: 1px solid var(--hs-border); border-radius: 10px; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap.is-wide th { position: relative; top: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap.is-wide th::before { border-radius: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap.is-wide :is(th, td) { min-width: 6.6em; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-table-wrap.is-wide:focus-visible { outline: 2px solid var(--hs-focus); outline-offset: 1px; }
+html.hs-studio .hs-lc-prose.hs-k-md tr.hs-lc-slip-row > td, html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-slip-row + tr > td { padding-top: 0; border-top-color: transparent; }
+html.hs-studio .hs-lc-prose.hs-k-md tr.hs-lc-slip-row > td { padding: 0; font-weight: inherit; }
+/* On a ground of its own, in a call-out, a quote or a question, the head is only a line. */
+html.hs-studio .hs-lc-prose.hs-k-md:not(.is-own) :is(blockquote, .hs-lc-call) .md-table-wrap:not(.is-wide) { --lc-hang: 0px; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call) th, html.hs-studio .hs-lc-prose.hs-k-md.is-own th { position: static; background: none; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call) th::before, html.hs-studio .hs-lc-prose.hs-k-md.is-own th::before { display: none; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(blockquote, .hs-lc-call) tbody > tr:first-child > td, html.hs-studio .hs-lc-prose.hs-k-md.is-own tbody > tr:first-child > td { border-top: 1px solid color-mix(in srgb, var(--hs-text) 30%, transparent); }
+
+/* ---------- 5. Marks and links ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-mark { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 6px; overflow: clip; border: 0; border-radius: 5px; background: var(--hs-accent-soft); color: var(--hs-accent-text); font: 600 max(11px, 0.735em)/1.64 var(--hs-font); font-variant-numeric: tabular-nums; letter-spacing: 0; text-overflow: ellipsis; vertical-align: 0.1em; white-space: nowrap; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-mark-end { white-space: nowrap; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-mark.is-source { border-radius: 9px; }
+html.hs-studio .hs-lc-prose.hs-k-md button.hs-lc-mark:hover { background: color-mix(in srgb, var(--hs-accent) 30%, transparent); color: var(--hs-text); }
+html.hs-studio .hs-lc-prose.hs-k-md button.hs-lc-mark[aria-expanded="true"] { background: var(--hs-primary-bg); color: var(--hs-primary-fg); }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-mark.is-none { padding: 0 5px; overflow: visible; background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hs-warn) 45%, transparent); color: var(--hs-warn-text); font-weight: 500; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-link { unicode-bidi: isolate; border-radius: 3px; color: var(--hs-accent-text); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; cursor: pointer; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-link:hover { text-decoration-color: currentColor; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-link-site { direction: ltr; unicode-bidi: isolate; color: var(--hs-text-2); font-size: 0.87em; }
+
+/* ---------- 6. Code and its colours ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md code { padding: 0.1em 0.33em; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--hs-text) 9%, transparent); color: inherit; font: 0.87em/1.45 var(--hs-mono); font-variant-ligatures: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-code { position: relative; width: auto; max-width: none; margin-inline: calc(var(--lc-hang) * -1); }
+html.hs-studio .hs-lc-prose.hs-k-md > .md-code, html.hs-studio .hs-lc-prose.hs-k-md > .md-code + * { margin-top: 1.1em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(li, blockquote, .hs-lc-call) .md-code { margin: 0.55em 0 0; }
+html.hs-studio .hs-lc-prose.hs-k-md pre { margin: 0; padding: 11px 44px 12px calc(var(--lc-hang) - 1px); overflow: auto; border: 1px solid var(--hs-border); border-radius: 10px; background: color-mix(in srgb, var(--hs-surface) 78%, transparent); }
+/* Behind the first 300 of a text a block has no colours and no button, and no box around it (`dress` in prose.mjs). */
+html.hs-studio .hs-lc-prose.hs-k-md > pre { margin: 1.1em calc(var(--lc-hang) * -1) 0; }
+html.hs-studio .hs-lc-prose.hs-k-md > pre + * { margin-top: 1.1em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(li, blockquote, .hs-lc-call) > pre { margin-top: 0.55em; }
+html.hs-studio .hs-lc-prose.hs-k-md pre code { padding: 0; border: 0; background: none; font-size: 0.867em; line-height: 1.6; white-space: pre; overflow-wrap: normal; }
+/* Solid, or the end of a long first line would be read through it. */
+html.hs-studio .hs-lc-prose.hs-k-md .md-code-copy { box-sizing: border-box; position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 26px; min-width: 26px; height: 26px; min-height: 26px; padding: 0; border: 1px solid var(--hs-border); border-radius: 7px; background: var(--hs-surface-raised); color: var(--hs-text-2); opacity: 1; }
+html.hs-studio .hs-lc-prose.hs-k-md .md-code-copy:is(:hover, :focus-visible, .copied) { background: var(--hs-surface-raised); color: var(--hs-text); }
+html.hs-studio .hs-lc-prose.hs-k-md .md-code-copy svg { width: 13px; height: 13px; }
+html.hs-studio .hs-lc-prose.hs-k-md { --syntax-comment: #52606d; --syntax-keyword: #741b78; --syntax-string: #146b3a; --syntax-number: #9a3b00; --syntax-title: #074f9b; --syntax-meta: #765400; }
+html.hs-studio[data-hermes-effective-mode="dark"] .hs-lc-prose { --syntax-comment: #aeb8c4; --syntax-keyword: #e6a7ff; --syntax-string: #b9f6ca; --syntax-number: #ffb58a; --syntax-title: #9ecbff; --syntax-meta: #ffe082; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-comment, .hljs-quote) { color: var(--syntax-comment); font-style: italic; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-keyword, .hljs-selector-tag, .hljs-doctag) { color: var(--syntax-keyword); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-string, .hljs-regexp, .hljs-attribute, .hljs-attr) { color: var(--syntax-string); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) { color: var(--syntax-number); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-title, .hljs-section, .hljs-function, .hljs-built_in, .hljs-type, .hljs-tag, .hljs-name) { color: var(--syntax-title); }
+html.hs-studio .hs-lc-prose.hs-k-md :is(.hljs-meta, .hljs-selector-id, .hljs-selector-class, .hljs-punctuation) { color: var(--syntax-meta); }
+
+/* ---------- 7. Figures and pictures: only their place, the rest is rich/figure.css ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-pics, html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-pics + * { margin-top: 1.15em; }
+html.hs-studio .hs-lc-prose.hs-k-md :is(li, blockquote, .hs-lc-call) :is(.hs-lc-fig, .hs-lc-pics) { margin: 0.6em 0 0; }
+html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; gap: 10px; }
+
+/* A heading begins something new, also after a card. */
+html.hs-studio .hs-lc-prose.hs-k-md > :is(.hs-lc-fig, .hs-lc-call, .hs-lc-pics, .md-table-wrap, .md-code) + :is(h1, h2) { margin-top: 1.7em; }
+html.hs-studio .hs-lc-prose.hs-k-md > :is(.hs-lc-fig, .hs-lc-call, .hs-lc-pics, .md-table-wrap, .md-code) + :is(h3, h4, h5, h6) { margin-top: 1.65em; }
+
+/* ---------- 8. A question of the person: the same hand in the colours of its bubble (page.css) ---------- */
+html.hs-studio .hs-lc-prose.hs-k-md.is-own { --hs-text: var(--lc-bubble-fg); --hs-text-2: color-mix(in srgb, var(--lc-bubble-fg) 86%, transparent); --hs-accent-text: var(--lc-bubble-fg); --hs-sep: color-mix(in srgb, var(--lc-bubble-fg) 28%, transparent); --hs-border: var(--hs-sep); --hs-surface-sunken: color-mix(in srgb, var(--lc-bubble-fg) 10%, transparent); --lc-hang: 0px; font-size: inherit; line-height: inherit; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own > * + * { margin-top: 0.6em; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) { max-width: none; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own > :is(h1, h2, h3, h4, h5, h6) { margin-top: 0.9em; font-size: 1.07em; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own > :first-child { margin-top: 0; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own > blockquote { padding-inline-start: 0.9em; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own .md-task.checked { border-color: var(--lc-bubble-fg); background: none; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own .md-task.checked::after { border-color: var(--lc-bubble-fg); }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own pre { padding-inline-start: 11px; background: color-mix(in srgb, var(--lc-bubble-fg) 9%, transparent); }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own pre code * { color: inherit; }
+html.hs-studio .hs-lc-prose.hs-k-md.is-own .md-code-copy, html.hs-studio .hs-lc-prose.hs-k-md.is-own .md-code-copy:is(:hover, :focus-visible, .copied) { border-color: transparent; background: color-mix(in srgb, var(--lc-bubble-fg) 18%, var(--lc-bubble)); }
+
+/* ---------- 9. Thoughts: letters only ---------- */
+html.hs-studio .hs-lc-plain { max-height: 340px; padding-bottom: 2px; overflow: hidden auto; overscroll-behavior: contain; color: var(--hs-text-2); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-lc-plain > p:last-child:empty { display: none; }
+html.hs-studio .hs-lc-plain > p { min-height: 0.8em; max-width: 580px; margin: 0; white-space: pre-wrap; }
+
+/* The small window. */
+@container hs-lc-talk (max-width: 560px) {
+  html.hs-studio .hs-lc-prose.hs-k-md { line-height: 1.55; }
+  html.hs-studio .hs-lc-prose.hs-k-md h1 { font-size: 1.4em; }
+  html.hs-studio .hs-lc-prose.hs-k-md h2 { font-size: 1.2em; }
+  html.hs-studio .hs-lc-prose.hs-k-md table { --gap: 11px; }
+  html.hs-studio .hs-lc-prose.hs-k-md :is(th, td) { min-width: 4.4em; }
+  html.hs-studio .hs-lc-prose.hs-k-md .hs-lc-pics { grid-auto-flow: row; gap: 14px; }
+}

@@ -1,0 +1,13 @@
+1 user      Hello
+1 answer    Hello! What shall I do? [stop]
+1 result    completed files 0 point true checks  | Hello! What shall I do?
+2 gone user      What are the hours?
+2 gone answer    The hours are 9 to 5. [stop]
+2 gone result    completed files 0 point true checks  | The hours are 9 to 5.
+3 user      What did I ask before?
+3 answer    I only know about the hello. [stop]
+3 result    completed files 0 point true checks  | I only know about the hello.
+# draft: What are the hours?
+# phases: asleep starting idle saving working wrapping idle saving working wrapping idle saving working wrapping idle
+# copies: before 1, entry 1 f1a5597d, after 1, before 2, entry 2 55357371, after 2, before 3, after 3
+# session: Hello, mock-coder, low, plan false, steps 0, last 3 completed files 0

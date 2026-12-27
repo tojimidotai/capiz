@@ -1,0 +1,61 @@
+/* Capiz › All pages. Only page-specific pieces: the frame, the card's surface, the glyph tile, the switch, the dot and the
+   small button come from the kit. Tokens: --hs-* (Web/studio/shell.css), so every theme, light and dark work. */
+
+/* The switch and the twelve cards fit into a 1280×820 window, also when every badge has something to say. */
+html.hs-studio .hs-pages .hs-k-body { padding-bottom: 20px; }
+html.hs-studio .hs-pages :is(h2, h3, p) { margin: 0; }
+
+/* ---------- The switch ---------- */
+html.hs-studio .hs-pages-show { flex-direction: row; align-items: center; gap: 14px; margin-bottom: 14px; padding: 9px 14px 10px; }
+html.hs-studio .hs-pages-show > div { flex: 1 1 auto; min-width: 0; }
+html.hs-studio .hs-pages-show b { display: block; color: var(--hs-text); font: 600 calc(13.5px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-pages .hs-pages-now { color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.42; }
+
+/* ---------- The two groups ---------- */
+html.hs-studio .hs-pages-group + .hs-pages-group { margin-top: 16px; }
+html.hs-studio .hs-pages-group > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin-bottom: 8px; }
+html.hs-studio .hs-pages-group h2 { color: var(--hs-text); font: 600 calc(15px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-pages-group > header p { color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-pages-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(270px * var(--hs-z))), 1fr)); gap: 10px; }
+
+/* ---------- A card ---------- */
+html.hs-studio .hs-pages-card { display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; gap: 0 11px; padding: 9px 9px 9px 13px; }
+html.hs-studio .hs-pages-card:hover { border-color: rgba(var(--hermes-accent-rgb), 0.45); }
+html.hs-studio .hs-pages-text { display: flex; flex-direction: column; gap: 2px; }
+html.hs-studio .hs-pages-card h3 { color: var(--hs-text); font: 600 calc(13.5px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-pages-card p { color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.42; text-wrap: pretty; }
+
+/* The name is the button, and its ::after makes the whole card its target. First: undo the chat's global button look. */
+html.hs-studio .hs-pages .hs-pages-name,
+html.hs-studio .hs-pages .hs-pages-name:is(:hover, :focus-visible, :active) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  transform: none;
+  cursor: default;
+}
+html.hs-studio .hs-pages-name::after { content: ""; position: absolute; inset: 0; border-radius: var(--hs-radius-l); }
+html.hs-studio .hs-pages-name:focus-visible::after { outline: 2px solid var(--hs-focus); outline-offset: 2px; }
+
+/* What the page's badge says, at the bottom of the card. Without a badge the line is empty and takes no room. */
+html.hs-studio .hs-pages-badge { display: flex; margin-top: auto; padding-top: 3px; }
+html.hs-studio .hs-pages-badge:empty { display: none; }
+html.hs-studio .hs-pages-badge .hs-k-status { gap: 7px; line-height: 1.42; }
+html.hs-studio .hs-pages-badge .is-accent { color: var(--hs-accent-text); }
+html.hs-studio .hs-pages-badge .is-warn { color: var(--hs-warn-text); }
+html.hs-studio .hs-pages-badge .is-danger { color: var(--hs-danger-text); }
+
+/* The pin lies above the card's target. While everything is shown there are no pins, also not for the keyboard; their column
+   stays, so the cards don't move when the switch is used. */
+html.hs-studio .hs-pages .hs-pages-pin { position: relative; z-index: 1; }
+html.hs-studio .hs-pages .hs-pages-pin[aria-pressed="false"] { color: var(--hs-text-3); }
+html.hs-studio .hs-pages .hs-pages-pin[aria-pressed="false"]:hover { color: var(--hs-text); }
+html.hs-studio .hs-pages-pin[aria-pressed="true"] svg { fill: currentColor; }
+html.hs-studio .hs-pages.is-all .hs-pages-pin { display: none; }

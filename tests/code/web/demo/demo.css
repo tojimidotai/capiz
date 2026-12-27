@@ -1,0 +1,14 @@
+/* Only what the shell does in the app: the page fills the window (there is no sidebar and no title bar here). */
+html, body { height: 100%; margin: 0; overflow: hidden; }
+html.hs-desktop .shell { display: block; height: 100%; }
+html.hs-desktop .shell::before, html.hs-desktop .shell::after { display: none; }
+html.hs-desktop .shell > #hsPageHost { position: absolute; inset: 0; padding-top: 8px; background: var(--hermes-app-bg); }
+/* The second web view of the app, drawn as a simple page. It lies on top and takes no clicks here. */
+#demoPreview { position: fixed; z-index: 45; box-sizing: border-box; padding: 18px; overflow: hidden; background: #0f1115; color: #e8eaed; font: 13px/1.5 -apple-system, sans-serif; pointer-events: none; }
+#demoPreview[hidden] { display: none; }
+#demoPreview h1 { margin: 0 0 12px; color: inherit; font: 600 18px/1.3 -apple-system, sans-serif; letter-spacing: 0; text-transform: none; }
+#demoPreview div { margin-bottom: 12px; padding: 12px; border: 1px solid #2b303b; border-radius: 10px; background: #1a1e25; }
+#demoPreview b { display: block; font-size: 18px; }
+#demoPreview i { display: block; height: 10px; margin: 8px 0; border-radius: 3px; background: #5c9dff; }
+#demoPreview i:nth-of-type(2) { width: 62%; }
+#demoPreview i:nth-of-type(3) { width: 38%; }

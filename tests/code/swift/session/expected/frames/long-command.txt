@@ -1,0 +1,8 @@
+1 user      Write a list of 400 lines.
+1 step      bash refused | Writing a long list | printf '%s\n' line-0000 line-0001 line-0002 line-0003 line-0004 line-0005 line-0006 line-0…(300) long
+1 answer    I did not write the list. [stop]
+1 result    completed files 0 point true checks  | I did not write the list.
+? approve “Run a command”, at a step, tool bash, command printf '%s\n' line-0000 line-0001 line-0002 line-0003 line-0004 line-0005 line-0006 line-0…(4024) in ., Approve=allow/Approve bash for this session=allow-session/Deny=deny -> answered
+# phases: asleep starting idle saving working waiting working wrapping idle
+# copies: before 1, after 1
+# session: Write a list of 400 lines., mock-coder, low, plan false, steps 1, last 1 completed files 0

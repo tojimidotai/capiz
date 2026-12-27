@@ -1,0 +1,10 @@
+1 user      Work slowly.
+1 step      bash stopped | Waiting a little | sleep 1.5; echo slept
+1 user      Use green.
+1 answer    Table apple boat market shop paper. Open market small open music. Boat river door open tea…(240) [aborted]
+1 result    stopped files 0 point true checks  | Table apple boat market shop paper. Open market small open music. Boat river door open tea…(240)
+# unqueued: Then add a map.
+# back: ["Then tidy up."]
+# phases: asleep starting idle saving working stopping wrapping idle
+# copies: before 1, after 1
+# session: Work slowly., mock-coder, low, plan false, steps 1, last 1 stopped files 0

@@ -1,0 +1,7 @@
+1 user      Write a long text.
+1 answer    Table apple boat market shop paper. Open market small open music. Boat river door open tea…(240) [aborted]
+1 result    stopped files 0 point true checks  | Table apple boat market shop paper. Open market small open music. Boat river door open tea…(240)
+# back: []
+# phases: asleep starting idle saving working stopping wrapping idle
+# copies: before 1, after 1
+# session: Write a long text., mock-coder, low, plan false, steps 0, last 1 stopped files 0

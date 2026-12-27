@@ -1,0 +1,9 @@
+1 user      What is in this project?
+1 thinking  I should look at the page first. Then I can say what it is.
+1 answer    I will look at the page. []
+1 step      read done | Reading the page | index.html long
+1 answer    It is a small page for a shop. It shows the opening hours, and there are some notes in not…(96) [stop]
+1 result    completed files 0 point true checks  | It is a small page for a shop. It shows the opening hours, and there are some notes in not…(96)
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: What is in this project?, mock-coder, low, plan false, steps 1, last 1 completed files 0

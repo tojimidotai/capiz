@@ -1,0 +1,203 @@
+/* Capiz: Connections › MCP servers (P-mcp; DESIGN §6.2). Kit components keep their kit.css look; this file
+ * arranges them and styles the few tab-specific pieces (status meta, inspector head, tool rows, sign-in steps, the
+ * add-server form). Capiz tokens only, so every theme, light and dark work. Sheets render in #hsSheetLayer, so sheet
+ * selectors are not scoped to the tab. Loaded by pages/connections/index.mjs, or by mcp.mjs itself in _host. */
+
+/* ---------- list ---------- */
+html.hs-studio .hs-mcp { display: grid; gap: 14px; padding-top: 4px; }
+html.hs-studio .hs-mcp > .hs-k-callout { margin: 0; }
+html.hs-studio .hs-mcp > .hs-k-group { margin-bottom: 0; }
+html.hs-studio .hs-mcp-intro .hs-k-callout-text p { margin: 0; }
+html.hs-studio .hs-mcp-intro.is-pending { border-color: color-mix(in srgb, var(--hs-accent) 45%, transparent); }
+
+/* Status in the row's meta slot: dot + label on one line, never wider than the slot. */
+html.hs-studio .hs-mcp-row .hs-k-row-meta { max-width: 46%; overflow: visible; }
+html.hs-studio .hs-mcp-status { max-width: 100%; min-width: 0; font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-mcp-status .hs-k-status-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-mcp-row .hs-k-row-subtitle { font-variant-ligatures: none; }
+/* A failed status read: the last known rows stay, dimmed, as "Status unknown" (DESIGN §6.17). */
+html.hs-studio .hs-mcp-row.is-stale .hs-k-row-main { opacity: 0.6; }
+html.hs-studio .hs-mcp-row[data-status="failed"] .hs-k-row-glyph { color: var(--hs-danger-text); }
+html.hs-studio .hs-mcp-row[data-status="needsSignIn"] .hs-k-row-glyph { color: var(--hs-warn-text); }
+
+/* ---------- inspector ---------- */
+html.hs-studio .hs-mcp-insp { display: grid; gap: 14px; }
+html.hs-studio .hs-mcp-insp .hs-k-group { margin-bottom: 0; }
+html.hs-studio .hs-mcp-insp-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+html.hs-studio .hs-mcp-insp-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--hs-accent-soft);
+  color: var(--hs-accent-text);
+}
+html.hs-studio .hs-mcp-insp-titles { display: grid; gap: 4px; min-width: 0; }
+html.hs-studio .hs-mcp-insp-status { display: grid; gap: 3px; min-width: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-mcp-insp-line { display: flex; align-items: center; min-width: 0; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); font-weight: 500; }
+html.hs-studio .hs-mcp-insp-line .hs-mcp-status { font-size: inherit; }
+html.hs-studio .hs-mcp-insp-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hs-text-3); }
+html.hs-studio .hs-ui .hs-mcp-insp-desc { margin: 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-mcp-insp-desc[hidden],
+html.hs-studio .hs-mcp-insp-notice[hidden],
+html.hs-studio .hs-mcp-insp-danger[hidden] { display: none; }
+html.hs-studio .hs-mcp-insp-notice { display: grid; gap: 8px; }
+html.hs-studio .hs-mcp-insp-notice .hs-k-callout { margin: 0; }
+html.hs-studio .hs-mcp-insp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.hs-studio .hs-mcp-insp-danger { display: flex; padding-top: 2px; }
+html.hs-studio .hs-mcp-mono {
+  font: calc(11.5px * var(--hs-z))/1.45 var(--hs-mono);
+  color: var(--hs-text-2);
+  white-space: normal;
+}
+html.hs-studio .hs-mcp-word { white-space: nowrap; }
+html.hs-studio .hs-mcp-word.is-long { white-space: normal; overflow-wrap: anywhere; }
+/* Long commands and URLs wrap inside a key-value row instead of being cut. */
+html.hs-studio .hs-mcp-insp .hs-k-row.is-kv .hs-k-row-meta { white-space: normal; overflow: visible; text-overflow: clip; }
+html.hs-studio .hs-mcp-insp .hs-k-row.is-kv .hs-k-row-main { align-items: flex-start; padding-block: 9px; }
+html.hs-studio .hs-mcp-insp .hs-k-row.is-kv .hs-k-row-text { flex: none; max-width: 45%; padding-top: 1px; }
+
+/* ---------- tools ---------- */
+html.hs-studio .hs-mcp-tools { display: grid; gap: 8px; }
+html.hs-studio .hs-mcp-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 2px 4px 0;
+  color: var(--hs-text-3);
+  font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font);
+}
+html.hs-studio .hs-mcp-caption-note { font-weight: 400; }
+html.hs-studio .hs-ui .hs-mcp-note,
+html.hs-studio .hs-mcp-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--hs-text-2);
+  font-size: calc(12px * var(--hs-z));
+  line-height: 1.45;
+}
+html.hs-studio .hs-ui .hs-mcp-note.is-quiet,
+html.hs-studio .hs-mcp-note.is-quiet { color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-mcp-note .hs-k-icon { flex: none; color: var(--hs-text-3); }
+html.hs-studio .hs-mcp-filter { display: grid; gap: 2px; }
+html.hs-studio .hs-ui .hs-mcp-mono-line,
+html.hs-studio .hs-mcp-mono-line {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--hs-surface-sunken);
+  color: var(--hs-text-2);
+  font: calc(11.5px * var(--hs-z))/1.45 var(--hs-mono);
+  overflow-wrap: anywhere;
+}
+html.hs-studio .hs-ui .hs-mcp-test-ok,
+html.hs-studio .hs-mcp-test-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--hs-text);
+  font-size: calc(12px * var(--hs-z));
+}
+html.hs-studio .hs-mcp-test-ok > .hs-k-icon { color: var(--hs-ok-text); }
+html.hs-studio .hs-mcp-test-when { color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); }
+html.hs-studio .hs-mcp-test-when::before { content: "·"; margin-inline-end: 6px; }
+html.hs-studio .hs-ui .hs-mcp-test-when.is-alone { margin: -2px 4px 0; }
+html.hs-studio .hs-mcp-test-when.is-alone::before { content: none; }
+html.hs-studio .hs-mcp-tools .hs-k-callout { margin: 0; }
+html.hs-studio .hs-mcp-tool-list { display: grid; gap: 4px; }
+html.hs-studio .hs-mcp-tool-name { font-family: var(--hs-mono); font-size: calc(12px * var(--hs-z)); font-weight: 500; }
+html.hs-studio .hs-mcp-tool .hs-k-row-meta .hs-k-badge { vertical-align: middle; }
+html.hs-studio .hs-mcp-tool .hs-k-row-subtitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+html.hs-studio .hs-mcp-tool .hs-k-row-subtitle[hidden] { display: none; }
+html.hs-studio .hs-mcp-tool.is-two-line { min-height: 56px; }
+html.hs-studio .hs-mcp-tool .hs-k-row-main { padding-block: 7px; }
+html.hs-studio .hs-mcp-tool-actions { display: flex; justify-content: flex-end; }
+
+/* ---------- sheets: add server, API key, sign-in ---------- */
+html.hs-studio .hs-mcp-add,
+html.hs-studio .hs-mcp-key { display: grid; gap: 14px; }
+html.hs-studio .hs-mcp-add-group { display: grid; gap: 14px; }
+html.hs-studio .hs-mcp-add-group[hidden],
+html.hs-studio .hs-mcp-sheet-error[hidden],
+html.hs-studio .hs-mcp-add .hs-k-field[hidden] { display: none; }
+html.hs-studio .hs-mcp-add-type,
+html.hs-studio .hs-mcp-add-signin { justify-items: start; }
+html.hs-studio .hs-mcp-add-type .hs-k-seg { justify-self: start; }
+html.hs-studio .hs-mcp-add .hs-k-callout { margin: 0; }
+html.hs-studio .hs-mcp-env { gap: 6px; }
+html.hs-studio .hs-mcp-env-list { display: grid; gap: 6px; }
+html.hs-studio .hs-mcp-env-list:empty { display: none; }
+html.hs-studio .hs-mcp-env-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto; align-items: center; gap: 6px; }
+html.hs-studio .hs-mcp-env-row .hs-k-input[aria-invalid="true"] { border-color: var(--hs-danger); }
+html.hs-studio .hs-mcp-env-foot { display: flex; }
+html.hs-studio .hs-mcp-add-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-mcp-add-switch-text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+html.hs-studio .hs-mcp-add-switch-text strong { color: var(--hs-text); font: 500 calc(13px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-ui .hs-mcp-add-switch-text p { margin: 0; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.4; }
+
+html.hs-studio .hs-mcp-flow { display: grid; gap: 12px; }
+html.hs-studio .hs-ui .hs-mcp-flow-phase { margin: 0; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-ui .hs-mcp-flow-phase:empty { display: none; }
+html.hs-studio .hs-ui .hs-mcp-flow-count { margin: 0; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-mcp-flow-count[hidden],
+html.hs-studio .hs-mcp-steps[hidden],
+html.hs-studio .hs-mcp-flow-outcome[hidden] { display: none; }
+html.hs-studio .hs-mcp-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-mcp-step { display: flex; align-items: center; gap: 10px; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-mcp-step-glyph { display: grid; place-items: center; flex: none; width: 18px; height: 18px; }
+html.hs-studio .hs-mcp-step-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid rgba(var(--hermes-fg-rgb), 0.35); }
+html.hs-studio .hs-mcp-step.is-done { color: var(--hs-text); }
+html.hs-studio .hs-mcp-step.is-done .hs-mcp-step-glyph { color: var(--hs-ok-text); }
+html.hs-studio .hs-mcp-step.is-active { color: var(--hs-text); font-weight: 500; }
+html.hs-studio .hs-mcp-step.is-error .hs-mcp-step-glyph { color: var(--hs-warn-text); }
+html.hs-studio .hs-mcp-flow-result { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-mcp-flow-result > .hs-k-icon { margin-top: 1px; flex: none; }
+html.hs-studio .hs-mcp-flow-result.is-ok > .hs-k-icon { color: var(--hs-ok-text); }
+html.hs-studio .hs-mcp-flow-result.is-warn > .hs-k-icon { color: var(--hs-warn-text); }
+html.hs-studio .hs-mcp-flow-result strong { display: block; color: var(--hs-text); font-weight: 600; }
+html.hs-studio .hs-ui .hs-mcp-flow-result p { margin: 3px 0 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* Kit groups inside these sheets sit outside .hs-k-frame, which scopes the kit's footer type. */
+html.hs-studio :is(.hs-mcp-add, .hs-mcp-key, .hs-mcp-flow) .hs-k-group-footer {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--hs-text-2);
+  font-size: calc(11.5px * var(--hs-z));
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-mcp-steps .hs-k-spinner { animation-duration: 2.4s; }
+}
+html.hs-studio.hs-reduced-motion .hs-mcp-steps .hs-k-spinner { animation-duration: 2.4s; }

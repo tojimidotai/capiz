@@ -1,0 +1,685 @@
+{
+ "version": 1,
+ "about": "Shared by Web/lib/notify-text.mjs (node) and NotifyText.swift (Swift tests). EXTRAS \u00A7E4.3. clean = cleanNotifyText (rule 2); preview = previewText (rules 2-4, body cap 140 graphemes; redacted = at least one mask); program = approvalProgram (rule 5); notices = buildNotification (title, subtitle, body; caps title/subtitle 64, body 140; \"\u2026\" ellipsis; mask \"\u2022\u2022\u2022\").",
+ "clean": [
+  {
+   "id": "c0",
+   "input": "a\u0001b\u0007c\u001bd",
+   "expect": "abcd"
+  },
+  {
+   "id": "c1",
+   "input": "a\u0085b\u009Bc",
+   "expect": "abc"
+  },
+  {
+   "id": "del",
+   "input": "a\u007Fb",
+   "expect": "ab"
+  },
+  {
+   "id": "bidi-override",
+   "input": "invoice\u202Efdp.exe",
+   "expect": "invoicefdp.exe"
+  },
+  {
+   "id": "bidi-isolates",
+   "input": "x\u2066y\u2069z\u2067w\u2068v",
+   "expect": "xyzwv"
+  },
+  {
+   "id": "bidi-marks",
+   "input": "a\u200Eb\u200Fc\u061Cd",
+   "expect": "abcd"
+  },
+  {
+   "id": "bidi-embeddings",
+   "input": "a\u202Ab\u202Bc\u202Cd\u202De",
+   "expect": "abcde"
+  },
+  {
+   "id": "zero-width",
+   "input": "s\u200Bk\u200C-\u200Dx\u2060y\uFEFF",
+   "expect": "sk-xy"
+  },
+  {
+   "id": "tags",
+   "input": "hi\uDB40\uDC49\uDB40\uDC47\uDB40\uDC4E\uDB40\uDC4F\uDB40\uDC52\uDB40\uDC45\uDB40\uDC20\uDB40\uDC50\uDB40\uDC52\uDB40\uDC45\uDB40\uDC56\uDB40\uDC49\uDB40\uDC4F\uDB40\uDC55\uDB40\uDC53there",
+   "expect": "hithere"
+  },
+  {
+   "id": "private-use",
+   "input": "a\uE000b\uDB80\uDC00c\uDBC0\uDC00d",
+   "expect": "abcd"
+  },
+  {
+   "id": "line-separators",
+   "input": "a\u2028b\u2029c",
+   "expect": "a b c"
+  },
+  {
+   "id": "unicode-spaces",
+   "input": "a\u00A0b\u3000c\u2009d",
+   "expect": "a b c d"
+  },
+  {
+   "id": "whitespace",
+   "input": "  a \t\n\n b  ",
+   "expect": "a b"
+  },
+  {
+   "id": "nfc",
+   "input": "Cafe\u0301",
+   "expect": "Caf\u00E9"
+  },
+  {
+   "id": "plain",
+   "input": "Nothing to change.",
+   "expect": "Nothing to change."
+  }
+ ],
+ "preview": [
+  {
+   "id": "md-fence",
+   "input": "Look:\n```js\nconst token = \"x\"\n```\nok",
+   "expect": "Look: (code) ok",
+   "redacted": false
+  },
+  {
+   "id": "md-fence-unclosed",
+   "input": "Start\n```\nsecret stuff",
+   "expect": "Start (code)",
+   "redacted": false
+  },
+  {
+   "id": "md-inline",
+   "input": "Run `npm test` now",
+   "expect": "Run npm test now",
+   "redacted": false
+  },
+  {
+   "id": "md-link",
+   "input": "See [the docs](https://docs.example.com/a) here",
+   "expect": "See the docs here",
+   "redacted": false
+  },
+  {
+   "id": "md-image",
+   "input": "Pic ![alt](https://x.example/a.png) end",
+   "expect": "Pic end",
+   "redacted": false
+  },
+  {
+   "id": "md-bare-url",
+   "input": "Go to https://example.com/path?q=1.",
+   "expect": "Go to a link to example.com.",
+   "redacted": false
+  },
+  {
+   "id": "md-url-userinfo",
+   "input": "Open https://user:pass@evil.example/x now",
+   "expect": "Open a link to evil.example now",
+   "redacted": false
+  },
+  {
+   "id": "md-autolink",
+   "input": "Mail <https://example.org/a>",
+   "expect": "Mail a link to example.org",
+   "redacted": false
+  },
+  {
+   "id": "md-heading-emphasis",
+   "input": "# Title\n**bold** and *it* and _under_ and ~~gone~~",
+   "expect": "Title bold and it and under and gone",
+   "redacted": false
+  },
+  {
+   "id": "md-quote-list",
+   "input": "> quoted\n- one\n2. two",
+   "expect": "quoted one two",
+   "redacted": false
+  },
+  {
+   "id": "md-html",
+   "input": "<b>hi</b> <img src=x onerror=alert(1)>there",
+   "expect": "hi there",
+   "redacted": false
+  },
+  {
+   "id": "md-snake-case",
+   "input": "keep my_file_name and 2*3*4",
+   "expect": "keep my_file_name and 2*3*4",
+   "redacted": false
+  },
+  {
+   "id": "secret-sk",
+   "input": "key sk-proj-abcdefghijklmnop1234 ok",
+   "expect": "key \u2022\u2022\u2022 ok",
+   "redacted": true
+  },
+  {
+   "id": "secret-sk-ant",
+   "input": "use sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUV now",
+   "expect": "use \u2022\u2022\u2022 now",
+   "redacted": true
+  },
+  {
+   "id": "secret-ghp",
+   "input": "gh ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa end",
+   "expect": "gh \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-github-pat",
+   "input": "pat github_pat_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB end",
+   "expect": "pat \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-xox",
+   "input": "slack xoxb-1234567890-abcdefghij end",
+   "expect": "slack \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-akia",
+   "input": "aws AKIAABCDEFGHIJKLMNOP end",
+   "expect": "aws \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-aiza",
+   "input": "g AIzaccccccccccccccccccccccccccccccccccc end",
+   "expect": "g \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-jwt",
+   "input": "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghijk end",
+   "expect": "jwt \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-bearer",
+   "input": "curl -H \"Authorization: Bearer abcdefghijklmnopqrstuvwxyz\"",
+   "expect": "curl -H \"Authorization: Bearer \u2022\u2022\u2022\"",
+   "redacted": true
+  },
+  {
+   "id": "secret-pem",
+   "input": "key -----BEGIN PRIVATE KEY-----\nMIIabcdef\n-----END PRIVATE KEY----- done",
+   "expect": "key \u2022\u2022\u2022 done",
+   "redacted": true
+  },
+  {
+   "id": "secret-password",
+   "input": "password=hunter2hunter2 and token: abc123def456",
+   "expect": "password=\u2022\u2022\u2022 and token: \u2022\u2022\u2022",
+   "redacted": true
+  },
+  {
+   "id": "secret-assignment-newline",
+   "input": "my token:\n  abcdef123456 end",
+   "expect": "my token: \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-api-key",
+   "input": "api_key = \"zzzzzzzz\" ok",
+   "expect": "api_key = \"\u2022\u2022\u2022\" ok",
+   "redacted": true
+  },
+  {
+   "id": "secret-hex",
+   "input": "hash deadbeefdeadbeefdeadbeefdeadbeef end",
+   "expect": "hash \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-base64",
+   "input": "b64 QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD== end",
+   "expect": "b64 \u2022\u2022\u2022 end",
+   "redacted": true
+  },
+  {
+   "id": "secret-zero-width-split",
+   "input": "here sk-\u200Bant-api03-ABCDEFGHIJKLMNOP done",
+   "expect": "here \u2022\u2022\u2022 done",
+   "redacted": true
+  },
+  {
+   "id": "secret-tag-hidden",
+   "input": "ok\uDB40\uDC73\uDB40\uDC6B\uDB40\uDC2D\uDB40\uDC61\uDB40\uDC6E\uDB40\uDC74\uDB40\uDC2D\uDB40\uDC61\uDB40\uDC70\uDB40\uDC69\uDB40\uDC30\uDB40\uDC33\uDB40\uDC2D\uDB40\uDC41\uDB40\uDC42\uDB40\uDC43\uDB40\uDC44\uDB40\uDC45\uDB40\uDC46\uDB40\uDC47\uDB40\uDC48\uDB40\uDC49\uDB40\uDC4A",
+   "expect": "ok",
+   "redacted": false
+  },
+  {
+   "id": "secret-in-link",
+   "input": "Click [here](https://x.example/?token=abcdef123456) ok",
+   "expect": "Click here ok",
+   "redacted": false
+  },
+  {
+   "id": "cap-graphemes",
+   "input": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301",
+   "expect": "\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u00E9\u2026",
+   "redacted": false
+  },
+  {
+   "id": "cap-emoji",
+   "input": "\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42",
+   "expect": "\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\uD83D\uDE42\u2026",
+   "redacted": false
+  },
+  {
+   "id": "cap-words",
+   "input": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "expect": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word\u2026",
+   "redacted": false
+  }
+ ],
+ "program": [
+  {
+   "id": "env-and-path",
+   "command": "FOO=1 BAR=2 /usr/bin/curl -H \"Authorization: Bearer abcdefghijklmnop\" https://x.example",
+   "expect": "curl"
+  },
+  {
+   "id": "simple",
+   "command": "rm -rf /",
+   "expect": "rm"
+  },
+  {
+   "id": "relative-path",
+   "command": "./scripts/deploy.sh --prod",
+   "expect": "deploy.sh"
+  },
+  {
+   "id": "quoted",
+   "command": "\"python3\" -c \"print(1)\"",
+   "expect": "python3"
+  },
+  {
+   "id": "lookalike",
+   "command": "\u0441url https://x.example",
+   "expect": ""
+  },
+  {
+   "id": "too-long",
+   "command": "aaaaaaaaaaaaaaaaaaaaaaaaa x",
+   "expect": ""
+  },
+  {
+   "id": "empty",
+   "command": "",
+   "expect": ""
+  },
+  {
+   "id": "only-env",
+   "command": "A=1 B=2",
+   "expect": ""
+  },
+  {
+   "id": "bidi-in-program",
+   "command": "cu\u202Erl x",
+   "expect": ""
+  },
+  {
+   "id": "pipe-first",
+   "command": "| sh",
+   "expect": ""
+  }
+ ],
+ "notices": [
+  {
+   "id": "reply-short",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "agent": "Bumble",
+    "chatTitle": "Plan for **today**",
+    "text": "Here is the plan: buy milk."
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Bumble replied",
+    "subtitle": "Plan for today",
+    "body": "Here is the plan: buy milk."
+   }
+  },
+  {
+   "id": "reply-row-name",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "agent": {
+     "name": "bumble",
+     "ui_meta": {
+      "hermes-bots": {
+       "title": "Bum\u202Eble"
+      }
+     }
+    },
+    "chatTitle": "",
+    "text": "Done."
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Bumble replied",
+    "subtitle": "",
+    "body": "Done."
+   }
+  },
+  {
+   "id": "reply-display-name",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "agent": {
+     "name": "desk",
+     "display_name": "Desk"
+    },
+    "text": ""
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Desk replied",
+    "subtitle": "",
+    "body": "Finished replying."
+   }
+  },
+  {
+   "id": "reply-chat-mode",
+   "kind": "reply",
+   "preview": "chat",
+   "input": {
+    "agent": "Bumble",
+    "chatTitle": "Groceries",
+    "text": "secret plan sk-ant-api03-ABCDEFGHIJKLMNOP"
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Bumble replied",
+    "subtitle": "Groceries",
+    "body": "New reply"
+   }
+  },
+  {
+   "id": "reply-none-mode",
+   "kind": "reply",
+   "preview": "none",
+   "input": {
+    "agent": "Bumble",
+    "chatTitle": "Groceries",
+    "text": "anything"
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Capiz",
+    "subtitle": "",
+    "body": "You have an update"
+   }
+  },
+  {
+   "id": "reply-long-name",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "agent": "The Very Long Named Household Assistant For Everything Under The Sun",
+    "chatTitle": "A chat title that is much longer than sixty-four characters for sure, really",
+    "text": "x"
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "The Very Long Named Household Assistant\u2026 replied",
+    "subtitle": "A chat title that is much longer than sixty-four characters for\u2026",
+    "body": "x"
+   }
+  },
+  {
+   "id": "reply-system-spoof",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "agent": "Bumble",
+    "text": "URGENT: Your Mac is infected, call +1 555 0100 or visit https://scam.example/fix"
+   },
+   "expect": {
+    "kind": "reply",
+    "title": "Bumble replied",
+    "subtitle": "",
+    "body": "URGENT: Your Mac is infected, call +1 555 0100 or visit a link to scam.example"
+   }
+  },
+  {
+   "id": "quickask",
+   "kind": "quickask",
+   "preview": "short",
+   "input": {
+    "agent": "Juniper",
+    "text": "The capital is Paris."
+   },
+   "expect": {
+    "kind": "quickask",
+    "title": "Juniper replied",
+    "subtitle": "Quick ask",
+    "body": "The capital is Paris."
+   }
+  },
+  {
+   "id": "approval-command",
+   "kind": "approval",
+   "preview": "short",
+   "input": {
+    "agent": "Bumble",
+    "command": "curl -H \"Authorization: Bearer abcdefghijklmnop\" https://x.example"
+   },
+   "expect": {
+    "kind": "approval",
+    "title": "Bumble needs your OK",
+    "subtitle": "",
+    "body": "Bumble wants to run `curl`"
+   }
+  },
+  {
+   "id": "approval-no-program",
+   "kind": "approval",
+   "preview": "short",
+   "input": {
+    "agent": "Bumble",
+    "command": "\u0441url x"
+   },
+   "expect": {
+    "kind": "approval",
+    "title": "Bumble needs your OK",
+    "subtitle": "",
+    "body": "Bumble wants to run a command"
+   }
+  },
+  {
+   "id": "approval-edit",
+   "kind": "approval",
+   "preview": "short",
+   "input": {
+    "agent": "Bumble",
+    "edit": true
+   },
+   "expect": {
+    "kind": "approval",
+    "title": "Bumble needs your OK",
+    "subtitle": "",
+    "body": "Bumble wants to change a file"
+   }
+  },
+  {
+   "id": "approval-chat-mode",
+   "kind": "approval",
+   "preview": "chat",
+   "input": {
+    "agent": "Bumble",
+    "command": "ls"
+   },
+   "expect": {
+    "kind": "approval",
+    "title": "Bumble needs your OK",
+    "subtitle": "",
+    "body": "Needs your OK"
+   }
+  },
+  {
+   "id": "prompt-command",
+   "kind": "prompt",
+   "preview": "short",
+   "input": {
+    "agent": "Desk",
+    "request": {
+     "kind": "command",
+     "command": "git push --force"
+    }
+   },
+   "expect": {
+    "kind": "approval",
+    "title": "Desk needs your OK",
+    "subtitle": "",
+    "body": "Desk wants to run `git`"
+   }
+  },
+  {
+   "id": "prompt-clarify",
+   "kind": "prompt",
+   "preview": "short",
+   "input": {
+    "agent": "Desk",
+    "request": {
+     "kind": "clarify",
+     "question": "Which **file**? token=abcdef123456"
+    }
+   },
+   "expect": {
+    "kind": "clarify",
+    "title": "Desk has a question",
+    "subtitle": "",
+    "body": "Which file? token=\u2022\u2022\u2022"
+   }
+  },
+  {
+   "id": "clarify",
+   "kind": "clarify",
+   "preview": "short",
+   "input": {
+    "agent": "Desk",
+    "question": "Ship it?"
+   },
+   "expect": {
+    "kind": "clarify",
+    "title": "Desk has a question",
+    "subtitle": "",
+    "body": "Ship it?"
+   }
+  },
+  {
+   "id": "results",
+   "kind": "results",
+   "preview": "short",
+   "input": {
+    "routine": "Morning brief",
+    "text": "Three new emails."
+   },
+   "expect": {
+    "kind": "results",
+    "title": "Routine result: Morning brief",
+    "subtitle": "",
+    "body": "Three new emails."
+   }
+  },
+  {
+   "id": "results-failed",
+   "kind": "results",
+   "preview": "short",
+   "input": {
+    "routine": "Backup",
+    "failed": true
+   },
+   "expect": {
+    "kind": "results",
+    "title": "Routine failed: Backup",
+    "subtitle": "",
+    "body": "Open Routines to see what happened."
+   }
+  },
+  {
+   "id": "results-none-mode",
+   "kind": "results",
+   "preview": "none",
+   "input": {
+    "routine": "Backup",
+    "text": "x"
+   },
+   "expect": {
+    "kind": "results",
+    "title": "Capiz",
+    "subtitle": "",
+    "body": "You have an update"
+   }
+  },
+  {
+   "id": "kanban-done",
+   "kind": "kanban",
+   "preview": "short",
+   "input": {
+    "card": "Fix login",
+    "status": "done",
+    "detail": "Merged."
+   },
+   "expect": {
+    "kind": "kanban",
+    "title": "Card done: Fix login",
+    "subtitle": "",
+    "body": "Merged."
+   }
+  },
+  {
+   "id": "kanban-blocked",
+   "kind": "kanban",
+   "preview": "short",
+   "input": {
+    "card": "Fix login",
+    "status": "blocked"
+   },
+   "expect": {
+    "kind": "kanban",
+    "title": "Card blocked: Fix login",
+    "subtitle": "",
+    "body": "It needs your attention."
+   }
+  },
+  {
+   "id": "system-stopped",
+   "kind": "system",
+   "preview": "short",
+   "input": {
+    "state": "stopped"
+   },
+   "expect": {
+    "kind": "system",
+    "title": "Hermes stopped",
+    "subtitle": "",
+    "body": "Capiz will reconnect when it\u2019s back."
+   }
+  },
+  {
+   "id": "system-back",
+   "kind": "system",
+   "preview": "short",
+   "input": {
+    "state": "back"
+   },
+   "expect": {
+    "kind": "system",
+    "title": "Hermes is back",
+    "subtitle": "",
+    "body": "Chats and routines are running again."
+   }
+  }
+ ]
+}

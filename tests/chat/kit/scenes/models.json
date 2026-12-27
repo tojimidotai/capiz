@@ -1,0 +1,58 @@
+{
+  "unloaded": {
+    "about": "The Qwen is there but not loaded: no request may name it",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "models": {"Sample-35B-A3B-Quality-oQ4-mtp": {"loaded": false, "pinned": false}},
+    "load": {"wait": 1}
+  },
+  "loading": {
+    "about": "The Qwen is being loaded",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "models": {"Sample-35B-A3B-Quality-oQ4-mtp": {"loaded": false, "is_loading": true}}
+  },
+  "gets-loaded": {
+    "about": "Loading for the first two looks, then loaded",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "status": [{"Sample-35B-A3B-Quality-oQ4-mtp": {"loaded": false, "is_loading": true}}, {}, {"Sample-35B-A3B-Quality-oQ4-mtp": {"loaded": true, "is_loading": false}}]
+  },
+  "vanish": {
+    "about": "The Qwen is in the first list, then it is gone",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "status": [{}, {"Sample-35B-A3B-Quality-oQ4-mtp": null}]
+  },
+  "pushed-out": {
+    "about": "The Qwen is loaded in the first list, then no longer",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "status": [{}, {"Sample-35B-A3B-Quality-oQ4-mtp": {"loaded": false}}]
+  },
+  "no-models": {
+    "about": "Nothing that can write",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "models": {"Sample-35B-A3B-Quality-oQ4-mtp": null, "Demo-24B-4bit": null, "small-text-model": null, "loading-model": null}
+  },
+  "load-memory": {
+    "about": "Loading the other model fails: not enough memory",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "load": {"wait": 0.5, "status": 507, "message": "Cannot load Demo-24B-4bit: projected memory 39.74GB would exceed the dynamic memory ceiling 37.88GB (current: 22.08GB, model: 17.66GB). Close other apps to free RAM, or unload another model."}
+  },
+  "load-refused": {
+    "about": "Loading the other model fails: refused",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "load": {"wait": 0.5, "status": 409, "message": "Model 'Demo-24B-4bit' is unavailable after a previous load failure: draft model refused"}
+  },
+  "load-slow": {
+    "about": "Loading takes 20 s",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "load": {"wait": 20}
+  },
+  "starting-up": {
+    "about": "oMLX itself is not ready yet",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "health": "loading"
+  },
+  "other-program": {
+    "about": "Another program holds the port: it must never get the key",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}],
+    "health": "other"
+  }
+}

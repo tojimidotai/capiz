@@ -1,0 +1,19 @@
+1 user      This is the little program my coffee shop uses for orders (README.md explains the files). …(1429)
+1 thinking  Let's start by reading the README and files first.
+1 step      bash done | Run a command | cat README.md; ls | # Coffee shop orders⏎⏎A small program that keeps the orders …(500)
+1 thinking  Let's try reading the source file.
+1 step      read done | Read a file | menu.py long
+1 step      read done | Read a file | orders.py long
+1 step      read done | Read a file | receipt.py long
+1 step      read done | Read a file | menu.csv long
+1 thinking  Bug: `menu.find` returns a dict that is cached via `lru_cache`. `Order.add` mutates that d…(1906)
+1 answer    Bug: `menu.find` is decorated with `@lru_cache`, so it returns the **same dict object** ev…(482) []
+1 step      edit done | Change a file | menu.py +11 -2 long
+1 thinking  Wait — the lru_cache on `_find` raises UnknownItem. Is the exception cached? lru_cache cac…(185)
+1 step      bash done | Run a command | python3 -m unittest 2>&1 | tail -5 | .......⏎----------------------------------------------------…(119)
+1 thinking  All 7 tests pass. Quick sanity check on the edge cases mentioned: unknown extra doesn't co…(365)
+1 answer    All 7 tests pass.⏎⏎**What was wrong:** `menu.find` was cached with `@lru_cache`, so every …(841) [stop]
+? approve “Run a command”, at a step, tool bash, command cat README.md; ls in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+? approve “Change a file”, at a step, tool edit, diff menu.py: -@lru_cache(maxsize=None)⏎-def find(code):⏎-    """Look up one drink by its code. The file…(1314), Approve=allow/Deny=deny
+? approve “Run a command”, at a step, tool bash, command python3 -m unittest 2>&1 | tail -5 in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+# frames 250, questions without a step 0, context 0

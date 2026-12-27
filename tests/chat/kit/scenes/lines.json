@@ -1,0 +1,50 @@
+{
+  "line-picture": {
+    "about": "The picture can't be read, as a line in the stream before any text",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Splash: {\"error\":{\"message\":\"Could not process image\",\"type\":\"invalid_request_error\",\"code\":null}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-picture-after": {
+    "about": "The picture can't be read, after thinking and text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"error": {"message": "Splash: {\"error\":{\"message\":\"Could not process image\",\"type\":\"invalid_request_error\",\"code\":null}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-long": {
+    "about": "Too long, as a line in the stream before any text",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Splash: {\"error\":{\"message\":\"prompt exceeds the context window: 1050000 tokens > 1048575 maximum input tokens\",\"type\":\"invalid_request_error\",\"code\":\"context_length_exceeded\"}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-long-after": {
+    "about": "Too long, after thinking and text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"error": {"message": "Splash: {\"error\":{\"message\":\"prompt exceeds the context window: 1050000 tokens > 1048575 maximum input tokens\",\"type\":\"invalid_request_error\",\"code\":\"context_length_exceeded\"}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-busy": {
+    "about": "Too many are waiting, as a line in the stream before any text",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Splash returned HTTP 503: {\"error\":{\"message\":\"request queue is full\",\"type\":\"server_error\",\"code\":\"frontend_overloaded\"}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-busy-after": {
+    "about": "Too many are waiting, after thinking and text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"error": {"message": "Splash returned HTTP 503: {\"error\":{\"message\":\"request queue is full\",\"type\":\"server_error\",\"code\":\"frontend_overloaded\"}}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-engine": {
+    "about": "The engine failed, in Python's way of writing, as a line in the stream before any text",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Splash error: {'message': 'engine failed', 'type': 'server_error', 'code': 'engine_failed'}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-engine-after": {
+    "about": "The engine failed, in Python's way of writing, after thinking and text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"error": {"message": "Splash error: {'message': 'engine failed', 'type': 'server_error', 'code': 'engine_failed'}", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-tool": {
+    "about": "A broken tool call, as a line in the stream before any text",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Model output contains an unrecoverable tool call. Previously delivered tool calls must not be executed again on retry.", "type": "server_error", "param": null, "code": "incomplete_tool_call"}}, {"done": 1}]}]
+  },
+  "line-tool-after": {
+    "about": "A broken tool call, after thinking and text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"error": {"message": "Model output contains an unrecoverable tool call. Previously delivered tool calls must not be executed again on retry.", "type": "server_error", "param": null, "code": "incomplete_tool_call"}}, {"done": 1}]}]
+  },
+  "line-cut": {
+    "about": "Too long, but the message is cut after 500 characters, so the JSON in it is broken; other letter case",
+    "turns": [{"say": [{"keep": 1}, {"error": {"message": "Splash: {\"error\":{\"message\":\"PROMPT EXCEEDS the context window: 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050000 tokens and more 1050", "type": "server_error"}}, {"done": 1}]}]
+  },
+  "line-after-call": {
+    "about": "A tool call, then an error line: the call must not run",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"call": [{"name": "web_search", "arguments": "{\"query\": \"tide table\"}"}]}, {"error": {"message": "Model output contains an unrecoverable tool call. Previously delivered tool calls must not be executed again on retry.", "type": "server_error", "param": null, "code": "incomplete_tool_call"}}, {"done": 1}]}]
+  }
+}

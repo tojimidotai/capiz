@@ -1,0 +1,61 @@
+/* Capiz › Chat: the menu of the model and the set-up of oMLX, in popovers. Tokens and resets: page.css (.hs-lc-pop). */
+/* The resets of page.css leave out what stands inside a part of the kit, and a popover is one. */
+html.hs-studio .hs-lc-menus :is(p, h2, h3, ul, ol, dl, dd):not([class*="hs-k-"]) { margin: 0; padding: 0; }
+html.hs-studio .hs-lc-menus ul { list-style: none; }
+html.hs-studio .hs-lc-menus > :is(section, details) { padding: 12px 14px 13px; border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-menus > :first-child { border-top: 0; }
+html.hs-studio .hs-lc-menus section > h3:first-child { margin-bottom: 7px; }
+html.hs-studio .hs-lc-menus h3 { outline: none; color: var(--hs-text-2); font: 600 calc(11.5px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-lc-menus p.hs-lc-menus-note { margin-top: 7px; color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-lc-menus [role="radiogroup"]:not(.hs-k-seg) { display: grid; gap: 6px; }
+html.hs-studio .hs-lc-pop .hs-lc-menus-model { box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 11px; width: 100%; padding: 9px 12px 10px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); }
+html.hs-studio .hs-lc-pop .hs-lc-menus-model:is(:hover, :focus-visible) { border-color: rgba(var(--hermes-accent-rgb), 0.5); background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-lc-pop .hs-lc-menus-model[aria-checked="true"] { border-color: var(--hs-accent); background: color-mix(in srgb, var(--hs-accent) 15%, var(--hs-surface-raised)); color: var(--hs-text); }
+html.hs-studio .hs-lc-menus-model > i { box-sizing: border-box; width: 15px; height: 15px; margin-top: 2px; border: 1.5px solid var(--hs-text-3); border-radius: 50%; }
+html.hs-studio .hs-lc-menus-model[aria-checked="true"] > i { border: 5px solid var(--hs-accent); }
+html.hs-studio .hs-lc-menus-model > span { display: grid; gap: 2px; min-width: 0; }
+html.hs-studio .hs-lc-menus-model b { font: 500 calc(13px * var(--hs-z))/1.35 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-lc-menus-model small { color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-lc-menus-load { display: flex; align-items: center; gap: 12px; margin-top: 9px; color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-lc-menus-load > .hs-k-btn { flex: none; }
+html.hs-studio .hs-lc-menus p.hs-lc-menus-warn { margin-top: 8px; color: var(--hs-warn-text); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-lc-menus .hs-k-seg { display: flex; width: 100%; }
+html.hs-studio .hs-lc-menus .hs-k-seg-item { flex: 1 1 auto; justify-content: center; }
+html.hs-studio .hs-lc-menus-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.hs-studio .hs-lc-menus-line > span { flex: none; color: var(--hs-text); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-lc-menus section.hs-lc-menus-line > h3 { margin: 0; }
+html.hs-studio .hs-lc-menus-bar { height: 4px; margin: 9px 0 6px; overflow: hidden; border-radius: 2px; background: rgba(var(--hermes-fg-rgb), 0.13); }
+html.hs-studio .hs-lc-menus-bar > i { display: block; width: calc(var(--part) * 100%); min-width: 3px; height: 100%; border-radius: 2px; background: var(--hs-accent); }
+html.hs-studio .hs-lc-menus-bar.is-full > i { background: var(--hs-warn); }
+html.hs-studio .hs-lc-menus ul { display: grid; }
+html.hs-studio .hs-lc-menus ul > li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 32px; font: calc(12.5px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-lc-menus li > .hs-k-icon { color: var(--hs-text-2); }
+html.hs-studio .hs-lc-menus li > span:not(.hs-k-icon) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-lc-menus li > small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.hs-studio .hs-lc-menus li.is-out > span { color: var(--hs-text-2); }
+html.hs-studio .hs-lc-menus-letters > div { display: flex; align-items: center; gap: 8px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-lc-menus-letters .hs-k-btn { min-width: 34px; justify-content: center; }
+html.hs-studio .hs-lc-menus-letters .hs-k-btn:first-child .hs-k-btn-label { font-size: calc(11px * var(--hs-z)); }
+html.hs-studio .hs-lc-menus-letters .hs-k-btn:last-child .hs-k-btn-label { font-size: calc(15.5px * var(--hs-z)); }
+html.hs-studio .hs-lc-menus > details { padding-block: 0; }
+html.hs-studio .hs-lc-menus summary { display: flex; align-items: center; justify-content: space-between; margin-inline: -6px; padding: 9px 6px; border-radius: var(--hs-radius-s); color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.35 var(--hs-font); list-style: none; cursor: default; }
+html.hs-studio .hs-lc-menus summary::-webkit-details-marker { display: none; }
+html.hs-studio .hs-lc-menus summary:hover { color: var(--hs-text); }
+html.hs-studio .hs-lc-menus summary:focus-visible { outline: 2px solid var(--hs-focus); outline-offset: -2px; }
+html.hs-studio .hs-lc-menus details[open] > summary > .hs-k-icon { transform: rotate(90deg); }
+html.hs-studio .hs-lc-menus details > dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; padding: 2px 0 13px; font: calc(11.5px * var(--hs-z))/1.45 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-lc-menus dt { color: var(--hs-text-2); }
+html.hs-studio .hs-lc-menus dd { text-align: end; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+/* The set-up. */
+html.hs-studio .hs-lc-menus-setup { display: grid; gap: 12px; padding: 18px 18px 18px; }
+html.hs-studio .hs-lc-menus-setup > header { display: flex; align-items: center; gap: 12px; }
+html.hs-studio .hs-lc-menus-setup h2 { outline: none; font: 600 calc(16px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-lc-menus-sign { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, var(--hs-warn) 15%, transparent); color: var(--hs-warn-text); }
+html.hs-studio :is([data-picture="looking"], [data-picture="key"]) > header > .hs-lc-menus-sign { background: var(--hs-accent-soft); color: var(--hs-accent-text); }
+html.hs-studio [data-picture="ready"] > header > .hs-lc-menus-sign { background: color-mix(in srgb, var(--hs-ok) 15%, transparent); color: var(--hs-ok-text); }
+html.hs-studio .hs-lc-menus-body { display: grid; gap: 13px; }
+html.hs-studio .hs-lc-menus-body > p { color: var(--hs-text-2); font: calc(13px * var(--hs-z))/1.5 var(--hs-font); }
+html.hs-studio .hs-lc-menus-body > p.hs-lc-menus-problem { color: var(--hs-danger-text); }
+html.hs-studio .hs-lc-menus .hs-lc-menus-body > ol { display: grid; gap: 5px; padding-inline-start: 18px; color: var(--hs-text); font: calc(12.5px * var(--hs-z))/1.45 var(--hs-font); list-style: decimal; }
+html.hs-studio .hs-lc-menus-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

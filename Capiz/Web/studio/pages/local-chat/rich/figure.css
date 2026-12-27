@@ -1,0 +1,147 @@
+/* Capiz › Chat: the frame of figures and pictures, the large view over the page, and the colours in them (figure.mjs, picture.mjs, the kinds).
+   Loaded after talk-prose.css, in the page and in the small window.
+   1 colours · 2 what the kinds draw · 3 frame · 4 code of a figure · 5 pictures · 6 large view
+   The seven colours are chosen, not taken from the theme: a pie needs seven that stay apart in every theme, also for people who see red and green
+   alike. Their ground, words and lines do come from the theme. figure.test.mjs measures all of it in every theme. */
+
+/* ---------- 1. Colours ---------- */
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big, .hs-lc-pic) {
+  --fig-ground: var(--hs-surface-raised);                                 /* never see-through: a box is mixed from it and can lie on a line */
+  --fig-ink: color-mix(in srgb, var(--hs-text) 78%, #fff);
+  --fig-quiet: color-mix(in srgb, var(--fig-ink) 74%, var(--fig-ground));
+  --fig-on: #0d0b18;                                                      /* words on the full colours */
+  --fig-violet: #947bff;
+  --fig-teal: #1caf97;
+  --fig-amber: #d18f24;
+  --fig-blue: #4a9bf0;
+  --fig-rose: #e86d9e;
+  --fig-green: #469f3c;
+  --fig-gray: #8b90a6;
+  --fig-soft: 21%;
+  --fig: color-mix(in srgb, var(--fig-ink) 52%, var(--fig-ground));       /* lines without a colour */
+}
+html.hs-studio[data-hermes-effective-mode="light"] :is(.hs-lc-fig, .hs-lc-big, .hs-lc-pic) {
+  --fig-ink: color-mix(in srgb, var(--hs-text) 72%, #000);
+  --fig-quiet: color-mix(in srgb, var(--fig-ink) 85%, var(--fig-ground));
+  --fig-on: #fff;
+  --fig-violet: #6a4ce0;
+  --fig-teal: #009784;
+  --fig-amber: #c27803;
+  --fig-blue: #2272d6;
+  --fig-rose: #cf3a7c;
+  --fig-green: #2f8024;
+  --fig-gray: #666b80;
+  --fig-soft: 12%;
+}
+html.hs-studio .hs-lc-c-violet { --fig: var(--fig-violet); }
+html.hs-studio .hs-lc-c-teal { --fig: var(--fig-teal); }
+html.hs-studio .hs-lc-c-amber { --fig: var(--fig-amber); }
+html.hs-studio .hs-lc-c-blue { --fig: var(--fig-blue); }
+html.hs-studio .hs-lc-c-rose { --fig: var(--fig-rose); }
+html.hs-studio .hs-lc-c-green { --fig: var(--fig-green); }
+html.hs-studio .hs-lc-c-gray { --fig: var(--fig-gray); }
+/* These two are too light for white words, and any darker they would look like mud. */
+html.hs-studio[data-hermes-effective-mode="light"] :is(.hs-lc-c-teal, .hs-lc-c-amber) { --fig-on: #0d0b18; }
+
+/* ---------- 2. What the kinds draw ---------- */
+html.hs-studio .hs-lc-fig-box { fill: color-mix(in srgb, var(--fig) var(--fig-soft), var(--fig-ground)); stroke: color-mix(in srgb, var(--fig) 62%, var(--fig-ground)); stroke-width: 1.2; }
+html.hs-studio .hs-lc-fig-box.is-strong { stroke: var(--fig); stroke-width: 1.8; }
+html.hs-studio .hs-lc-fig-area { fill: color-mix(in srgb, var(--fig) 7%, var(--fig-ground)); stroke: color-mix(in srgb, var(--fig) 26%, var(--fig-ground)); stroke-width: 1; }
+html.hs-studio .hs-lc-fig-full { fill: var(--fig); }
+html.hs-studio .hs-lc-fig-line { fill: none; stroke: var(--fig); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+html.hs-studio .hs-lc-fig-line.is-dashed { stroke-dasharray: 5 4; stroke-linecap: butt; }
+html.hs-studio .hs-lc-fig-line.is-thick { stroke-width: 2.5; }
+html.hs-studio :is(.hs-lc-fig-box, .hs-lc-fig-area).is-dashed { stroke-dasharray: 5 4; }
+html.hs-studio .hs-lc-fig-head { fill: var(--fig); stroke: var(--fig); stroke-width: 1; stroke-linejoin: round; }
+html.hs-studio .hs-lc-fig-grid { fill: none; stroke: color-mix(in srgb, var(--fig-ink) 12%, var(--fig-ground)); stroke-width: 1; }
+html.hs-studio .hs-lc-fig-axis { fill: none; stroke: color-mix(in srgb, var(--fig-ink) 38%, var(--fig-ground)); stroke-width: 1; }
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big) svg text { font-family: var(--hs-font); letter-spacing: 0; }
+html.hs-studio .hs-lc-fig-text { fill: var(--fig-ink); }
+html.hs-studio .hs-lc-fig-on { fill: var(--fig-on); }
+html.hs-studio .hs-lc-fig-quiet { fill: var(--fig-quiet); }
+/* Pie: a thin gap between the slices. Lines: a ring around the points, and a breath of colour below. */
+html.hs-studio .hs-lc-fig-slice { stroke: var(--fig-ground); stroke-width: 2; stroke-linejoin: round; }
+html.hs-studio .hs-lc-fig-dot { stroke: var(--fig-ground); stroke-width: 2; }
+html.hs-studio .hs-lc-fig-wash { fill: var(--fig); opacity: 0.12; }
+/* Bars with a line in front of them step back. */
+html.hs-studio .is-soft > .hs-lc-fig-full { fill: color-mix(in srgb, var(--fig) 42%, var(--fig-ground)); }
+html.hs-studio .hs-lc-fig-hit { fill: transparent; }
+html.hs-studio g:hover > .hs-lc-fig-hit { fill: color-mix(in srgb, var(--fig-ink) 7%, transparent); }
+
+/* ---------- 3. The frame: a card like the ones of code ---------- */
+html.hs-studio .hs-lc-fig { position: relative; box-sizing: border-box; margin: 0; padding: 11px 14px 14px; overflow: clip; border: 1px solid var(--hs-border); border-radius: 12px; background: var(--fig-ground); color: var(--fig-ink); }
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-fig { margin-inline: calc(var(--lc-hang, 15px) * -1); }
+html.hs-studio .hs-lc-prose.hs-k-md > * + .hs-lc-fig { margin-top: 1.1em; }
+html.hs-studio .hs-lc-prose.hs-k-md > .hs-lc-fig + * { margin-top: 1.2em; }
+html.hs-studio .hs-lc-fig-top { container: hs-lc-fig / inline-size; display: flex; align-items: flex-start; gap: 2px; min-height: 26px; }
+html.hs-studio .hs-lc-fig-name { flex: 1 1 auto; min-width: 0; padding: 0.22em 8px 0.3em 2px; font: 600 0.9em/1.35 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-lc-fig-name.is-kind { color: var(--fig-quiet); font-weight: 500; }
+html.hs-studio .hs-lc-fig-stage { position: relative; direction: ltr; margin-top: 8px; -webkit-user-select: none; user-select: none; }
+html.hs-studio .hs-lc-fig-stage[hidden] { display: none; }
+html.hs-studio .hs-lc-fig-stage > svg { display: block; margin-inline: auto; overflow: visible; }
+html.hs-studio .hs-lc-fig-stage.is-wide { margin-inline: -14px; padding-inline: 14px; overflow-x: auto; overflow-y: hidden; }
+html.hs-studio .hs-lc-fig .hs-lc-unseen { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); -webkit-user-select: none; user-select: none; }
+/* A drawing brings colours of its own, most often dark lines for white paper. So it always lies on a light sheet. */
+html.hs-studio .hs-lc-fig-sheet { box-sizing: border-box; overflow: hidden; border-radius: 8px; background: #fbfbfa; }
+html.hs-studio .hs-lc-fig-stage > .hs-lc-fig-sheet { padding: 12px; box-shadow: inset 0 0 0 1px rgba(20, 18, 30, 0.08); }
+html.hs-studio .hs-lc-fig-sheet.hs-lc-fig-sheet.is-full { background: none; }
+html.hs-studio .hs-lc-fig-stage > .hs-lc-fig-sheet.is-full { width: fit-content; max-width: 100%; margin-inline: auto; padding: 0; }
+html.hs-studio .hs-lc-fig-sheet > img { display: block; max-width: 100%; margin-inline: auto; object-fit: contain; }
+html.hs-studio[data-hermes-effective-mode="dark"] .hs-lc-fig-sheet { background: #f1f1ee; }
+
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big) .hs-lc-fig-tool.hs-lc-fig-tool { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; height: 26px; min-height: 0; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--fig-quiet); font: 500 calc(12px * var(--hs-z))/1.2 var(--hs-font); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: default; transform: none; -webkit-user-select: none; user-select: none; }
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big) .hs-lc-fig-tool.is-icon { width: 28px; padding: 0; }
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big) .hs-lc-fig-tool.hs-lc-fig-tool:hover { background: var(--hs-hover); color: var(--fig-ink); }
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big) .hs-lc-fig-tool[aria-pressed="true"] { background: color-mix(in srgb, var(--fig-ink) 13%, transparent); color: var(--fig-ink); }
+html.hs-studio :is(.hs-lc-fig, .hs-lc-big, .hs-lc-pic) button:focus-visible { outline: 2px solid var(--hs-focus); outline-offset: 1px; }
+html.hs-studio .hs-lc-fig-tool > svg { flex: none; width: 14px; height: 14px; }
+html.hs-studio .hs-lc-fig-tool[hidden] { display: none; }
+/* Little room: the title needs it more than the words of the buttons do. */
+@container hs-lc-fig (max-width: 380px) { html.hs-studio .hs-lc-fig-top > .hs-lc-fig-tool > span { display: none; } }
+
+/* A block that is still on its way: always as high as this, so that nothing above or below it jumps with every line. */
+html.hs-studio .hs-lc-fig.is-waiting { display: grid; place-items: center; height: 180px; border-style: dashed; background: color-mix(in srgb, var(--fig-ground) 60%, transparent); }
+html.hs-studio .hs-lc-fig-wait { color: var(--fig-quiet); font: 500 0.87em/1.4 var(--hs-font); animation: hs-lc-pulse 2.4s ease-in-out infinite; }
+html.hs-studio.hs-reduced-motion .hs-lc-fig-wait { animation: none; }
+
+/* ---------- 4. The code of a figure ---------- */
+html.hs-studio .hs-lc-fig .hs-lc-fig-code.hs-lc-fig-code { position: relative; width: auto; margin: 8px 0 0; }
+html.hs-studio .hs-lc-fig .hs-lc-fig-code[hidden] { display: none; }
+html.hs-studio .hs-lc-fig .hs-lc-fig-code > pre { max-height: 420px; margin: 0; padding: 10px 40px 11px 12px; overflow: auto; border: 0; border-radius: 8px; background: rgba(var(--hermes-fg-rgb), 0.05); -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-lc-fig .hs-lc-fig-code code { padding: 0; background: none; color: var(--fig-ink); font: 0.83em/1.6 var(--hs-mono); font-variant-ligatures: none; white-space: pre; overflow-wrap: normal; }
+/* Solid, as in a box with code: a long line runs on below it. */
+html.hs-studio .hs-lc-fig .hs-lc-fig-code > .hs-lc-fig-tool.hs-lc-fig-tool { position: absolute; top: 6px; right: 6px; border: 1px solid var(--hs-border); background: var(--hs-surface-raised); }
+html.hs-studio .hs-lc-fig.is-code { padding: 0; }
+html.hs-studio .hs-lc-fig.is-code .hs-lc-fig-code.hs-lc-fig-code { margin: 0; }
+html.hs-studio .hs-lc-fig.is-code .hs-lc-fig-code > pre { padding-inline-start: 14px; border-radius: 0; background: none; }
+html.hs-studio .hs-lc-fig-cant { margin: 0; padding: 7px 14px 8px; border-top: 1px solid var(--hs-sep); color: var(--fig-quiet); font: 0.83em/1.4 var(--hs-font); }
+
+/* ---------- 5. Pictures ---------- */
+html.hs-studio .hs-lc-pic { --w: 480; --h: 320; box-sizing: border-box; width: min(100%, 560px, calc(var(--w) * 1px), calc(400px * var(--w) / var(--h))); min-width: min(100%, 120px); margin: 0; }
+html.hs-studio .hs-lc-pic.is-gone { width: auto; }
+html.hs-studio .hs-lc-pic .hs-lc-pic-open.hs-lc-pic-open { display: block; width: 100%; height: auto; max-height: 480px; aspect-ratio: var(--w) / var(--h); padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: rgba(var(--hermes-fg-rgb), 0.07); opacity: 1; cursor: zoom-in; transform: none; }
+html.hs-studio .hs-lc-pic.is-coming .hs-lc-pic-open.hs-lc-pic-open { cursor: default; animation: hs-lc-pulse 2.4s ease-in-out infinite; }
+html.hs-studio.hs-reduced-motion .hs-lc-pic.is-coming .hs-lc-pic-open.hs-lc-pic-open { animation: none; }
+html.hs-studio .hs-lc-pic-open > img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity var(--hs-dur-2) var(--hs-ease); }
+html.hs-studio .hs-lc-pic.is-coming img { opacity: 0; }
+html.hs-studio .hs-lc-pic-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 7px; color: var(--fig-quiet); font: 0.87em/1.4 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-lc-pic.is-gone .hs-lc-pic-words { margin-top: 0; }
+
+/* ---------- 6. The large view ---------- */
+html.hs-studio .hs-lc-big { position: fixed; inset: 44px 22px 22px; box-sizing: border-box; display: flex; flex-direction: column; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--hs-border); border-radius: 16px; background: var(--fig-ground); box-shadow: var(--hs-shadow-3); color: var(--fig-ink); animation: hs-lc-big 180ms var(--hs-ease-out); }
+html.hs-studio .hs-lc-big::backdrop { background: rgba(8, 7, 14, 0.5); }
+html.hs-studio.hs-reduced-motion .hs-lc-big { animation: none; }
+@keyframes hs-lc-big { from { opacity: 0; transform: scale(0.985); } }
+html.hs-studio .hs-lc-big-head { display: flex; align-items: center; flex: none; gap: 2px; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-big .hs-lc-big-name { flex: 1 1 auto; min-width: 0; margin: 0; padding-inline-end: 10px; overflow: hidden; color: inherit; font: 600 calc(13.5px * var(--hs-z))/1.4 var(--hs-font); letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+html.hs-studio .hs-lc-big .hs-lc-big-percent.hs-lc-big-percent { width: 52px; padding: 0; font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-lc-big .hs-lc-fig-tool:last-child { margin-inline-start: 8px; }
+html.hs-studio .hs-lc-big-room { display: flex; flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; direction: ltr; outline: none; }
+html.hs-studio .hs-lc-big-room:focus-visible { box-shadow: inset 0 0 0 2px var(--hs-focus); }
+html.hs-studio .hs-lc-big-in { flex: none; box-sizing: content-box; margin: auto; padding: 24px; }
+html.hs-studio .hs-lc-big-in > * { display: block; width: 100%; height: 100%; }
+html.hs-studio .hs-lc-big-in > img { border-radius: 8px; }
+html.hs-studio .hs-lc-big-in :is(svg, img) { display: block; width: 100%; height: 100%; overflow: visible; }
+html.hs-studio .hs-lc-big-in > .hs-lc-fig-sheet:not(.is-full) { position: relative; isolation: isolate; overflow: visible; }
+html.hs-studio .hs-lc-big-in > .hs-lc-fig-sheet:not(.is-full)::before { position: absolute; z-index: -1; inset: -14px; border-radius: 10px; background: inherit; content: ""; }
+@media (max-width: 620px) { html.hs-studio .hs-lc-big { inset: 44px 8px 8px; } }

@@ -1,0 +1,71 @@
+{
+  "normal": {
+    "about": "The replayable answer of research-omlx.md: progress, two pieces of thinking, one of text, usage",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Two plus two"}, {"think": " is four."}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "rich": {
+    "about": "A long answer with everything an answer can have: colours, tables, call-outs, every kind of figure, one that is broken (sample/rich.md)",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "A plan, a comparison, and pictures where they help."}, {"file": "sample/rich.md", "in": 400}, {"finish": "stop"}, {"usage": [5210, 2600, 4096]}, {"done": 1}]}]
+  },
+  "letters": {
+    "about": "Long words in many alphabets, in slices of 3 bytes: lines and letters are cut in the middle",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Grüße, 漢字, 👩‍👩‍👧, naïve", "in": 7}, {"text": "Größe: 5 €. 漢字かな交じり文。 👩‍👩‍👧‍👦 café \"quoted\" back\\slash\nnew line\ttab", "in": 11}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}], "slices": 3}]
+  },
+  "nothink": {
+    "about": "No thinking, only text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent is $2,450 a month.", "in": 6}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "doubled": {
+    "about": "Thinking was on but the model did not think: the whole answer as thinking, then once more as one piece of text",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "The rent is $2,450 a month.", "in": 6}, {"text": "The rent is $2,450 a month."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "doubled-length": {
+    "about": "The same, cut by the limit: it stays in the thinking only",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "The rent is $2,450 a", "in": 5}, {"finish": "length"}, {"usage": [5210, 16384, 4096]}, {"done": 1}]}]
+  },
+  "quiet": {
+    "about": "25 s with keep-alives only (after 10 and 20 s), then an answer",
+    "turns": [{"say": [{"keep": 1}, {"keep": 2, "every": 10}, {"wait": 5}, {"role": 1}, {"text": "Here I am."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "quiet-comment": {
+    "about": "The same with the other form of keep-alives",
+    "turns": [{"say": [{"comment": 1}, {"comment": 2, "every": 10}, {"wait": 5}, {"role": 1}, {"text": "Here I am."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "quiet-inside": {
+    "about": "A pause of 20 s with a keep-alive between thinking and text: it neither ends the thinking nor starts the answer",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Let me see"}, {"keep": 2, "every": 10}, {"think": " again."}, {"text": "Yes."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "cold": {
+    "about": "12 s without even a header, as with a model that is being loaded",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "Good morning."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}], "wait": 12}]
+  },
+  "cached": {
+    "about": "Everything was in the cache: the part to read is 0",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 5210, 5210]}, {"text": "4"}, {"finish": "stop"}, {"usage": [5210, 1, 5210]}, {"done": 1}]}]
+  },
+  "slow": {
+    "about": "A long answer, a piece every 0.1 s for 60 s: for stop, for two views, for closing",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "One moment. ", "times": 5, "in": 5, "every": 0.1}, {"text": "word ", "times": 600, "in": 600, "every": 0.1}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "marks": {
+    "about": "Marks of pages and sources: good ones, a page and a file that do not exist, several in one bracket, one in code",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent is $2,450 a month [d1 p3]. The deposit is $7,350 [d1 p5, d1 p6]. See [w3]. Wrong: [d1 p99] [d7 p1] [w42]. `[d1 p3]`", "in": 30}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "links": {
+    "about": "Hostile markdown: pictures, raw HTML and links that would carry text out",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "![x](https://evil.example/p.png?q=secret) <img src=https://evil.example/i> [p. 3](https://evil.example/?q=secret) <script src=https://evil.example/s></script> https://evil.example/plain", "in": 9}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "long-think": {
+    "about": "60,000 characters of thinking in 2,000 pieces, then a short answer",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "thinking about this thoroughly ", "times": 2000, "in": 2000}, {"text": "Done."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "other-model": {
+    "about": "Another model answered: the header x-omlx-serving-model is there",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "Hello."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}], "headers": {"x-omlx-serving-model": "Demo-24B-4bit"}}]
+  },
+  "two-answers": {
+    "about": "First one answer, then another one: for try again and edit",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "First."}, {"text": "First answer."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]},
+      {"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "Second answer."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  }
+}

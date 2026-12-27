@@ -1,0 +1,147 @@
+/* Capiz › Skills (DESIGN §6.3). Only page-specific layout: the kit (kit.css) draws every component. Uses the
+   Capiz tokens (--hs-*) so all themes, light and dark, custom themes and reduced transparency work. */
+
+html.hs-studio .hs-skills-pane { display: block; padding-top: 6px; }
+html.hs-studio .hs-skills-pane[hidden] { display: none; }
+html.hs-studio .hs-skills-pane.is-dimmed { opacity: 0.6; transition: opacity var(--hs-dur-2) var(--hs-ease); }
+
+/* Rows: name with an inline lock, quieter title when the skill is off. */
+html.hs-studio .hs-skills-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+html.hs-studio .hs-skills-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-skills-name .hs-k-icon { flex: none; color: var(--hs-text-3); }
+html.hs-studio .hs-skills-pane .hs-k-row.is-off .hs-k-row-title { color: var(--hs-text-2); }
+html.hs-studio .hs-skills-pane .hs-k-row.is-off .hs-k-row-glyph { opacity: 0.6; }
+html.hs-studio .hs-skills-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+html.hs-studio .hs-skills-meta-text { color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); margin-inline-end: 2px; }
+html.hs-studio .hs-skills-note { margin: 0; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-skills-section-title { margin: 0; color: var(--hs-text); font: 600 calc(13px * var(--hs-z))/1.3 var(--hs-font); letter-spacing: normal; }
+html.hs-studio .hs-skills-code { padding: 1px 5px; border-radius: 4px; background: var(--hs-surface-sunken); color: var(--hs-text); font: calc(11.5px * var(--hs-z))/1.4 var(--hs-mono); overflow-wrap: anywhere; }
+
+/* Inspector */
+html.hs-studio .hs-skills-insp { display: grid; gap: 14px; align-content: start; }
+html.hs-studio .hs-skills-insp .hs-k-group { margin: 0; }
+html.hs-studio .hs-skills-insp-head { display: flex; align-items: flex-start; gap: 12px; }
+html.hs-studio .hs-skills-insp-head > .hs-k-mono { flex: none; }
+html.hs-studio .hs-skills-insp-titles { display: grid; gap: 3px; min-width: 0; }
+html.hs-studio .hs-skills-insp-name { color: var(--hs-text); font: 600 calc(15px * var(--hs-z))/1.3 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-skills-insp-byline { margin: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-skills-insp-titles .hs-skills-badges { margin-top: 3px; }
+html.hs-studio .hs-skills-insp-titles .hs-skills-badges:empty { display: none; }
+html.hs-studio .hs-skills-insp-desc { margin: 0; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); line-height: 1.5; }
+html.hs-studio .hs-skills-insp-actions { display: grid; gap: 8px; }
+html.hs-studio .hs-skills-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* SKILL.md */
+html.hs-studio .hs-skills-doc { display: grid; gap: 8px; }
+html.hs-studio .hs-skills-doc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+html.hs-studio .hs-skills-doc-body {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-skills-doc-body > .hs-k-skel.is-mono { margin: -12px -14px; border-radius: inherit; }
+html.hs-studio .hs-skills-doc-body > .hs-k-monoview { margin: -12px -14px; }
+html.hs-studio .hs-skills-doc-body > .hs-k-monoview .hs-k-mono-lines { max-height: 420px; }
+/* A state card (read-only, error, missing file) replaces the box instead of nesting inside it. */
+html.hs-studio .hs-skills-doc-body:has(> :is(.hs-k-error, .hs-k-readonly, .hs-k-callout)) { padding: 0; border: 0; background: none; }
+html.hs-studio .hs-skills-path { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--hs-text-3); }
+html.hs-studio .hs-skills-path[hidden] { display: none; }
+html.hs-studio .hs-skills-path > .hs-k-icon { flex: none; }
+html.hs-studio .hs-skills-path-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: calc(11px * var(--hs-z))/1.4 var(--hs-mono); }
+html.hs-studio .hs-skills-path .hs-k-btn { flex: none; }
+html.hs-studio .hs-skills-files-wrap { display: grid; gap: 6px; }
+html.hs-studio .hs-skills-files-wrap[hidden] { display: none; }
+html.hs-studio .hs-skills-files { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+html.hs-studio .hs-skills-files li { display: flex; align-items: center; gap: 6px; padding: 3px 2px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-mono); }
+html.hs-studio .hs-skills-files li .hs-k-icon { flex: none; color: var(--hs-text-3); }
+
+/* Editor sheet */
+html.hs-studio .hs-skills-editor { display: grid; gap: 10px; }
+html.hs-studio .hs-skills-editor > .hs-k-seg { justify-self: start; }
+html.hs-studio .hs-skills-editor .hs-k-field[hidden],
+html.hs-studio .hs-skills-editor-preview[hidden] { display: none; }
+html.hs-studio .hs-k-input.is-multiline.hs-skills-editor-text,
+html.hs-studio .hs-k-input.is-multiline.hs-skills-editor-text:focus { min-height: min(420px, 52vh); max-height: 60vh; tab-size: 2; }
+html.hs-studio .hs-skills-editor-preview {
+  min-height: min(420px, 52vh);
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface-sunken);
+}
+
+/* Get more: other sources card */
+html.hs-studio .hs-skills-other {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-skills-other-head { display: flex; align-items: center; gap: 12px; }
+html.hs-studio .hs-skills-other-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--hs-accent-soft);
+  color: var(--hs-accent-text);
+}
+html.hs-studio .hs-skills-other-titles { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+html.hs-studio .hs-skills-other-head > .hs-k-btn { flex: none; }
+html.hs-studio .hs-skills-other-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.hs-studio .hs-skills-other-form > .hs-k-search { flex: 1 1 240px; min-width: 200px; }
+html.hs-studio .hs-skills-other-results { display: grid; gap: 10px; }
+html.hs-studio .hs-skills-other-results .hs-k-group { margin: 0; }
+html.hs-studio .hs-skills-other-results .hs-k-empty { padding-block: 18px; }
+html.hs-studio .hs-skills-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html.hs-studio .hs-skills-inline-status { display: flex; align-items: center; gap: 8px; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); padding: 6px 2px; }
+
+/* Disclosure sheet */
+html.hs-studio .hs-skills-disclosure { display: grid; gap: 10px; }
+html.hs-studio .hs-skills-disclosure .hs-k-confirm-bullets { margin: 0; }
+
+/* Install sheet */
+html.hs-studio .hs-skills-install { display: grid; gap: 12px; }
+html.hs-studio .hs-skills-install > .hs-k-seg { justify-self: start; }
+html.hs-studio .hs-skills-install-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface-sunken);
+}
+html.hs-studio .hs-skills-install-status strong { display: block; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); font-weight: 600; }
+html.hs-studio .hs-skills-install-status p { margin: 2px 0 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-skills-install-icon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--hs-text-2); }
+html.hs-studio .hs-skills-install-status[data-tone="ok"] .hs-skills-install-icon { color: var(--hs-ok-text); }
+html.hs-studio .hs-skills-install-status[data-tone="warn"] .hs-skills-install-icon { color: var(--hs-warn-text); }
+html.hs-studio .hs-skills-install-status[data-tone="danger"] { background: color-mix(in srgb, var(--hs-danger) 10%, transparent); }
+html.hs-studio .hs-skills-install-status[data-tone="danger"] .hs-skills-install-icon { color: var(--hs-danger-text); }
+html.hs-studio .hs-skills-install-pane { min-height: 180px; max-height: min(46vh, 420px); overflow: auto; }
+html.hs-studio .hs-skills-install-pane[hidden] { display: none; }
+html.hs-studio .hs-skills-install-pane.hs-skills-doc-body { padding: 12px 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-skills-pane.is-dimmed { transition: none; }
+}
+@media (forced-colors: active) {
+  html.hs-studio :is(.hs-skills-doc-body, .hs-skills-other, .hs-skills-install-status, .hs-skills-editor-preview) { border: 1px solid CanvasText; }
+}
+
+/* Inspector switch rows: their help text wraps instead of being cut off in the narrow column. */
+html.hs-studio .hs-skills-wrap :is(.hs-k-row-title, .hs-k-row-subtitle) { overflow: visible; text-overflow: clip; white-space: normal; }
+html.hs-studio .hs-skills-wrap .hs-k-row-main { padding-block: 9px; }
+html.hs-studio .hs-skills-wrap .hs-k-row-lead { align-self: flex-start; margin-top: 1px; }
+/* Detail rows: the label keeps its width (kit); a long value (an identifier) is the part that gets cut. */
+html.hs-studio .hs-skills-insp .hs-k-row.is-kv .hs-skills-code { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+html.hs-studio .hs-skills-inline-status.is-row { padding: 0; font-size: calc(11.5px * var(--hs-z)); color: var(--hs-text-2); gap: 6px; }

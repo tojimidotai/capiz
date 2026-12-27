@@ -1,0 +1,151 @@
+/* Capiz › Chat: the frame of the page and the look its views share (design: CHAT-DESIGN.md, "Column").
+   Colours and sizes come from the tokens in shell.css (--hs-*), so every theme, light and dark, and text zoom work.
+   0 tokens and resets · 1 frame · 2 tools · 3 column · 4 divider and side panel · 5 parts · 6 motion
+   Every rule starts with html.hs-studio. The resets weigh as much as "html.hs-studio .one-class", so a view's rule in a later
+   file always wins. The page and the body of the small window have the class hs-lc; what sits in a popover (outside of them) goes
+   into an element with the class hs-lc-pop, which gets the same tokens and resets.
+   The small window needs page.css, talk.css, talk-prose.css and composer.css. */
+
+/* ---------- 0. Tokens and resets ---------- */
+html.hs-studio :is(.hs-lc, .hs-lc-pop) {
+  --lc-hang: 15px;                       /* what has an edge hangs out by this much, so that all text stands on one line */
+  --lc-side: 15px;                       /* the room beside a card at the edge of the column */
+  --lc-wide: 650px;
+  --lc-line: 556px;                      /* 60 to 75 letters */
+  --lc-r-card: 14px;
+  --lc-field: var(--hermes-input-bg, var(--hs-surface));
+  --lc-bubble: var(--hermes-user-bg, var(--hs-primary-bg));
+  --lc-bubble-fg: var(--hermes-user-fg, var(--hs-primary-fg));
+  --lc-bubble-line: var(--hermes-user-border, transparent);
+  --lc-signal: linear-gradient(150deg, var(--hs-signal-a), var(--hs-signal-b));
+  color: var(--hs-text);
+  font: calc(13px * var(--hs-z))/1.38 var(--hs-font);
+}
+/* Nous in light gives the bubble and its words the same blue; its other bubbles are drawn in another way. */
+html.hs-studio[data-hermes-theme="nous"][data-hermes-mode="light"] :is(.hs-lc, .hs-lc-pop) { --lc-bubble-fg: #fff; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(:is(button, input, textarea, select):not([class*="hs-k-"])) {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  cursor: default;
+  transform: none;
+}
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(button:not([class*="hs-k-"])) { -webkit-user-select: none; user-select: none; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(button:not([class*="hs-k-"]):is(:hover, :focus-visible, :active)) { background: none; color: inherit; border-color: transparent; transform: none; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(button:not([class*="hs-k-"]):disabled) { opacity: 0.45; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(:is(p, h1, h2, h3, h4, ul, ol, pre, figure, dl, dd):not([class*="hs-k-"], [class*="hs-k-"] *)) { margin: 0; padding: 0; font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(:is(ul, ol):not([class*="hs-k-"], [class*="hs-k-"] *)) { list-style: none; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) [hidden] { display: none !important; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) :where(:is(button, a, input, textarea, select, [tabindex]):not([class*="hs-k-"]):focus-visible) { outline: 2px solid var(--hs-focus); outline-offset: 2px; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) .hs-lc-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- 1. Frame ---------- */
+html.hs-studio .hs-lc { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; isolation: isolate; }
+/* Capiz's own contour lines, very faint, then fine scan lines. They never move, and they leave the reading column alone. */
+html.hs-studio .hs-lc-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+html.hs-studio .hs-lc-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hs-text) 45%, var(--hermes-panel-bg) 55%);
+  -webkit-mask: url("../../../assets/img/background-art/07-contours.svg") center / cover no-repeat;
+  mask: url("../../../assets/img/background-art/07-contours.svg") center / cover no-repeat;
+  opacity: 0.13;
+}
+html.hs-studio .hs-lc-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(var(--hermes-fg-rgb), 0.18) 0 1px, transparent 1px 4px);
+  opacity: 0.12;
+}
+html.hs-studio .hs-lc[data-screen="talk"] .hs-lc-views::before { content: ""; position: absolute; inset: -44px 0 0; z-index: -1; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hermes-app-bg) 94%, transparent) 17% 83%, transparent); pointer-events: none; }
+html.hs-studio .hs-lc-main { position: relative; display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+
+/* ---------- 2. Tools: a few quiet buttons at the top right, no title ---------- */
+html.hs-studio .hs-lc-head { display: flex; align-items: center; justify-content: flex-end; flex: none; gap: 4px; height: 44px; box-sizing: border-box; padding: 0 var(--lc-hang) 6px 12px; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) .hs-lc-tool { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--hs-radius-s); color: var(--hs-text-2); font: 500 calc(12.5px * var(--hs-z))/1.25 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-lc .hs-lc-tool.is-icon { width: 28px; padding: 0; }
+html.hs-studio .hs-lc .hs-lc-tool:hover { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-lc .hs-lc-tool:is([aria-pressed="true"], [aria-expanded="true"]) { background: rgba(var(--hermes-fg-rgb), 0.12); color: var(--hs-text); }
+
+/* "Temporary": the same dashed line as the edge of the field below. */
+html.hs-studio .hs-lc .hs-lc-tool.hs-lc-passing { border: 1px dashed transparent; }
+html.hs-studio .hs-lc .hs-lc-tool.hs-lc-passing:is([aria-pressed="true"], [aria-haspopup]) { border-color: color-mix(in srgb, var(--hs-text) 46%, transparent); color: var(--hs-text); }
+html.hs-studio .hs-lc .hs-lc-tool.hs-lc-passing[aria-pressed="true"]:not(:hover) { background: none; }
+
+/* ---------- 3. Column ---------- */
+html.hs-studio .hs-lc-column { container: hs-lc-column / inline-size; position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
+html.hs-studio .hs-lc-views { container: hs-lc-views / size; position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+/* Every view fills this place and scrolls by itself. */
+html.hs-studio .hs-lc-views > * { flex: 1 1 0; min-height: 0; }
+@container hs-lc-column (max-width: 460px) {
+  html.hs-studio .hs-lc .hs-lc-tool > span:not(.hs-k-icon) { display: none; }
+  html.hs-studio .hs-lc .hs-lc-tool { width: 28px; padding: 0; }
+}
+
+/* ---------- 4. Divider and side panel ---------- */
+html.hs-studio .hs-lc { --panel: 420px; }
+html.hs-studio .hs-lc-panel { box-sizing: border-box; flex: none; width: 0; min-width: 0; overflow: hidden; visibility: hidden; transition: width var(--hs-dur-3) var(--hs-ease), visibility 0s var(--hs-dur-3); }
+html.hs-studio .hs-lc.is-open .hs-lc-panel { width: var(--panel); margin-inline-end: var(--lc-hang); visibility: visible; transition: width var(--hs-dur-3) var(--hs-ease); }
+html.hs-studio .hs-lc:is(.is-dragging, .is-still) .hs-lc-panel { transition: none; }
+html.hs-studio .hs-lc-panel-in { box-sizing: border-box; display: flex; flex-direction: column; width: var(--panel); height: calc(100% - var(--lc-hang)); overflow: hidden; border: 1px solid var(--hs-border); border-radius: var(--lc-r-card); background: var(--hs-surface); }
+html.hs-studio .hs-lc-panel-in > * { flex: 1 1 auto; min-height: 0; }
+html.hs-studio .hs-lc-grip { display: none; position: relative; z-index: 2; flex: none; width: 9px; margin: 0 -4px 0 -5px; border-radius: 4px; cursor: col-resize; touch-action: none; }
+html.hs-studio .hs-lc.is-open .hs-lc-grip { display: block; }
+html.hs-studio .hs-lc-grip::after { content: ""; position: absolute; top: calc(50% - 26px); left: 3px; width: 3px; height: 36px; border-radius: 2px; background: rgba(var(--hermes-fg-rgb), 0.2); }
+html.hs-studio :is(.hs-lc-grip:hover, .hs-lc.is-dragging .hs-lc-grip)::after { background: var(--hs-accent); }
+/* Too narrow for both: the panel lies over the conversation, and the tools stay above it. */
+html.hs-studio .hs-lc.is-over .hs-lc-grip { display: none; }
+html.hs-studio .hs-lc.is-over.is-open .hs-lc-panel { position: absolute; inset: 0 var(--lc-hang); z-index: 3; width: auto; margin: 0; }
+html.hs-studio .hs-lc.is-over .hs-lc-panel-in { width: 100%; }
+html.hs-studio .hs-lc.is-over.is-open :is(.hs-lc-views, .hs-lc-dock) { visibility: hidden; }
+
+/* ---------- 5. Parts ---------- */
+/* A quiet choice: words, then a small arrow. */
+html.hs-studio :is(.hs-lc, .hs-lc-pop) .hs-lc-pick { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0 7px; border-radius: 6px; color: var(--hs-text); font: 500 calc(12px * var(--hs-z))/1.4 var(--hs-font); white-space: nowrap; }
+html.hs-studio :is(.hs-lc, .hs-lc-pop) .hs-lc-pick:is(:hover, [aria-expanded="true"]) { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-lc-pick > span:not(.hs-k-icon) { overflow: hidden; text-overflow: ellipsis; }
+html.hs-studio .hs-lc-pick > .hs-lc-soft { color: var(--hs-text-3); }
+html.hs-studio .hs-lc-pick > .hs-k-icon { flex: none; color: var(--hs-text-3); }
+
+html.hs-studio .hs-lc-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--hs-text-2); font: 500 calc(12px * var(--hs-z))/1.4 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-lc-status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--hermes-fg-rgb), 0.4); }
+html.hs-studio .hs-lc-status[data-tone="ok"]::before { background: var(--hs-ok); }
+html.hs-studio .hs-lc-status[data-tone="live"]::before { background: var(--hs-accent); animation: hs-lc-pulse 1.6s ease-in-out infinite; }
+html.hs-studio .hs-lc-status[data-tone="warn"]::before { background: var(--hs-warn); }
+
+/* Lists in a popover. */
+html.hs-studio .hs-k-pop:has(> .hs-k-pop-body > .hs-lc-pop > .hs-lc-menu-rows) { padding: 5px; }
+html.hs-studio .hs-lc-pop { display: grid; min-width: 0; }
+html.hs-studio .hs-lc-pop .hs-lc-menu-head { margin: 0; padding: 7px 9px 4px; color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-lc-menu-line { height: 1px; margin: 5px 8px; background: var(--hs-sep); }
+html.hs-studio .hs-lc-menu-rows { display: grid; max-height: min(420px, 60vh); overflow: hidden auto; overscroll-behavior: contain; }
+html.hs-studio .hs-lc-pop .hs-lc-menu-row { box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; padding: 4px 9px; border-radius: 6px; font: calc(13px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-lc-pop .hs-lc-menu-row:is(:hover, :focus-visible) { background: var(--hs-current); color: var(--hs-text); }
+html.hs-studio .hs-lc-pop .hs-lc-menu-row:focus-visible { outline-offset: -2px; }
+html.hs-studio .hs-lc-menu-row > .hs-k-icon { flex: none; color: var(--hs-text-2); }
+html.hs-studio .hs-lc-menu-row > .hs-lc-tick { margin-inline-start: auto; color: var(--hs-accent-text); }
+html.hs-studio .hs-lc-menu-text { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-lc-menu-row small { color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.35 var(--hs-font); }
+
+/* ---------- 6. Motion ---------- */
+@keyframes hs-lc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio :is(.hs-lc, .hs-lc-pop) *,
+  html.hs-studio :is(.hs-lc, .hs-lc-pop) *::before,
+  html.hs-studio :is(.hs-lc, .hs-lc-pop) *::after { animation: none !important; transition: none !important; }
+}
+html.hs-reduced-motion.hs-studio :is(.hs-lc, .hs-lc-pop) *,
+html.hs-reduced-motion.hs-studio :is(.hs-lc, .hs-lc-pop) *::before,
+html.hs-reduced-motion.hs-studio :is(.hs-lc, .hs-lc-pop) *::after { animation: none !important; transition: none !important; }

@@ -1,0 +1,41 @@
+/* Capiz › Models. Only page-specific pieces: the frame, the groups, the rows, the buttons and the set-up card come from the kit.
+   Tokens: --hs-* (Web/studio/shell.css), so every theme, light and dark work. */
+
+html.hs-studio .hs-models [hidden] { display: none; }
+html.hs-studio .hs-models-part + .hs-models-part { margin-top: 26px; }
+html.hs-studio .hs-models .hs-models-part > h2 { margin: 0 0 8px; color: var(--hs-text); font: 600 calc(15px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-models-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+html.hs-studio .hs-models .hs-models-head h2 { margin: 0; color: var(--hs-text); font: 600 calc(15px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-models .hs-models-head p { margin: 1px 0 0; color: var(--hs-text-2); font: calc(13px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-models-part > .hs-k-group { margin: 0; }
+html.hs-studio .hs-models-part > .hs-models-mine { margin-top: 18px; }
+html.hs-studio .hs-models-part > .hs-k-setup:not([hidden]) + .hs-k-group:has(.hs-k-row) { margin-top: 10px; }
+html.hs-studio .hs-models-ends { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Who uses what: the names, the models and the buttons stand in three columns. */
+html.hs-studio .hs-models-uses .hs-k-row-text { flex: 1 1 0; }
+html.hs-studio .hs-models-uses .hs-k-row-meta { flex: 1.4 1 0; min-width: 0; max-width: none; color: var(--hs-text); font: calc(13px * var(--hs-z))/1.38 var(--hs-font); }
+html.hs-studio .hs-models-uses .hs-k-row-meta > span > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+html.hs-studio .hs-models-uses .hs-k-row-meta small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.33 var(--hs-font); }
+html.hs-studio .hs-models-uses .hs-k-row-accessory { justify-content: flex-end; min-width: calc(66px * var(--hs-z) + 12px); }
+
+/* The sheet "Add engine". */
+html.hs-studio .hs-models-add { display: grid; gap: 14px; }
+html.hs-studio .hs-models-add [hidden] { display: none; }
+html.hs-studio .hs-models-add :is(p, dl, dd, h3) { margin: 0; }
+html.hs-studio .hs-models-add .hs-k-group { margin: 0; }
+html.hs-studio .hs-models-add .hs-models-said { display: flex; align-items: center; gap: 8px; min-height: 18px; color: var(--hs-text); font: 500 calc(13px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-models-add .hs-models-said:has(+ .hs-k-group .hs-k-row) { margin-bottom: -6px; }
+html.hs-studio .hs-models-add .hs-k-group:not(:has(.hs-k-row)) { display: none; }
+html.hs-studio .hs-models-size { padding: 0 14px 12px; }
+html.hs-studio .hs-models-size .hs-k-input { max-width: 140px; }
+html.hs-studio .hs-models-add .hs-models-problem { color: var(--hs-danger-text); }
+html.hs-studio .hs-models-more { display: grid; gap: 6px; }
+html.hs-studio .hs-models-add h3 { color: var(--hs-text); font: 600 calc(12px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-models-how { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; font: calc(12.5px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-models-how dt { color: var(--hs-text); font-weight: 600; }
+html.hs-studio .hs-models-how dd { color: var(--hs-text-2); }
+html.hs-studio .hs-models-how code { display: block; margin-top: 2px; color: var(--hs-text); font: calc(12px * var(--hs-z))/1.45 var(--hs-mono, ui-monospace, monospace); overflow-wrap: anywhere; user-select: text; }
+html.hs-studio .hs-models-port { display: flex; align-items: center; gap: 8px; }
+html.hs-studio .hs-models-port .hs-k-input { width: 110px; }
+html.hs-studio .hs-models-add .hs-models-only { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); }

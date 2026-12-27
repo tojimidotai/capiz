@@ -1,0 +1,311 @@
+/* Capiz › Code: the frame of the page and the look its views share (design: CODE-DESIGN.md, "Conversation").
+   Colours and sizes come from the tokens in shell.css (--hs-*), so every theme, light and dark, and text zoom work.
+   0 tokens and resets · 1 frame · 2 header · 3 conversation column · 4 divider and side panel · 5 parts · 6 widths · 7 motion
+   Every rule starts with html.hs-studio. The resets weigh as much as "html.hs-studio .one-class", so a view's rule in a later
+   file always wins. What sits in a popover or a sheet (outside the page) goes into an element with the
+   class hs-code-pop, which gets the same tokens and resets. */
+
+/* ---------- 0. Tokens and resets ---------- */
+html.hs-studio :is(.hs-code, .hs-code-pop) {
+  --code-r-card: 14px;
+  --code-edge: 15px;
+  --code-field: var(--hermes-input-bg, var(--hs-surface));
+  --code-bubble: var(--hermes-user-bg, var(--hs-primary-bg));
+  --code-bubble-fg: var(--hermes-user-fg, var(--hs-primary-fg));
+  --code-bubble-line: var(--hermes-user-border, transparent);
+  --code-add: color-mix(in srgb, var(--hs-ok) 13%, transparent);
+  --code-del: color-mix(in srgb, var(--hs-danger) 13%, transparent);
+  --code-signal: linear-gradient(150deg, var(--hs-signal-a), var(--hs-signal-b));
+  --code-deep: var(--hermes-app-bg-deep, var(--hermes-app-bg));
+  color: var(--hs-text);
+  font: calc(13px * var(--hs-z))/1.38 var(--hs-font);
+}
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(:is(button, input, textarea, select):not([class*="hs-k-"])) {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  cursor: default;
+  transform: none;
+}
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(button:not([class*="hs-k-"])) { -webkit-user-select: none; user-select: none; }
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(button:not([class*="hs-k-"]):is(:hover, :focus-visible, :active)) { background: none; color: inherit; border-color: transparent; transform: none; }
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(button:not([class*="hs-k-"]):disabled) { opacity: 0.45; cursor: default; }
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(:is(p, h1, h2, h3, h4, ul, ol, pre, figure):not([class*="hs-k-"], [class*="hs-k-"] *)) { margin: 0; padding: 0; font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(:is(ul, ol):not([class*="hs-k-"], [class*="hs-k-"] *)) { list-style: none; }
+html.hs-studio :is(.hs-code, .hs-code-pop) [hidden] { display: none !important; }
+html.hs-studio :is(.hs-code, .hs-code-pop) :where(:is(button, a, input, textarea, select, [tabindex]):not([class*="hs-k-"]):focus-visible) { outline: 2px solid var(--hs-focus); outline-offset: 2px; }
+html.hs-studio .hs-code .hs-code-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- 1. Frame ---------- */
+html.hs-studio .hs-code {
+  --panel: 412px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.hs-studio .hs-code > .hs-code-inks { position: absolute; }
+html.hs-studio .hs-code-inks .is-accent { stop-color: var(--hs-accent); }
+html.hs-studio .hs-code-inks .is-ok { stop-color: var(--hs-ok); }
+/* Capiz's own contour lines, very faint, then fine scan lines. They never move. */
+html.hs-studio .hs-code-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+html.hs-studio .hs-code-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hs-text) 45%, var(--hermes-panel-bg) 55%);
+  -webkit-mask: url("../../../assets/img/background-art/07-contours.svg") center / cover no-repeat;
+  mask: url("../../../assets/img/background-art/07-contours.svg") center / cover no-repeat;
+  opacity: 0.13;
+}
+html.hs-studio .hs-code-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(var(--hermes-fg-rgb), 0.18) 0 1px, transparent 1px 4px);
+  opacity: 0.12;
+}
+
+/* ---------- 2. Header ---------- */
+html.hs-studio .hs-code-head { container: hs-code-head / inline-size; display: flex; align-items: center; justify-content: flex-end; height: 44px; padding: 0 var(--code-edge) 6px 12px; }
+html.hs-studio .hs-code-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+html.hs-studio .hs-code .hs-code-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 28px; padding: 0 10px; border-radius: var(--hs-radius-s); color: var(--hs-text-2); font: 500 calc(12.5px * var(--hs-z))/1.25 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-code .hs-code-tool.is-icon { width: 28px; padding: 0; }
+html.hs-studio .hs-code .hs-code-tool:hover { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-code .hs-code-tool[aria-pressed="true"] { background: rgba(var(--hermes-fg-rgb), 0.12); color: var(--hs-text); }
+html.hs-studio .hs-code .hs-code-tabs .hs-k-seg-item { min-width: 0; padding: 0 11px; }
+html.hs-studio .hs-code .hs-code-tabs small { min-width: 16px; margin-inline-end: -3px; padding: 0 4px; border-radius: 8px; background: rgba(var(--hermes-fg-rgb), 0.12); font: 600 calc(11px * var(--hs-z))/16px var(--hs-font); font-variant-numeric: tabular-nums; text-align: center; }
+html.hs-studio .hs-code .hs-code-tabs small.is-warn { background: color-mix(in srgb, var(--hs-warn) 14%, transparent); color: var(--hs-warn-text); }
+
+/* ---------- 3. Conversation column ---------- */
+html.hs-studio .hs-code-main { position: relative; display: flex; min-width: 0; min-height: 0; }
+html.hs-studio .hs-code-talk { container: hs-code-talk / inline-size; position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
+html.hs-studio .hs-code-thread { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 12px), transparent); }
+html.hs-studio .hs-code-thread::-webkit-scrollbar { display: none; }
+html.hs-studio .hs-code-col { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: 860px; min-height: 100%; margin: 0 auto; padding: 12px 20px 14px; }
+/* A view of the column: its children stand 12 px apart. */
+html.hs-studio :is(.hs-code-view, .hs-code-slot-asks) { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+html.hs-studio .hs-code-slot-asks:empty { display: none; }
+html.hs-studio :is(.hs-code-view, .hs-code-slot-asks) > * { flex: none; }
+html.hs-studio .hs-code[data-screen="start"] .hs-code-col > .hs-code-view { margin: auto 0; }
+/* The composer's place: as wide as the column, 15 px above the edge, as in Chats. */
+html.hs-studio .hs-code-dock { box-sizing: border-box; flex: none; width: 100%; max-width: 860px; margin: 0 auto; padding: 0 20px var(--code-edge); }
+/* A question longer than the window: its buttons are further down. Lies over the last lines, takes no room. */
+html.hs-studio .hs-code-rest { position: relative; z-index: 1; flex: none; height: 0; }
+html.hs-studio .hs-code-rest > .hs-k-btn { position: absolute; bottom: 10px; left: 50%; border-radius: 13px; background: var(--hs-surface-raised); box-shadow: var(--hs-shadow-2); transform: translateX(-50%); }
+html.hs-studio .hs-code-elsewhere { display: flex; align-items: center; gap: 7px; align-self: center; flex: none; max-width: calc(100% - 40px); min-height: 28px; margin: 0 0 2px; padding: 0 4px 0 11px; border: 1px solid color-mix(in srgb, var(--hs-warn) 40%, var(--hs-border)); border-radius: 14px; background: var(--hs-surface-raised); color: var(--hs-text); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-code-elsewhere > .hs-k-icon { color: var(--hs-warn-text); }
+html.hs-studio .hs-code-elsewhere > span:not(.hs-k-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 4. Divider and side panel ---------- */
+html.hs-studio .hs-code-panel { flex: none; width: 0; min-width: 0; overflow: hidden; visibility: hidden; transition: width var(--hs-dur-3) var(--hs-ease), visibility 0s var(--hs-dur-3); }
+html.hs-studio .hs-code.is-open .hs-code-panel { width: var(--panel); margin-inline-end: var(--code-edge); visibility: visible; transition: width var(--hs-dur-3) var(--hs-ease); }
+html.hs-studio .hs-code:is(.is-dragging, .is-still) .hs-code-panel { transition: none; }
+html.hs-studio .hs-code-panel-in { box-sizing: border-box; display: flex; flex-direction: column; width: var(--panel); height: calc(100% - var(--code-edge)); overflow: hidden; border: 1px solid var(--hs-border); border-radius: var(--code-r-card); background: var(--hs-surface); }
+html.hs-studio .hs-code-panel-in > * { flex: 1 1 auto; min-height: 0; }
+html.hs-studio .hs-code-grip { display: none; position: relative; z-index: 2; flex: none; width: 9px; margin: 0 -4px 0 -5px; border-radius: 4px; cursor: col-resize; touch-action: none; }
+html.hs-studio .hs-code.is-open .hs-code-grip { display: block; }
+html.hs-studio .hs-code-grip::after { content: ""; position: absolute; top: calc(50% - 26px); left: 3px; width: 3px; height: 36px; border-radius: 2px; background: rgba(var(--hermes-fg-rgb), 0.2); }
+html.hs-studio :is(.hs-code-grip:hover, .hs-code.is-dragging .hs-code-grip)::after { background: var(--hs-accent); }
+/* Too narrow for both: the panel lies over the conversation. */
+html.hs-studio .hs-code.is-over .hs-code-grip { display: none; }
+html.hs-studio .hs-code.is-over .hs-code-panel { position: absolute; inset: 0 var(--code-edge) 0 var(--code-edge); z-index: 3; width: auto; margin: 0; }
+html.hs-studio .hs-code.is-over .hs-code-panel-in { width: 100%; }
+html.hs-studio .hs-code.is-over .hs-code-talk { visibility: hidden; }
+/* Then the way back stands above it, with what waits or ended below. */
+html.hs-studio .hs-code-panel-in > .hs-code-over { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 40px; padding: 5px 8px 5px 6px; border-bottom: 1px solid var(--hs-sep); background: var(--hs-surface-raised); }
+html.hs-studio .hs-code-panel-in > .hs-code-over[hidden] { display: none; }
+html.hs-studio .hs-code-over-note { display: flex; align-items: center; gap: 7px; min-width: 0; margin-inline-start: auto; color: var(--hs-text); font: 500 calc(12.5px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-code-over-note[hidden] { display: none; }
+html.hs-studio .hs-code-over-note > .hs-k-icon { flex: none; color: var(--hs-warn-text); }
+html.hs-studio .hs-code-over-note > span:not(.hs-k-icon, .hs-code-status) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-over-note > .hs-k-btn { flex: none; }
+
+/* ---------- 5. Parts ---------- */
+
+/* The card: working, asking, done. data-tone: work | wait | done | bad | rest. */
+html.hs-studio .hs-code-card { --tone: var(--hs-accent); position: relative; overflow: hidden; border: 1px solid var(--hs-border); border-radius: var(--code-r-card); background: var(--hs-surface); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), var(--hs-shadow-2); }
+html.hs-studio .hs-code-card[data-tone="wait"] { --tone: var(--hs-warn); border-color: color-mix(in srgb, var(--hs-warn) 38%, var(--hs-border)); }
+html.hs-studio .hs-code-card[data-tone="done"] { --tone: var(--hs-ok); }
+html.hs-studio .hs-code-card[data-tone="bad"] { --tone: var(--hs-danger); border-color: color-mix(in srgb, var(--hs-danger) 34%, var(--hs-border)); }
+html.hs-studio .hs-code-card[data-tone="rest"] { --tone: transparent; }
+html.hs-studio .hs-code-card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(320px 170px at 44px 34px, color-mix(in srgb, var(--tone) 13%, transparent), transparent); pointer-events: none; }
+html.hs-studio .hs-code-card > * { position: relative; }
+/* Its head: mark, one sentence, one quiet line, one small button. */
+html.hs-studio .hs-code-hero { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 15px 14px 14px 16px; }
+html.hs-studio .hs-code .hs-code-hero h2 { font: 600 calc(19px * var(--hs-z))/1.3 var(--hs-font); letter-spacing: -0.012em; text-wrap: balance; overflow-wrap: anywhere; }
+html.hs-studio .hs-code .hs-code-hero p { margin-top: 2px; color: var(--hs-text-2); font: calc(13px * var(--hs-z))/1.4 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-hero > .hs-k-btn { align-self: start; }
+/* Its text and buttons start under the sentence, not under the mark. */
+html.hs-studio .hs-code-card-body { display: grid; gap: 12px; padding: 14px 16px 16px 82px; }
+html.hs-studio .hs-code-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+html.hs-studio .hs-code-mark { position: relative; display: grid; place-items: center; flex: none; }
+html.hs-studio .hs-code-mark svg { display: block; overflow: visible; }
+html.hs-studio .hs-code-mark .ring { fill: none; stroke: url("#hsCodeInk"); stroke-width: 1.5; stroke-linejoin: round; }
+html.hs-studio .hs-code-mark .core { fill: url("#hsCodeInk"); }
+html.hs-studio .hs-code-mark[data-mood="wait"] .ring { stroke: var(--hs-warn); }
+html.hs-studio .hs-code-mark[data-mood="wait"] .core { fill: var(--hs-warn); }
+html.hs-studio .hs-code-mark[data-mood="done"] .ring { stroke: var(--hs-ok); }
+html.hs-studio .hs-code-mark[data-mood="done"] .core { fill: color-mix(in srgb, var(--hs-ok) 18%, transparent); }
+html.hs-studio .hs-code-mark[data-mood="rest"] .ring { stroke: var(--hs-text-3); }
+html.hs-studio .hs-code-mark[data-mood="rest"] .core { fill: var(--hs-text-3); }
+html.hs-studio .hs-code-mark[data-mood="rest"]:has(> .hs-k-icon) .core { display: none; }
+html.hs-studio .hs-code-mark > .hs-k-icon { position: absolute; color: var(--hs-ok-text); }
+html.hs-studio .hs-code-mark:not([data-mood="done"]) > .hs-k-icon { color: var(--hs-text); }
+
+/* One piece for each step of the to-do list. */
+html.hs-studio .hs-code-line { --n: 1; --done: 0; --piece: calc(100% / var(--n)); --now: var(--hs-accent); position: relative; width: calc(100% + 3px); height: 3px; background: var(--hs-sep); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(var(--piece) - 3px), transparent calc(var(--piece) - 3px) var(--piece)); mask: repeating-linear-gradient(90deg, #000 0 calc(var(--piece) - 3px), transparent calc(var(--piece) - 3px) var(--piece)); }
+html.hs-studio .hs-code-line > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--done) * var(--piece)); background: linear-gradient(90deg, var(--hs-accent), var(--hs-ok)); transition: width 700ms var(--hs-ease-out); }
+html.hs-studio .hs-code-line::after { content: ""; position: absolute; inset: 0 auto 0 calc(var(--done) * var(--piece)); width: calc(var(--piece) - 2px); background: linear-gradient(90deg, transparent, var(--now) 45%, var(--now) 55%, transparent) 0 0 / 200% 100%; opacity: 0.9; animation: hs-code-glide 2.8s linear infinite; }
+html.hs-studio .hs-code-line[data-mood="wait"] { --now: var(--hs-warn); }
+html.hs-studio .hs-code-line[data-mood="wait"]::after { background: var(--now); opacity: 1; animation: none; }
+html.hs-studio .hs-code-line:is([data-mood="done"], [data-mood="rest"])::after { display: none; }
+html.hs-studio .hs-code-line[data-mood="rest"] > i { background: var(--hs-text-3); }
+
+/* The steps under it: li.is-done | li.is-now | li (still to come), each with <i class="hs-code-dot"> and <b>text</b>. */
+html.hs-studio .hs-code-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 10px 16px 11px 35px; }
+html.hs-studio .hs-code-steps > li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-height: 27px; padding-inline-start: 47px; color: var(--hs-text-3); }
+html.hs-studio .hs-code-steps > li::after { content: ""; position: absolute; top: 23px; bottom: -3px; left: 6.5px; width: 1px; background: rgba(var(--hermes-fg-rgb), 0.16); }
+html.hs-studio .hs-code-steps > li:last-child::after { display: none; }
+html.hs-studio .hs-code-steps > li > b { font: 400 calc(13px * var(--hs-z))/27px var(--hs-font); }
+html.hs-studio .hs-code-steps > li > small { color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-code-steps > .is-done { color: var(--hs-text-2); }
+html.hs-studio .hs-code-steps > .is-now { color: var(--hs-text); }
+html.hs-studio .hs-code-steps > .is-now > b { font-weight: 600; }
+html.hs-studio .hs-code-dot { position: absolute; top: 6px; left: 0; display: grid; place-items: center; width: 14px; height: 14px; }
+html.hs-studio .hs-code-dot::before { content: ""; box-sizing: border-box; width: 10px; height: 10px; border: 1.5px solid var(--hs-text-3); border-radius: 50%; }
+html.hs-studio .is-now > .hs-code-dot::before { width: 8px; height: 8px; border: 0; background: var(--hs-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hs-accent) 24%, transparent); animation: hs-code-breathe 2.4s ease-in-out infinite; }
+html.hs-studio .is-done > .hs-code-dot::before { width: 9px; height: 5px; margin-top: -3px; border: 0; border-bottom: 1.6px solid var(--hs-ok-text); border-left: 1.6px solid var(--hs-ok-text); border-radius: 0; transform: rotate(-45deg); }
+
+/* A line that opens: folded requests, "4 of 5 steps done", thinking. */
+html.hs-studio .hs-code .hs-code-fold { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-code .hs-code-fold:hover { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-code-fold > .hs-k-icon:first-child { color: var(--hs-ok-text); }
+html.hs-studio .hs-code-fold > b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-fold > .hs-code-fold-note { flex: 1 1 auto; color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+html.hs-studio .hs-code-fold > .hs-k-icon:last-child { color: var(--hs-text-3); transition: transform var(--hs-dur-2) var(--hs-ease); }
+html.hs-studio .hs-code-fold[aria-expanded="true"] > .hs-k-icon:last-child { transform: rotate(90deg); }
+
+/* What the person said. */
+html.hs-studio .hs-code .hs-code-bubble { box-sizing: border-box; width: fit-content; max-width: 78%; margin-inline-start: auto; padding: 8px 12px; border: 1px solid var(--code-bubble-line); border-radius: 12px; background: var(--code-bubble); color: var(--code-bubble-fg); font: calc(13.5px * var(--hs-z))/1.45 var(--hs-font); overflow-wrap: anywhere; white-space: pre-wrap; }
+html.hs-studio .hs-code .hs-code-bubble.is-queued { border: 1px dashed rgba(var(--hermes-accent-rgb), 0.6); background: rgba(var(--hermes-accent-rgb), 0.09); color: var(--hs-text); }
+
+/* A tile inside a card that opens a side view. */
+html.hs-studio .hs-code-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.hs-studio .hs-code .hs-code-tile { display: grid; gap: 1px; min-width: 0; padding: 9px 12px 10px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-code .hs-code-tile:is(:hover, :focus-visible) { border-color: rgba(var(--hermes-accent-rgb), 0.45); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-code .hs-code-tile.is-open { border-color: rgba(var(--hermes-accent-rgb), 0.75); background: var(--hs-accent-soft); }
+html.hs-studio .hs-code-tile > span { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code-tile > span > .hs-k-icon:last-child:not(:first-child) { margin-inline-start: auto; }
+html.hs-studio .hs-code-tile b { font: 600 calc(14px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-code-tile small { overflow: hidden; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-tile small.is-warn { color: var(--hs-warn-text); }
+
+/* Captions, notes. */
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-caption { color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font); }
+html.hs-studio .hs-code-middle { margin: auto; }
+html.hs-studio .hs-code-note { display: grid; justify-items: center; align-content: center; gap: 10px; margin: auto; padding: 24px; color: var(--hs-text-2); text-align: center; }
+html.hs-studio .hs-code-note > p { max-width: 46ch; line-height: 1.45; }
+html.hs-studio .hs-code-note > .hs-k-icon { color: var(--hs-text-3); }
+html.hs-studio .hs-code-note.is-failed > .hs-k-icon { color: var(--hs-warn-text); }
+
+/* Pills, round buttons, suggestions, status. */
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-pick { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 24px; padding: 0 6px; border-radius: 12px; color: var(--hs-text-2); font: 500 calc(12px * var(--hs-z))/1 var(--hs-font); white-space: nowrap; }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-pick:is(:hover, [aria-expanded="true"]) { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-pick.is-strong { color: var(--hs-text); font-weight: 600; font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-pick[aria-pressed="true"] { background: var(--hs-accent-soft); color: var(--hs-text); }
+html.hs-studio .hs-code-pick > .hs-code-pick-label { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+html.hs-studio .hs-code-pick > .hs-code-pick-extra { color: var(--hs-text-3); }
+html.hs-studio .hs-code-pick > .hs-code-pick-glyph { display: inline-grid; }
+html.hs-studio .hs-code-pick > .hs-k-icon { color: var(--hs-text-3); }
+html.hs-studio .hs-code .hs-code-round { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--hs-border); border-radius: 50%; color: var(--hs-text-2); }
+html.hs-studio .hs-code .hs-code-round:is(:hover, [aria-expanded="true"]) { border-color: var(--hs-border); background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-code .hs-code-suggest { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 12px; border: 1px solid rgba(var(--hermes-accent-rgb), 0.5); border-radius: 7px; background: rgba(var(--hermes-accent-rgb), 0.18); color: var(--hs-text); font: 500 calc(12.5px * var(--hs-z))/1.3 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-code .hs-code-suggest:is(:hover, :focus-visible) { border-color: rgba(var(--hermes-accent-rgb), 0.8); background: rgba(var(--hermes-accent-rgb), 0.3); color: var(--hs-text); }
+html.hs-studio .hs-code-suggest > .hs-k-icon { color: var(--hs-accent-text); }
+html.hs-studio .hs-code-suggest > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+html.hs-studio .hs-code-status { display: inline-flex; align-items: center; gap: 6px; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); white-space: nowrap; }
+html.hs-studio .hs-code-status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--hermes-fg-rgb), 0.4); }
+html.hs-studio .hs-code-status.is-ok::before { background: var(--hs-ok); }
+html.hs-studio .hs-code-status.is-accent::before { background: var(--hs-accent); }
+html.hs-studio .hs-code-status.is-warn::before { background: var(--hs-warn); }
+html.hs-studio .hs-code-status.is-danger::before { background: var(--hs-danger); }
+html.hs-studio .hs-code-status.is-live::before { animation: hs-code-pulse 1.6s ease-in-out infinite; }
+
+/* Lists inside a popover. */
+html.hs-studio .hs-code-pop { display: grid; }
+html.hs-studio .hs-code-pop .hs-code-menu-head { padding: 7px 9px 4px; color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font); }
+html.hs-studio .hs-code-menu-line { height: 1px; margin: 5px 8px; background: var(--hs-sep); }
+html.hs-studio .hs-code-pop .hs-code-menu-row { box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; padding: 4px 9px; border-radius: 6px; font: calc(13px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-code-pop .hs-code-menu-row:is(:hover, :focus-visible, .is-active) { background: var(--hs-current); color: var(--hs-text); }
+html.hs-studio .hs-code-pop .hs-code-menu-row:focus-visible { outline-offset: -2px; }
+html.hs-studio .hs-code-menu-row > .hs-k-icon { color: var(--hs-text-2); }
+html.hs-studio .hs-code-menu-row[aria-checked="true"] > .hs-k-icon:last-child { color: var(--hs-accent-text); }
+html.hs-studio .hs-code-menu-text { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-menu-row small { color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-code-menu-row > .hs-code-menu-hint { flex: none; color: var(--hs-text-3); font: calc(11px * var(--hs-z))/1.3 var(--hs-mono); }
+html.hs-studio .hs-code-pop .hs-code-menu-row:is(:hover, :focus-visible, .is-active) > .hs-code-menu-hint { color: var(--hs-text); }
+html.hs-studio .hs-code-pop .hs-code-menu-note { padding: 7px 9px 6px; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.45; }
+
+/* Commands, output, changed lines. */
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-code { max-height: 320px; padding: 9px 12px; overflow: auto; border: 1px solid var(--hs-sep); border-radius: 8px; background: var(--hs-surface-sunken); color: var(--hs-text); font: calc(12px * var(--hs-z))/1.55 var(--hs-mono); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-code-odd { padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--hs-warn) 24%, transparent); color: var(--hs-warn-text); }
+html.hs-studio .hs-code-diff { padding: 4px 0; overflow: hidden; font: calc(11.5px * var(--hs-z))/1.65 var(--hs-mono); font-variant-ligatures: none; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-code-diff > div { position: relative; display: flex; padding-inline-end: 12px; content-visibility: auto; contain-intrinsic-size: auto 19px; }
+html.hs-studio .hs-code-diff > div > i { box-sizing: border-box; position: relative; flex: none; width: 52px; margin-inline-end: 10px; padding-inline-end: 20px; color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); font-style: normal; text-align: end; -webkit-user-select: none; user-select: none; }
+html.hs-studio .hs-code-diff > div > i::after { position: absolute; right: 6px; }
+html.hs-studio .hs-code-diff > div > span:last-child { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-diff > .is-add { background: var(--code-add); }
+html.hs-studio .hs-code-diff > .is-add > i { color: var(--hs-ok-text); }
+html.hs-studio .hs-code-diff > .is-add > i::after { content: "+"; }
+html.hs-studio .hs-code-diff > .is-del { background: var(--code-del); }
+html.hs-studio .hs-code-diff > .is-del > i { color: var(--hs-danger-text); }
+html.hs-studio .hs-code-diff > .is-del > i::after { content: "\2212"; }
+html.hs-studio .hs-code-diff > .is-gap { background: var(--hs-surface-sunken); color: var(--hs-text-3); }
+
+/* ---------- 6. Widths ---------- */
+@container hs-code-head (max-width: 700px) {
+  html.hs-studio .hs-code .hs-code-tool > span:not(.hs-k-icon) { display: none; }
+  html.hs-studio .hs-code .hs-code-tool { width: 28px; padding: 0; }
+}
+@container hs-code-head (max-width: 560px) {
+  html.hs-studio .hs-code .hs-code-tabs .hs-k-seg-item > span:not(.hs-k-icon) { display: none; }
+}
+/* The conversation is narrow (the side panel is open): text goes under the mark, not beside it. */
+@container hs-code-talk (max-width: 700px) {
+  html.hs-studio .hs-code-card-body { padding-inline-start: 16px; }
+  html.hs-studio .hs-code-steps { padding-inline-start: 18px; }
+  html.hs-studio .hs-code-steps > li { padding-inline-start: 26px; }
+}
+@container hs-code-talk (max-width: 470px) {
+  html.hs-studio :is(.hs-code-col, .hs-code-dock) { padding-inline: 16px; }
+  html.hs-studio .hs-code .hs-code-hero h2 { font-size: calc(17px * var(--hs-z)); }
+  html.hs-studio .hs-code .hs-code-bubble { max-width: 90%; }
+}
+
+/* ---------- 7. Motion ---------- */
+@keyframes hs-code-glide { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes hs-code-breathe { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.06); } }
+@keyframes hs-code-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio :is(.hs-code, .hs-code-pop) *,
+  html.hs-studio :is(.hs-code, .hs-code-pop) *::before,
+  html.hs-studio :is(.hs-code, .hs-code-pop) *::after { animation: none !important; transition: none !important; }
+}
+html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *,
+html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *::before,
+html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *::after { animation: none !important; transition: none !important; }

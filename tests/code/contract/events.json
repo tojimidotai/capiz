@@ -1,0 +1,127 @@
+{
+  "omp": [
+    {"t": "omp", "omp": {"state": "ready", "version": "19.8.14", "tested": "19.8.14"}},
+    {"t": "omp", "omp": {"state": "downloading", "tested": "19.8.14", "size": 362722368, "got": 1048576}},
+    {"t": "omp", "omp": {"state": "failed", "tested": "19.8.14", "error": "offline"}}
+  ],
+  "omlx": [
+    {"t": "omlx", "omlx": {"state": "ready", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": false, "sees": true, "context": 32768, "thinking": ["off"]}]}},
+    {"t": "omlx", "omlx": {"state": "needs-key", "port": 8000, "error": "needs_key", "models": []}},
+    {"t": "omlx", "omlx": {"state": "bad-key", "port": 8000, "error": "bad_key", "models": []}},
+    {"t": "omlx", "omlx": {"state": "off", "error": "omlx_off", "models": []}},
+    {"t": "omlx", "omlx": {"state": "missing", "models": [], "own": true}},
+    {"t": "omlx", "omlx": {"state": "off", "error": "omlx_off", "models": [], "own": true}},
+    {"t": "omlx", "omlx": {"state": "ready", "port": 52314, "models": [], "own": true}},
+    {"t": "omlx", "omlx": {"state": "searching", "models": [], "other": {"name": "Ollama", "kind": "ollama"}}},
+    {"t": "omlx", "omlx": {"state": "ready", "port": 11434, "models": [{"id": "llama3.2:3b", "name": "llama3.2:3b", "loaded": true, "loading": false, "sees": false, "context": 32768, "thinking": ["off"]}], "other": {"name": "Ollama", "kind": "ollama"}}},
+    {"t": "omlx", "omlx": {"state": "loading", "port": 8080, "error": "busy", "models": [], "other": {"name": "llama.cpp", "kind": "llamacpp"}}},
+    {"t": "omlx", "omlx": {"state": "missing", "port": 1337, "error": "omlx_other", "models": [], "other": {"name": "Jan", "kind": "plain"}}},
+    {"t": "omlx", "omlx": {"state": "needs-key", "port": 1234, "error": "needs_key", "models": [], "other": {"name": "LM Studio", "kind": "lmstudio"}}}
+  ],
+  "key": [
+    {"t": "key", "saved": true}
+  ],
+  "project": [
+    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}},
+    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": true, "copies": "ok", "sessions": 2, "updated": 1787000000000}},
+    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "none", "sessions": 2, "updated": 1787000000000, "copiesWhy": "copies_none"}}
+  ],
+  "projectGone": [
+    {"t": "projectGone", "id": "shop-1"}
+  ],
+  "session": [
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "starting", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "idle", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "saving", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "stopping", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "wrapping", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "restoring", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "waiting", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 1, "unread": false, "background": false}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "broken", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "error": "start_failed"}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": true}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "idle", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": true, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}}
+  ],
+  "sessionGone": [
+    {"t": "sessionGone", "id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}
+  ],
+  "ask": [
+    {"t": "ask", "ask": {"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-2", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Change a file", "at": 1787000000002, "item": "i-10", "tool": "edit", "diffs": [{"path": "index.html", "text": "@@:find\n<nav>\n@@:rep\n<nav class=\"menu\">"}], "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve edit for this session", "label": "Approve edit for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-3", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Use a connected tool", "at": 1787000000003, "item": "i-9", "tool": "mcp__stock_count", "detail": "Arguments:\n{\n  \"what\": \"apples\"\n}", "cut": false, "inside": true, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve mcp__stock_count for this session", "label": "Approve mcp__stock_count for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-4", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "plan", "title": "Price page", "at": 1787000000004, "plan": {"text": "# Price page\n\n1. Add prices.html\n2. Link it", "cut": false}, "options": [{"value": "Approve and execute", "label": "Approve and execute", "tone": "allow"}, {"value": "Refine plan", "label": "Refine plan", "tone": "plain"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-5", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "choose", "title": "Which colour?", "at": 1787000000005, "options": [{"value": "Blue", "label": "Blue", "tone": "plain", "about": "Calm"}, {"value": "Green", "label": "Green", "tone": "plain", "about": "Fresh"}], "start": 1, "until": 1787000030000}},
+    {"t": "ask", "ask": {"id": "q-6", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "choose", "title": "What shall I check?", "at": 1787000000006, "many": true, "options": [{"value": "Links", "label": "Links", "tone": "plain", "on": true}, {"value": "Pictures", "label": "Pictures", "tone": "plain", "on": false}, {"value": "Done", "label": "Done", "tone": "plain"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-7", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "confirm", "title": "Go on?", "at": 1787000000007, "message": "This rebuilds the whole list."}},
+    {"t": "ask", "ask": {"id": "q-8", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "text", "title": "Name of the shop", "at": 1787000000008, "hint": "My shop"}},
+    {"t": "ask", "ask": {"id": "q-9", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "text", "title": "Password for the test server", "at": 1787000000009, "secret": true}},
+    {"t": "ask", "ask": {"id": "q-10", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "text", "title": "Text for the page", "at": 1787000000010, "long": true, "preset": "Welcome"}},
+    {"t": "ask", "ask": {"id": "q-11", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "form", "title": "The agent has questions", "at": 1787000000011, "html": "<form><label>Name <input type=\"text\" name=\"title\" required></label></form>"}},
+    {"t": "ask", "ask": {"id": "q-14", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Change a file", "at": 1787000000013, "item": "i-8", "tool": "edit", "detail": "File: index.html", "cut": true, "inside": true, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}},
+    {"t": "ask", "ask": {"id": "q-12", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000012, "helper": "h-1", "tool": "bash", "command": "date", "folder": "src", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}]}}
+  ],
+  "askGone": [
+    {"t": "askGone", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "q-1", "why": "answered"},
+    {"t": "askGone", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "q-1", "why": "gone"},
+    {"t": "askGone", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "q-1", "why": "stopped"}
+  ],
+  "item": [
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-1", "kind": "user", "request": 3, "at": 1787000000100, "text": "Add a price page.", "images": 1, "point": {"tag": "button", "selector": "#menu > button", "text": "Open menu", "rect": [12, 40.5, 96, 32]}}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-2", "kind": "user", "request": 3, "at": 1787000000200, "text": "Make it red.", "gone": true}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-3", "kind": "thinking", "request": 3, "at": 1787000000300, "text": "The page has no prices yet.", "done": true, "ms": 820}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-4", "kind": "answer", "request": 3, "at": 1787000000400, "text": "I add the page.\n\n- first the list", "done": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-5", "kind": "answer", "request": 3, "at": 1787000000500, "text": "The page is there.", "done": true, "end": "stop"}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-6", "kind": "answer", "request": 3, "at": 1787000000600, "text": "The page has these parts: one, two", "done": true, "end": "length"}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-7", "kind": "step", "request": 3, "at": 1787000000700, "tool": "write", "title": "Writing the page", "target": "prices.html", "state": "writing", "long": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-8", "kind": "step", "request": 3, "at": 1787000000800, "tool": "bash", "title": "Counting the files", "target": "ls | wc -l", "state": "waiting", "long": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-9", "kind": "step", "request": 3, "at": 1787000000900, "tool": "bash", "title": "Running the tests", "target": "npm test", "state": "running", "tail": "ok 1\nok 2\n", "long": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-10", "kind": "step", "request": 3, "at": 1787000001000, "tool": "edit", "title": "Adding the link", "target": "index.html", "state": "done", "long": true, "add": 1, "del": 1, "ms": 140}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-11", "kind": "step", "request": 3, "at": 1787000001100, "tool": "bash", "title": "Building", "target": "./build.sh", "state": "failed", "tail": "[exit code 3]", "long": false, "ms": 2020}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-12", "kind": "step", "request": 3, "at": 1787000001200, "tool": "bash", "title": "Deleting the folder", "target": "rm -r old", "state": "refused", "long": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-13", "kind": "step", "request": 3, "at": 1787000001300, "tool": "bash", "title": "Waiting", "target": "sleep 60", "state": "stopped", "long": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-14", "kind": "step", "request": 3, "at": 1787000001400, "tool": "read", "title": "Reading the page", "target": "index.html", "state": "done", "long": false, "helper": "h-1"}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-15", "kind": "notice", "request": 3, "at": 1787000001500, "level": "info", "text": "Plan mode on."}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-16", "kind": "notice", "request": 3, "at": 1787000001600, "level": "error", "code": "model_error", "text": "500 the mock model is broken"}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-17", "kind": "result", "request": 3, "at": 1787000001700, "state": "completed", "summary": "The page is there.", "files": 2, "ms": 41250, "checks": [{"id": "page-opens", "title": "The page opens", "state": "ok", "onClick": false}, {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}, {"id": "python", "title": "Python files are readable", "state": "skipped", "note": "No Python 3.10 or newer was found.", "onClick": false}, {"id": "tests", "title": "Run the project's tests", "state": "skipped", "note": "Only after a click.", "onClick": true}], "point": true}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-18", "kind": "result", "request": 3, "at": 1787000001800, "state": "stopped", "summary": "", "files": 0, "ms": 900, "checks": [], "point": false}}
+  ],
+  "text": [
+    {"t": "text", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "i-4", "add": " then the link"}
+  ],
+  "out": [
+    {"t": "out", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "i-9", "tail": "ok 1\nok 2\nok 3\n"}
+  ],
+  "live": [
+    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"phase": "working", "since": 1787000000000, "steps": 4, "queue": [{"id": "w-1", "text": "Then tidy up.", "when": "after"}], "todos": [{"name": "Build", "tasks": [{"text": "Add a menu", "state": "done"}, {"text": "Add a footer", "state": "now"}, {"text": "Write it down", "state": "open"}, {"text": "Add a map", "state": "dropped"}]}], "helpers": [{"id": "h-1", "name": "Links", "state": "working", "note": "Reading the page"}, {"id": "h-2", "name": "Pictures", "state": "stopped"}], "context": {"used": 20480, "max": 131072, "percent": 15.6}, "plan": {"on": false}, "goal": {"objective": "Every page has a title", "state": "active", "used": 1200, "budget": 50000}, "loop": false, "tidying": false, "retry": {"attempt": 2, "at": 1787000008000}}},
+    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"steps": 5, "goal": null}},
+    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"tidying": true}}
+  ],
+  "check": [
+    {"t": "check", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3, "check": {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}},
+    {"t": "check", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3, "check": {"id": "tests", "title": "Run the project's tests", "state": "running", "onClick": true}}
+  ],
+  "commands": [
+    {"t": "commands", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}
+  ],
+  "aside": [
+    {"t": "aside", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "b-1", "add": "It opens the list."},
+    {"t": "aside", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "b-1", "done": true},
+    {"t": "aside", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "b-1", "done": true, "error": "model_error"}
+  ],
+  "preview": [
+    {"t": "preview", "preview": {"state": "open", "path": "prices.html", "size": "mac", "point": false, "title": "Prices"}},
+    {"t": "preview", "preview": {"state": "closed", "size": "mac", "point": false}},
+    {"t": "preview", "preview": {"state": "failed", "path": "prices.html", "size": "mac", "point": false, "error": "folder_gone"}}
+  ],
+  "point": [
+    {"t": "point", "point": {"tag": "button", "selector": "#menu > button", "text": "Open menu", "rect": [12, 40.5, 96, 32]}}
+  ],
+  "restore": [
+    {"t": "restore", "project": "shop-1"}
+  ],
+  "draft": [
+    {"t": "draft", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "Add a price page."},
+    {"t": "draft", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "", "images": [{"mime": "image/png", "base64": "iVBORw0KGgo="}]}
+  ]
+}

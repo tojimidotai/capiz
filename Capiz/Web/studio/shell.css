@@ -1,0 +1,744 @@
+/* Capiz: management-page shell (sidebar nav, page host, prompt banner) and the shared page tokens.
+ * Loaded by Web/studio/shell.mjs after native/studio.css. Every rule is scoped to html.hs-studio (set by shell.mjs)
+ * and, for the window layout, html.hs-desktop (set by native/layout.mjs), so the browser build never sees it.
+ * Tokens follow DESIGN.md §5.1 and map onto the existing --hermes-* theme tokens and Capiz --hs-* tokens only, so
+ * every built-in theme, custom themes, light and dark work. Component styles live in Web/studio/kit.css.
+ */
+
+/* ---------- 0. Tokens (DESIGN §5.1) ---------- */
+
+/* Custom themes split the window in two: the shell (sidebar, chat background) is `primaryDeep` with `shellForeground`
+   text, and content surfaces are `canvas`/`paper` with `ink` text (sidepanel.css maps --hermes-fg to the shell colour).
+   Stage 2 pages are content, so every Stage 2 root (.hs-ui: page host, sheets, toasts, menus) re-derives the tokens
+   from ink on canvas/paper, the pairs the custom theme validator guarantees at 4.5:1 (lib/custom-themes.mjs). The
+   token blocks below therefore also apply to those roots, and the remap block after them feeds them. */
+html.hs-studio,
+html.hs-studio[data-hermes-theme^="custom:"] .hs-ui,
+html.hs-studio[data-hermes-theme^="custom:"] :is(.hs-cmp-card, .hs-cmp-notices-more, .hs-cmp-drop-card) {
+  --hs-z: var(--hermes-text-zoom, 1);
+  --hs-page-bg: color-mix(in srgb, var(--hermes-app-bg) 82%, transparent);
+  --hs-surface: var(--hermes-card-bg, var(--hermes-panel-bg));
+  --hs-surface-raised: var(--hermes-menu-bg, var(--hs-surface));
+  --hs-surface-sunken: rgba(var(--hermes-fg-rgb), 0.04);
+  --hs-border: var(--hermes-panel-border, var(--hs-sep));
+  --hs-sep: color-mix(in srgb, var(--hermes-line) 72%, transparent);
+  --hs-text: var(--hermes-fg);
+  --hs-text-2: rgba(var(--hermes-fg-rgb), 0.72);
+  --hs-text-3: rgba(var(--hermes-fg-rgb), 0.62);
+  --hs-accent: var(--hermes-accent);
+  --hs-accent-soft: var(--hermes-accent-soft, rgba(var(--hermes-accent-rgb), 0.14));
+  --hs-accent-text: var(--hermes-accent);
+  --hs-on-accent: var(--hermes-primary-fg, #fff);
+  --hs-primary-bg: var(--hermes-primary-bg, var(--hermes-accent));
+  --hs-primary-fg: var(--hermes-primary-fg, #fff);
+  --hs-ok: var(--ok, #2fb67c);
+  --hs-warn: var(--hermes-warning, #c98a1a);
+  --hs-danger: var(--danger, #e0475f);
+  /* A red fill that keeps white text at AA even when the theme's danger tone is a pale pink. */
+  --hs-danger-fill: color-mix(in srgb, var(--hs-danger) 70%, #000);
+  --hs-ok-text: var(--hs-ok);
+  --hs-warn-text: var(--hs-warn);
+  --hs-danger-text: var(--hs-danger);
+  --hs-hover: rgba(var(--hermes-fg-rgb), 0.07);
+  --hs-press: rgba(var(--hermes-fg-rgb), 0.11);
+  --hs-current: rgba(var(--hermes-accent-rgb), 0.2);
+  --hs-focus: rgba(var(--hermes-accent-rgb), 0.9);
+  --hs-shadow-1: 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.14);
+  --hs-shadow-2: 0 8px 24px rgba(var(--hermes-shadow-rgb), 0.22), 0 1px 3px rgba(var(--hermes-shadow-rgb), 0.16);
+  --hs-shadow-3: 0 24px 64px rgba(var(--hermes-shadow-rgb), 0.34), 0 2px 8px rgba(var(--hermes-shadow-rgb), 0.18);
+  --hs-radius-s: var(--radius, 6px);
+  --hs-radius-m: 10px;
+  --hs-radius-l: 12px;
+  --hs-page-pad: clamp(20px, 2.6vw, 36px);
+  --hs-page-max: 1120px;
+  --hs-inspector-w: clamp(320px, 34%, 420px);
+  --hs-nav-row: 28px;
+  --hs-nav-gap: 6px;
+  --hs-dur-1: 120ms;
+  --hs-dur-2: 200ms;
+  --hs-dur-3: 280ms;
+  --hs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hs-font: var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  --hs-mono: var(--hermes-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  /* Icon tiles and the page's one bold accent moment: the accent leaning into the theme's primary fill. */
+  --hs-tile-from: color-mix(in srgb, var(--hermes-accent) 72%, var(--hs-primary-bg));
+  --hs-tile-to: color-mix(in srgb, var(--hs-primary-bg) 86%, var(--hermes-accent));
+  --hs-tile-fg: var(--hs-primary-fg);
+}
+html.hs-studio[data-hermes-mode="light"],
+html.hs-studio[data-hermes-theme^="custom:"][data-hermes-mode="light"] .hs-ui,
+html.hs-studio[data-hermes-theme^="custom:"][data-hermes-mode="light"] :is(.hs-cmp-card, .hs-cmp-notices-more, .hs-cmp-drop-card) {
+  --hs-accent-text: color-mix(in srgb, var(--hermes-accent) 45%, var(--hermes-fg));
+  --hs-current: rgba(var(--hermes-accent-rgb), 0.34);
+  --hs-hover: rgba(var(--hermes-fg-rgb), 0.06);
+  /* Status colours as text: mixed toward the foreground so pale theme tones stay at AA on light surfaces. */
+  --hs-ok-text: color-mix(in srgb, var(--hs-ok) 70%, var(--hermes-fg));
+  --hs-warn-text: color-mix(in srgb, var(--hs-warn) 62%, var(--hermes-fg));
+  --hs-danger-text: color-mix(in srgb, var(--hs-danger) 78%, var(--hermes-fg));
+  --hs-surface-sunken: rgba(var(--hermes-fg-rgb), 0.035);
+}
+/* Stage 3 signal tokens (DESIGN-3 §3.1). contrast.mjs (planSignal) writes the computed --hs-signal-b, --hs-on-signal
+   and --hs-ring for the active theme into #hsContrastTokens; the values here are the fallbacks before it runs. No
+   relative colour syntax (static row S13). */
+html.hs-desktop {
+  --hs-signal-a: var(--hs-accent, var(--hermes-accent));
+  --hs-signal-b: var(--hs-accent, var(--hermes-accent));
+  --hs-signal: linear-gradient(150deg, var(--hs-signal-a), var(--hs-signal-b));
+  --hs-on-signal: #fff;
+  --hs-ring: var(--hs-accent, var(--hermes-accent));
+  --hs-glow-alpha: 0.26;
+  --hs-avatar-gap: 1.5px;
+  /* s3-fix2: fallbacks before contrast.mjs runs (it writes the measured --hs-on-warn, --hs-danger-mark and
+     --hs-shell-accent-text). The amber is light in dark themes, darker in light ones. */
+  --hs-on-warn: #1d1d1f;
+}
+html.hs-desktop[data-hermes-effective-mode="light"] { --hs-glow-alpha: 0.16; --hs-on-warn: #fff; }
+@media (prefers-reduced-transparency: reduce) { html.hs-desktop { --hs-glow-alpha: 0; } }
+html.hs-desktop.hs-reduced-transparency { --hs-glow-alpha: 0; }
+
+/* s3-fix2 (matrix-b H1): the composer card, its "and n more" pill and the drop card sit on paper (the input fill) in a
+   custom theme, next to the dark shell, so they re-derive the tokens from ink like the .hs-ui roots (white on white,
+   1.00:1, before). contrast.mjs writes the content tokens on them too (cssFor). */
+html.hs-studio[data-hermes-theme^="custom:"] .hs-ui,
+html.hs-studio[data-hermes-theme^="custom:"] :is(.hs-cmp-card, .hs-cmp-notices-more, .hs-cmp-drop-card) {
+  --hermes-fg: var(--hermes-ink);
+  --hermes-fg-rgb: var(--hermes-ink-rgb);
+  --hermes-app-bg: var(--hermes-canvas);
+  --hermes-card-bg: var(--hermes-paper);
+  --hermes-panel-bg: var(--hermes-paper);
+  --hermes-menu-bg: var(--hermes-paper);
+  --hermes-panel-border: var(--hermes-line);
+  --hermes-control-bg: var(--hermes-input-bg);
+  --hermes-control-fg: var(--hermes-ink);
+  --hermes-control-border: var(--hermes-line);
+  /* Opaque: the canvas is the page; the chat's dark shell art must not tint it. */
+  --hs-page-bg: var(--hermes-canvas);
+  /* Custom palettes have no status keys: a green and an amber that the contrast tuner (contrast.mjs) then darkens or
+     lightens to AA on this palette's surfaces. --ok is the accent in custom themes, so "Connected" would read as accent. */
+  --hs-ok: #2f9e6b;
+  --hs-warn: #c98a1a;
+}
+@media (max-height: 799.98px) {
+  html.hs-studio { --hs-nav-row: 26px; --hs-nav-gap: 4px; }
+}
+@media (max-height: 759.98px) {
+  html.hs-studio { --hs-nav-row: 24px; --hs-nav-gap: 2px; }
+}
+
+/* ---------- 1. Sidebar: the switch and the page rows (DESIGN §2.1-2.3, PANEL-PLAN.md) ---------- */
+
+/* Agents, Chat, Code: one is on, and the thumb slides under it. The labels grow with the text zoom only as far as three
+   of them and their dots have room (cqi: the width of the switch), so none is ever cut off. contrast.mjs keeps them
+   readable on the track and on the thumb, which is paper with ink on it in light mode, like Recents | Projects. */
+html.hs-desktop #hsSidebar {
+  --hs-switch-track: rgba(var(--hermes-fg-rgb), 0.07);
+  --hs-switch-thumb: color-mix(in srgb, var(--hermes-fg) 21%, var(--hermes-app-bg));
+  --hs-switch-on: var(--hermes-fg);
+}
+html[data-hermes-mode="light"].hs-desktop #hsSidebar {
+  --hs-switch-thumb: var(--hermes-paper);
+  --hs-switch-on: var(--hermes-ink);
+}
+html.hs-desktop #hsSwitch {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: none;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--hs-switch-track);
+  box-shadow: inset 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.28), inset 0 0 0 0.5px rgba(var(--hermes-fg-rgb), 0.07);
+}
+html.hs-desktop .hs-switch-thumb {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 7px;
+  background: var(--hs-switch-thumb);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(var(--hermes-shadow-rgb), 0.55);
+  transform: translateX(calc(var(--at, 0) * 100%));
+  transition: transform 240ms var(--hs-ease-out);
+}
+html[data-hs-section="chat"] .hs-switch-thumb { --at: 1; }
+html[data-hs-section="code"] .hs-switch-thumb { --at: 2; }
+html[dir="rtl"][data-hs-section="chat"] .hs-switch-thumb { --at: -1; }
+html[dir="rtl"][data-hs-section="code"] .hs-switch-thumb { --at: -2; }
+html.hs-desktop #hsSwitch button {
+  position: relative; /* above the thumb */
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+  font: 500 min(calc(12.5px * var(--hs-z)), 6.2cqi)/1.2 var(--hs-font);
+  letter-spacing: normal;
+  text-transform: none;
+  transform: none;
+  transition: color var(--hs-dur-1) var(--hs-ease);
+}
+html.hs-desktop #hsSwitch button:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSwitch button[aria-pressed="false"]:hover {
+  background: rgba(var(--hermes-fg-rgb), 0.05);
+}
+html.hs-desktop #hsSwitch button[aria-pressed="true"] {
+  color: var(--hs-switch-on);
+  font-weight: 600;
+}
+html.hs-desktop #hsSwitch button:focus-visible {
+  outline: 2px solid var(--hs-focus);
+  outline-offset: -1px;
+}
+html[data-hermes-mode="light"].hs-desktop #hsSwitch {
+  box-shadow: inset 0 0.5px 1.5px rgba(var(--hermes-shadow-rgb), 0.14);
+}
+html[data-hermes-mode="light"].hs-desktop .hs-switch-thumb {
+  box-shadow: 0 0 0 0.5px rgba(var(--hermes-fg-rgb), 0.08), 0 1px 3px rgba(var(--hermes-shadow-rgb), 0.24);
+}
+/* The paper of a custom theme can be as dark as its sidebar. */
+html[data-hermes-theme^="custom:"][data-hermes-mode="light"].hs-desktop .hs-switch-thumb {
+  box-shadow: 0 0 0 1px rgba(var(--hermes-fg-rgb), 0.3);
+}
+html.hs-desktop .hs-switch-label {
+  position: relative;
+}
+/* The mark hangs beside the word, so the word never moves. */
+html.hs-desktop #hsSwitch .hs-nav-badge {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(100% + 4px);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0;
+}
+
+@media (max-height: 599.98px) {
+  html.hs-desktop #hsSwitch { min-height: 30px; }
+}
+
+/* Every section has the lower part of the sidebar for itself. */
+html.hs-desktop[data-hs-section]:not([data-hs-section="hermes"]) :is(#hsNav, #hsShelfSlot, .hs-side-new-wrap, #sessionMenu) {
+  display: none !important;
+}
+/* The place of the list in Chat and Code until their page brings it. A quick one never shows this line. */
+html.hs-desktop .hs-side-quiet {
+  margin: 6px 8px;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+  font: calc(12px * var(--hs-z))/1.5 var(--hs-font);
+  animation: hs-quiet-in 200ms 400ms both;
+}
+@keyframes hs-quiet-in {
+  from { opacity: 0; }
+}
+
+/* In a low window the rows above All pages scroll: the chats below keep their room (native/studio.css). The part that scrolls
+   is a little larger than the rows, for their focus rings. Its edges fade out where rows go on (shell.mjs, fadeEdges). */
+html.hs-desktop #hsNav {
+  flex: 0 999 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(2 * var(--hs-nav-row) + 7px);
+}
+html.hs-desktop .hs-nav-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: -5px -6px -4px;
+  padding: 5px 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding: 26px 0; /* a row that gets the focus stands clear of the faded edge */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--above, 0px), #000 calc(100% - var(--below, 0px)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--above, 0px), #000 calc(100% - var(--below, 0px)), transparent);
+}
+html.hs-desktop .hs-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+html.hs-desktop #hsNav > .hs-nav-item {
+  flex: none;
+}
+html.hs-desktop .hs-nav-list {
+  display: grid;
+  gap: 1px;
+}
+html.hs-desktop .hs-nav-list[hidden] {
+  display: none;
+}
+/* Everything shown: smaller rows under two captions, so three chats still have room below them. */
+html.hs-desktop #hsNav.is-all {
+  --hs-nav-row: 25px;
+}
+@media (max-height: 759.98px) {
+  html.hs-desktop #hsNav.is-all { --hs-nav-row: 24px; }
+}
+html.hs-desktop #hsNav.is-all .hs-nav-list {
+  gap: 0;
+}
+html.hs-desktop .hs-nav-group + .hs-nav-group {
+  margin-top: var(--hs-nav-gap);
+}
+html.hs-desktop #hsNav.is-all > .hs-nav-item {
+  margin-top: 2px;
+}
+html.hs-desktop #hsNav .hs-nav-cap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 21px;
+  padding: 0 9px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+  font: 600 calc(11px * var(--hs-z))/1.2 var(--hs-font);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  transform: none;
+}
+html.hs-desktop #hsNav .hs-nav-cap:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsNav .hs-nav-cap:focus-visible {
+  outline: 2px solid var(--hs-focus);
+  outline-offset: -2px;
+}
+html.hs-desktop #hsNav .hs-nav-cap > .hs-k-icon {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  transition: transform var(--hs-dur-1) var(--hs-ease);
+}
+html[dir="rtl"].hs-desktop #hsNav .hs-nav-cap > .hs-k-icon {
+  transform: scaleX(-1);
+}
+html.hs-desktop #hsNav .hs-nav-cap[aria-expanded="true"] > .hs-k-icon {
+  transform: rotate(90deg);
+}
+html.hs-desktop #hsNav .hs-nav-item {
+  position: relative;
+  /* The density height (§2.3) at 100 % text zoom; larger zoom grows the row with its label (line box + 8 px), so
+     rows never overlap at 150-175 % (f0fix UX-5). */
+  min-height: max(var(--hs-nav-row), calc(12.5px * var(--hs-z) * 1.2 + 8px));
+  height: max(var(--hs-nav-row), calc(12.5px * var(--hs-z) * 1.2 + 8px));
+  font: 500 calc(12.5px * var(--hs-z))/1.2 var(--hs-font);
+  letter-spacing: normal;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.86));
+}
+/* Icons grow modestly with text zoom (up to 1.35×), so they don't look undersized next to large labels. */
+html.hs-desktop #hsNav .hs-nav-item {
+  grid-template-columns: calc(18px * clamp(1, var(--hs-z), 1.35)) minmax(0, 1fr) auto;
+}
+html.hs-desktop #hsNav .hs-nav-item.is-holder {
+  grid-template-columns: calc(18px * clamp(1, var(--hs-z), 1.35)) auto minmax(0, 1fr);
+}
+html.hs-desktop #hsNav .hs-nav-item > .hs-icon {
+  width: calc(18px * clamp(1, var(--hs-z), 1.35));
+}
+html.hs-desktop #hsNav .hs-nav-item > .hs-icon svg {
+  width: calc(16px * clamp(1, var(--hs-z), 1.35));
+  height: calc(16px * clamp(1, var(--hs-z), 1.35));
+}
+/* One focus-ring colour for the sidebar nav and the pages (DESIGN §4.1): the Capiz theme's own :focus-visible rule
+   (sidepanel-themes.css, teal trim) would otherwise win over the zero-specificity Capiz ring (f0fix UX-10). */
+html.hs-desktop #hsNav .hs-nav-item:focus-visible {
+  outline: 2px solid var(--hs-focus);
+  outline-offset: 2px;
+}
+/* The end of All pages and of a folded caption, which stand for the pages without a row: the open page's name, then the
+   dot for all of them. */
+html.hs-desktop #hsNav .hs-nav-end {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+html.hs-desktop #hsNav .hs-nav-end > .hs-nav-badge {
+  flex: none;
+}
+html.hs-desktop #hsNav .hs-nav-inside {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 calc(11px * var(--hs-z))/1.2 var(--hs-font);
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+}
+html.hs-desktop #hsNav .hs-nav-item .hs-icon {
+  color: rgba(var(--hermes-fg-rgb), 0.78);
+}
+html.hs-desktop #hsNav :is([aria-current="page"], .is-current-holder),
+html.hs-desktop #hsNav :is([aria-current="page"], .is-current-holder):is(:hover, :focus-visible) {
+  background: var(--hs-current);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsNav :is([aria-current="page"], .is-current-holder) .hs-icon {
+  color: var(--hs-accent-text);
+}
+html.hs-desktop.hs-window-inactive #hsNav :is([aria-current="page"], .is-current-holder) {
+  background: rgba(var(--hermes-fg-rgb), 0.1);
+}
+html.hs-desktop.hs-window-inactive #hsNav :is([aria-current="page"], .is-current-holder) .hs-icon {
+  color: inherit;
+}
+/* A row that somebody has just added shows itself for a moment. */
+html.hs-desktop #hsNav .hs-nav-item.is-new {
+  animation: hs-nav-new 1.6s var(--hs-ease-out);
+}
+@keyframes hs-nav-new {
+  from { background: rgba(var(--hermes-accent-rgb), 0.34); }
+}
+html.hs-desktop #hsNav .is-context-target {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--hermes-accent-rgb), 0.7);
+}
+
+/* "Models" at the foot, above Settings: what answers on this Mac, or how far a download is, with a thin bar below it. */
+html.hs-desktop .hs-foot-models {
+  position: relative;
+  grid-template-columns: 18px auto minmax(0, 1fr);
+}
+html.hs-desktop .hs-foot-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+  font: 500 calc(11px * var(--hs-z))/1.2 var(--hs-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+html.hs-desktop .hs-foot-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.hs-desktop .hs-foot-line.is-warn::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hs-nav-dot-warn, var(--hs-warn));
+}
+html.hs-desktop .hs-foot-bar {
+  position: absolute;
+  inset-inline: 37px 10px;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgba(var(--hermes-fg-rgb), 0.14);
+}
+html.hs-desktop .hs-foot-bar[hidden] {
+  display: none;
+}
+html.hs-desktop .hs-foot-bar::before {
+  content: "";
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  background: var(--hs-nav-dot-accent, var(--hs-accent));
+}
+html.hs-desktop .hs-foot-models[aria-current="page"],
+html.hs-desktop .hs-foot-models[aria-current="page"]:is(:hover, :focus-visible) {
+  background: var(--hs-current);
+  color: var(--hermes-fg);
+}
+html.hs-desktop .hs-foot-models[aria-current="page"] .hs-icon {
+  color: var(--hs-accent-text);
+}
+html.hs-desktop.hs-window-inactive .hs-foot-models[aria-current="page"] {
+  background: rgba(var(--hermes-fg-rgb), 0.1);
+}
+html.hs-desktop.hs-window-inactive .hs-foot-models[aria-current="page"] .hs-icon {
+  color: inherit;
+}
+
+/* Badges: count pill (accent / neutral / danger with "!"), dot (amber waiting, red problem, accent live), ring (run). */
+html.hs-desktop #hsNav .hs-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 16px;
+  font: 600 calc(10.5px * var(--hs-z))/1 var(--hs-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge:empty:not(.is-dot):not(.is-ring) {
+  display: none;
+}
+/* Count pills are opaque (tone over the app background), so a selected row's accent tint never lowers their contrast
+   (integ-matrix-a/b: 3.3-4.2:1 on the current row); contrast.mjs tunes the label colours against these fills. */
+html.hs-desktop #hsNav .hs-nav-badge.is-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--hermes-fg-rgb)) 14%, var(--hermes-app-bg));
+  color: var(--hs-nav-count-text, rgba(var(--hermes-fg-rgb), 0.86));
+}
+html.hs-desktop #hsNav .hs-nav-badge.is-count.is-accent {
+  background: color-mix(in srgb, var(--hermes-accent) 20%, var(--hermes-app-bg));
+  color: var(--hs-nav-accent-text, var(--hs-accent-text));
+  box-shadow: inset 0 0 0 0.5px rgba(var(--hermes-accent-rgb), 0.4);
+}
+/* Danger: a solid red pill with white "!" and count (the DESIGN §2.2 "!" keeps attention from resting on colour
+   alone; the fill, not a tint, also sets it apart from the other pills). --hs-danger-fill keeps white at AA. */
+html.hs-desktop #hsNav .hs-nav-badge.is-count.is-danger {
+  gap: 1px;
+  padding: 0 5px 0 4px;
+  background: var(--hs-danger-fill);
+  color: #fff;
+}
+html.hs-desktop #hsNav .hs-nav-badge-mark {
+  display: inline-block;
+  color: inherit;
+  font: 800 calc(10.5px * var(--hs-z))/1 var(--hs-font);
+}
+html.hs-desktop #hsNav .hs-nav-badge.is-count.is-warn {
+  background: color-mix(in srgb, var(--hs-warn) 22%, var(--hermes-app-bg));
+  color: var(--hs-nav-warn-text, var(--hs-warn-text));
+}
+html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-dot {
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--hs-nav-dot-accent, var(--hs-accent));
+}
+html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-dot.is-warn { background: var(--hs-nav-dot-warn, var(--hs-warn)); }
+html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-dot.is-danger { background: var(--hs-nav-dot-danger, var(--hs-danger)); }
+html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-ring {
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--hs-nav-dot-accent, var(--hs-accent));
+  animation: hs-nav-ring 1.6s ease-in-out infinite;
+}
+html.hs-desktop #hsNav .hs-nav-badge.is-pop {
+  animation: hs-nav-pop 160ms var(--hs-ease-out);
+}
+@keyframes hs-nav-ring {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+@keyframes hs-nav-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+/* A row of the project list: "…" lies in the place of the time, for the row under the pointer or with the keyboard and
+   for the open conversation. */
+html.hs-desktop .hs-side-row {
+  position: relative;
+}
+html.hs-desktop .hs-side-mark {
+  justify-self: end;
+}
+html.hs-desktop .hs-side-more {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-end: 3px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.86));
+  opacity: 0;
+  transform: none;
+}
+html.hs-desktop .hs-side-more[hidden] {
+  display: none;
+}
+html.hs-desktop .hs-side-row:is(:hover, :focus-within, .is-asked, .is-current) > .hs-side-more {
+  opacity: 1;
+}
+html.hs-desktop .hs-side-row:is(:hover, :focus-within, .is-asked, .is-current):has(> .hs-side-more:not([hidden])) .hs-side-mark {
+  opacity: 0; /* still read out */
+}
+html.hs-desktop .hs-side-more:is(:hover, :focus-visible) {
+  border: 0;
+  background: var(--hs-press);
+  color: var(--hermes-fg);
+}
+html.hs-desktop .hs-side-row:hover > .hs-side-item:not(.is-active, :active) {
+  background: var(--hs-hover);
+}
+html.hs-desktop .hs-side-row.is-asked > .hs-side-item {
+  box-shadow: inset 0 0 0 2px rgba(var(--hermes-accent-rgb), 0.85);
+}
+
+/* The sidebar brand row's read-only capsule (DESIGN §4.18). */
+html.hs-desktop .hs-sidebar-brand .hs-nav-readonly {
+  margin-inline-start: auto;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--hs-warn) 70%, transparent);
+  border-radius: 999px;
+  color: var(--hs-warn-text);
+  font: 600 calc(9.5px * var(--hs-z))/1.2 var(--hs-font);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* With a page open, the selected chat row loses its fill: the nav row is current (DESIGN §2.1). */
+html.hs-page-open.hs-desktop #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming):not([data-live-state="running"]) {
+  background: transparent;
+  box-shadow: none;
+}
+html.hs-page-open.hs-desktop #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming):not([data-live-state="running"]):hover {
+  background: var(--hs-hover);
+}
+
+/* ---------- 2. Page host (studio-architecture §1.3) ---------- */
+
+html.hs-studio #hsPageHost[hidden] {
+  display: none !important;
+}
+html.hs-desktop .shell > #hsPageHost {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  position: relative;
+  z-index: 40;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--hs-page-bg);
+  color: var(--hs-text);
+  font: calc(13px * var(--hs-z))/1.38 var(--hs-font);
+}
+html.hs-desktop.hs-narrow .shell > #hsPageHost {
+  grid-column: 1;
+}
+/* The chat stays mounted and laid out underneath (never display:none: its scroll observers would fire with zero
+   sizes and lose the reader's position). */
+html.hs-page-open .shell > :is(.app-scroll, .bottom-dock) {
+  visibility: hidden !important;
+}
+html.hs-page-open :is(#skillMenu, #quickMoreMenu, #profileSwitchMenu, #roomMemberPopover, #contextPopover) {
+  display: none !important;
+}
+html.hs-studio #hsPageHost > .hs-page-slot {
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+html.hs-studio #hsPageHost .hs-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+html.hs-studio #hsPageHost .hs-page[hidden] {
+  display: none;
+}
+html.hs-studio #hsPageHost .hs-page.is-entering {
+  animation: hs-page-in 160ms var(--hs-ease-out) both;
+}
+@keyframes hs-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 3. Prompt-pending banner (DESIGN §2.6) ---------- */
+
+html.hs-studio #hsPromptBanner {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin: 8px var(--hs-page-pad) 0;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--hs-warn) 46%, transparent);
+  border-radius: var(--hs-radius-m);
+  background: color-mix(in srgb, var(--hs-warn) 14%, var(--hs-surface));
+  color: var(--hs-text);
+  font: 500 calc(12.5px * var(--hs-z))/1.3 var(--hs-font);
+  box-shadow: var(--hs-shadow-1);
+  animation: hs-page-in 200ms var(--hs-ease-out) both;
+}
+html.hs-studio #hsPromptBanner[hidden] {
+  display: none;
+}
+html.hs-studio #hsPromptBanner .hs-prompt-banner-icon {
+  display: grid;
+  place-items: center;
+  color: var(--hs-warn-text);
+}
+html.hs-studio #hsPromptBanner .hs-prompt-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 4. Motion, transparency, contrast (mirrored classes for the harness, DESIGN §5.5) ---------- */
+
+@media (prefers-reduced-transparency: reduce) {
+  html.hs-desktop .shell > #hsPageHost { background: var(--hermes-app-bg); }
+}
+html.hs-reduced-transparency.hs-desktop .shell > #hsPageHost {
+  background: var(--hermes-app-bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio #hsPageHost .hs-page.is-entering,
+  html.hs-studio #hsPromptBanner,
+  html.hs-desktop .hs-side-quiet,
+  html.hs-desktop #hsNav :is(.is-new, .hs-nav-badge.is-pop) { animation: none; }
+  html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-ring { animation: none; opacity: 1; }
+  html.hs-desktop :is(.hs-switch-thumb, #hsNav .hs-nav-cap > .hs-k-icon) { transition: none; }
+}
+html.hs-reduced-motion.hs-studio #hsPageHost .hs-page.is-entering,
+html.hs-reduced-motion.hs-studio #hsPromptBanner,
+html.hs-reduced-motion.hs-desktop .hs-side-quiet,
+html.hs-reduced-motion.hs-desktop #hsNav :is(.is-new, .hs-nav-badge.is-pop) {
+  animation: none;
+}
+html.hs-reduced-motion.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge.is-ring {
+  animation: none;
+  opacity: 1;
+}
+html.hs-reduced-motion.hs-desktop :is(.hs-switch-thumb, #hsNav .hs-nav-cap > .hs-k-icon) {
+  transition: none;
+}
+@media (forced-colors: active) {
+  html.hs-desktop #hsNav :is([aria-current="page"], .is-current-holder),
+  html.hs-desktop #hsSwitch button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  html.hs-desktop #hsSwitch {
+    border: 1px solid CanvasText;
+  }
+  html.hs-desktop :is(#hsNav, #hsSwitch) .hs-nav-badge {
+    border: 1px solid CanvasText;
+  }
+  html.hs-studio #hsPromptBanner {
+    border-color: CanvasText;
+  }
+}

@@ -1,0 +1,3 @@
+{"at":1798150000000,"day":"Thursday, 24 December 2026","id":"m-1","role":"user","text":"Why is the sky blue?"}
+{"at":1798150001000,"end":"done","how":"same","id":"m-2","memory":{"max":131072,"used":900},"model":"Sample-35B-A3B-Quality-oQ4-mtp","ms":2400,"parent":"m-1","role":"model","text":"Air scatters blue light more than red light.","thinkMs":900,"thinking":"Rayleigh."}
+{"at":1798150002000,"end":"done","how":"shorter","id":"m-3","model":"Sample-35B-A3B-Quality-oQ4-mtp","parent":"m-1","role":"model","text":"Blue light bounces around more."}

@@ -1,0 +1,163 @@
+/* Capiz, Stage 3 (T2 s3-card): the agent card (DESIGN-3 §6). Loaded by team/agent-card.mjs the first time the
+   card opens. Kit tokens only (studio/shell.css, kit.css); no relative colour syntax (S13). Wide: Seen as (232 px well)
+   on the left, the form on the right (104 px labels, 360 px controls). Under 640 px of sheet width (the 900 px window)
+   one column: the previews become a strip on top and the labels sit above their fields (§6.6). */
+
+html.hs-studio .hs-k-sheet.hs-card-sheet .hs-k-sheet-head { position: relative; }
+html.hs-studio .hs-card-capsule { position: absolute; top: 16px; right: 18px; }
+html.hs-studio .hs-card { container-type: inline-size; container-name: hs-card; display: grid; gap: 12px; }
+html.hs-studio .hs-card-grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 20px; align-items: start; }
+
+/* Seen as */
+html.hs-studio .hs-card-seen {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface-sunken);
+  border: 1px solid transparent;
+  transition: border-color var(--hs-dur-1, 120ms) var(--hs-ease-out, ease-out), background-color var(--hs-dur-1, 120ms) var(--hs-ease-out, ease-out);
+}
+html.hs-studio .hs-card-seen.is-drop-target { border-color: var(--hs-accent); background: var(--hs-accent-soft, var(--hs-surface-sunken)); }
+html.hs-studio .hs-card-seen-title { margin: 0; color: var(--hs-text-2); font-size: calc(11px * var(--hs-z)); font-weight: 600; }
+html.hs-studio .hs-card-prevs { display: grid; gap: 12px; }
+html.hs-studio .hs-card-prev { display: grid; gap: 6px; min-width: 0; }
+html.hs-studio .hs-card-prev-label { color: var(--hs-text-3); font-size: calc(10.5px * var(--hs-z)); }
+html.hs-studio .hs-card-pin { display: grid; justify-items: center; gap: 4px; width: 64px; }
+html.hs-studio .hs-card-prev-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hs-text);
+  font-weight: 600;
+  font-size: calc(12px * var(--hs-z));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  transition: opacity 120ms var(--hs-ease-out, ease-out);
+}
+html.hs-studio .hs-card-prev-name.is-pin { max-width: 64px; font-weight: 500; font-size: calc(11px * var(--hs-z)); text-align: center; }
+html.hs-studio .hs-card-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+html.hs-studio .hs-card-msg.is-room { grid-template-columns: auto auto minmax(0, 1fr); }
+html.hs-studio .hs-card-prev-room { display: inline-flex; margin-top: 2px; }
+html.hs-studio .hs-card-msg-text { min-width: 0; }
+html.hs-studio .hs-card-msg-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+html.hs-studio .hs-card-msg-time { color: var(--hs-text-3); font-size: calc(10.5px * var(--hs-z)); }
+html.hs-studio .hs-card-msg-line { margin: 2px 0 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-card-drop-hint { margin: 2px 0 0; color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); }
+
+/* Form rows (System Settings style) */
+html.hs-studio .hs-card-form { display: grid; gap: 12px; min-width: 0; }
+html.hs-studio .hs-card-row { display: grid; grid-template-columns: 104px minmax(0, 360px); column-gap: 12px; align-items: start; }
+html.hs-studio .hs-card-label { padding-top: 6px; color: var(--hs-text-2); text-align: right; font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-card-control { display: grid; gap: 5px; min-width: 0; }
+html.hs-studio .hs-card-control > .hs-k-input,
+html.hs-studio .hs-card-control > .hs-k-popup { width: 100%; max-width: 360px; justify-self: start; }
+html.hs-studio .hs-card-help { margin: 0; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); line-height: 1.38; }
+html.hs-studio .hs-card-help.is-inline { align-self: center; }
+html.hs-studio .hs-card-error { display: flex; gap: 5px; align-items: flex-start; margin: 0; color: var(--hs-danger-text, var(--hs-danger)); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-card-row.has-error .hs-k-input { border-color: var(--hs-danger); }
+
+/* Monogram block: expands under the pop-up (160 ms; instant with reduced motion) */
+html.hs-studio .hs-card-mono { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 160ms var(--hs-ease-out, ease-out); }
+html.hs-studio .hs-card-mono.is-open { grid-template-rows: 1fr; }
+html.hs-studio .hs-card-mono-inner { display: grid; gap: 8px; min-height: 0; overflow: hidden; padding-top: 0; }
+html.hs-studio .hs-card-mono.is-open .hs-card-mono-inner { padding-top: 4px; }
+html.hs-studio .hs-card-mono-line { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; align-items: start; }
+html.hs-studio .hs-card-mono-line[hidden] { display: none; }
+html.hs-studio .hs-card-mono-label { padding-top: 4px; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-card-mono-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+html.hs-studio .hs-card-mono-caption { color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-card-initials { width: 64px; text-align: center; }
+html.hs-studio .hs-card-mono .hs-k-sw-item[aria-checked="true"],
+html.hs-studio .hs-card-mono .hs-k-gp-item[aria-checked="true"] { animation: hs-card-pick 120ms var(--hs-ease-out, ease-out); }
+@keyframes hs-card-pick { 50% { transform: scale(1.08); } }
+
+/* Crop row */
+html.hs-studio .hs-card-crop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 2px; }
+html.hs-studio .hs-card-crop[hidden] { display: none; }
+html.hs-studio .hs-card-crop-circle {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--hs-surface-sunken);
+  box-shadow: inset 0 0 0 1px rgba(var(--hermes-fg-rgb, 128, 128, 128), .12);
+  cursor: grab;
+  touch-action: none;
+}
+html.hs-studio .hs-card-crop-circle[hidden] { display: none; }
+html.hs-studio .hs-card-crop-circle:active { cursor: grabbing; }
+html.hs-studio .hs-card-crop-circle:focus-visible { outline: 2px solid var(--hs-ring, var(--hs-accent)); outline-offset: 2px; }
+html.hs-studio .hs-card-crop-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+html.hs-studio .hs-card-crop-controls { display: grid; gap: 8px; justify-items: start; }
+html.hs-studio .hs-card-crop-zoomrow { display: flex; align-items: center; gap: 4px; }
+html.hs-studio .hs-card-crop-zoomrow[hidden] { display: none; }
+html.hs-studio .hs-card-crop-zoom { width: 128px; accent-color: var(--hs-accent); }
+
+/* Create */
+html.hs-studio .hs-card-radios { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-top: 5px; }
+html.hs-studio .hs-card-radio { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--hs-text); white-space: nowrap; }
+html.hs-studio .hs-card-radio input { flex: none; width: auto; height: auto; accent-color: var(--hs-accent); margin: 0; }
+html.hs-studio .hs-card-note { display: flex; gap: 7px; align-items: flex-start; margin: 2px 0 0; padding: 8px 10px; border-radius: var(--hs-radius-s, 6px); background: var(--hs-surface-sunken); color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-card-note-text { overflow-wrap: anywhere; }
+html.hs-studio .hs-card-activity { display: grid; gap: 7px; padding: 10px 12px; border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-card-activity[hidden] { display: none; }
+html.hs-studio .hs-card-activity-head { display: flex; justify-content: space-between; gap: 12px; color: var(--hs-text); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-card-activity-elapsed { color: var(--hs-text-3); font-variant-numeric: tabular-nums; }
+
+/* What it uses */
+html.hs-studio .hs-card-uses { margin-top: 4px; }
+
+/* States */
+html.hs-studio .hs-card-banner,
+html.hs-studio .hs-card-status { display: grid; gap: 3px; padding: 8px 10px; border-radius: var(--hs-radius-s, 6px); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-card-banner { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 7px; background: var(--hs-surface-sunken); color: var(--hs-warn-text, var(--hs-text)); }
+html.hs-studio .hs-card-banner[hidden],
+html.hs-studio .hs-card-status[hidden] { display: none; }
+html.hs-studio .hs-card-status { background: var(--hs-surface-sunken); color: var(--hs-text-2); }
+html.hs-studio .hs-card-status.is-error .hs-card-status-title { color: var(--hs-danger-text, var(--hs-danger)); }
+html.hs-studio .hs-card-status.is-warn .hs-card-status-title { color: var(--hs-warn-text, var(--hs-text)); }
+html.hs-studio .hs-card-status-title { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-weight: 600; }
+html.hs-studio .hs-card-status-line { margin: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-card-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; padding: 0; border: 0; }
+
+/* 900 px window (sheet under 640 px): one column, previews as a strip, labels above their fields (§6.6) */
+@container hs-card (max-width: 640px) {
+  html.hs-studio .hs-card-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  html.hs-studio .hs-card-seen { position: static; padding: 8px 10px; gap: 6px; }
+  html.hs-studio .hs-card-seen-title { display: none; }
+  html.hs-studio .hs-card-prevs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  html.hs-studio .hs-card-prev { max-width: 200px; }
+  html.hs-studio .hs-card-pin { width: auto; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; }
+  html.hs-studio .hs-card-prev-name.is-pin { max-width: 100%; text-align: start; }
+  html.hs-studio .hs-card-row { grid-template-columns: minmax(0, 1fr); row-gap: 5px; }
+  html.hs-studio .hs-card-label { padding-top: 0; text-align: start; }
+  html.hs-studio .hs-card-control > .hs-k-input,
+  html.hs-studio .hs-card-control > .hs-k-popup { max-width: none; }
+}
+
+/* Reduced motion and transparency, forced colours */
+html.hs-reduced-motion.hs-studio .hs-card-mono,
+html.hs-reduced-motion.hs-studio .hs-card-seen,
+html.hs-reduced-motion.hs-studio .hs-card-prev-name { transition: none; }
+html.hs-reduced-motion.hs-studio .hs-card-mono .hs-k-sw-item[aria-checked="true"],
+html.hs-reduced-motion.hs-studio .hs-card-mono .hs-k-gp-item[aria-checked="true"] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-card-mono,
+  html.hs-studio .hs-card-seen,
+  html.hs-studio .hs-card-prev-name { transition: none; }
+  html.hs-studio .hs-card-mono .hs-k-sw-item[aria-checked="true"],
+  html.hs-studio .hs-card-mono .hs-k-gp-item[aria-checked="true"] { animation: none; }
+}
+@media (forced-colors: active) {
+  html.hs-studio .hs-card-seen { border-color: CanvasText; }
+  html.hs-studio .hs-card-seen.is-drop-target { border-color: Highlight; }
+  html.hs-studio .hs-card-crop-circle { border: 1px solid CanvasText; }
+  html.hs-studio .hs-card-banner,
+  html.hs-studio .hs-card-status,
+  html.hs-studio .hs-card-note,
+  html.hs-studio .hs-card-activity { border: 1px solid CanvasText; }
+}

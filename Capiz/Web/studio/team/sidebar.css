@@ -1,0 +1,593 @@
+/* Capiz, Stage 3 (T1 s3-sidebar): the sidebar's team surfaces and the four layout slots (DESIGN-3 §4, §5.2-5.5).
+   Linked by native/layout.mjs (and again, harmlessly, by the team modules). Capiz's own look: Stage 2 tokens,
+   hairlines, sentence case, accent only for selection, focus and the primary action. The shelf and the rooms group are
+   shell, not content: no .hs-ui root, and text uses the sidebar's own --hs-nav-text / --hs-nav-muted (custom themes
+   draw the sidebar in their shell colours). No relative colour syntax
+   (signal colours come from studio/contrast.mjs). Sections:
+   1. Slots (hidden until filled; rooms slot in the chats grid; sticky chat top; Room details docking)
+   2. New chat ▾
+   3. Direct chats shelf (comfortable, compact, states, drag, drop target)
+   4. Tooltip
+   5. Rooms in the chat list
+   6. Switcher touches
+   7. Reduced motion, reduced transparency, forced colours */
+
+/* ---------- 1. Slots ---------- */
+
+html.hs-desktop .hs-slot[hidden] {
+  display: none !important;
+}
+html.hs-desktop .hs-shelf-slot {
+  flex: none;
+  min-width: 0;
+}
+/* The chats list gets one more grid row for the rooms group: search 1, Recents | Projects 2, rooms 3, list 4, footer 5.
+   The rooms row takes what it needs up to 40 % of the list area (30 % in compact density) and scrolls on its own
+   beyond that; chat-core's list always keeps at least 48 px and the rest. */
+html.hs-desktop #hsSidebar #sessionMenu:has(> #hsRoomsSlot) {
+  grid-template-rows: auto auto fit-content(40%) minmax(48px, 1fr) auto;
+}
+html.hs-desktop.hs-density-compact #hsSidebar #sessionMenu:has(> #hsRoomsSlot) {
+  grid-template-rows: auto auto fit-content(30%) minmax(48px, 1fr) auto;
+}
+html.hs-desktop #hsSidebar #sessionMenu > #hsRoomsSlot {
+  grid-row: 3;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.hs-desktop #hsSidebar #sessionMenu:has(> #hsRoomsSlot) :is(#sessionMenuList, #projectsPanel) {
+  grid-row: 4;
+}
+html.hs-desktop #hsSidebar #sessionMenu:has(> #hsRoomsSlot) > footer {
+  grid-row: 5;
+}
+/* Top of the chat column (the room bar, R1): sticky inside the transcript scroller, aligned to the column. */
+html.hs-desktop .app-scroll > .hs-chat-top-slot {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: none;
+}
+/* Right of the chat column (Room details, R1): an overlay under 1100 px of main width, docked at or above it. */
+html.hs-desktop .shell > .hs-inspector-slot {
+  position: fixed;
+  top: var(--hs-titlebar-h, 0px);
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: var(--hs-inspector-w, clamp(320px, 34%, 420px));
+  max-width: 100vw;
+  overflow: hidden;
+  background: var(--hs-surface, var(--hermes-app-bg));
+  box-shadow: inset 1px 0 0 var(--hs-sep);
+}
+html.hs-desktop .shell > .hs-inspector-slot[data-mode="overlay"] {
+  z-index: 60;
+  box-shadow: inset 1px 0 0 var(--hs-sep), -18px 0 48px rgba(var(--hermes-shadow-rgb), 0.28);
+}
+html.hs-desktop.hs-inspector-docked .shell > :is(.app-scroll, .bottom-dock) {
+  margin-inline-end: var(--hs-inspector-w, clamp(320px, 34%, 420px));
+}
+
+/* ---------- 2. New chat ▾ (DESIGN-3 §5.4) ---------- */
+
+html.hs-desktop .hs-side-new-wrap {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  min-width: 0;
+}
+html.hs-desktop .hs-side-new-wrap > #hsNewChatButton {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.hs-desktop .hs-side-new-wrap.has-more > #hsNewChatButton {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+html.hs-desktop #hsSidebar .hs-side-new-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid rgba(var(--hermes-accent-rgb), 0.38);
+  border-inline-start-width: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+  background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.22), rgba(var(--hermes-accent-rgb), 0.12));
+  color: var(--hermes-fg);
+  letter-spacing: normal;
+  text-transform: none;
+  transform: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.18);
+}
+html.hs-desktop #hsSidebar .hs-side-new-more:is(:hover, :focus-visible) {
+  border-color: rgba(var(--hermes-accent-rgb), 0.62);
+  background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.32), rgba(var(--hermes-accent-rgb), 0.2));
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-side-new-more:active {
+  background: rgba(var(--hermes-accent-rgb), 0.34);
+  transform: none;
+}
+html.hs-desktop #hsSidebar .hs-side-new-more .hs-icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---------- 3. Direct chats shelf (DESIGN-3 §5.2) ---------- */
+
+html.hs-desktop #hsSidebar .hs-team-shelf {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 9px 0 0;
+  box-shadow: inset 0 1px 0 var(--hs-sep);
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  padding: 0 4px 0 6px;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-head[hidden] {
+  display: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-caption {
+  margin: 0;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.5));
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-capsule {
+  padding: 1px 6px;
+  border-radius: 999px;
+  /* Capsules sit on the sidebar (shell colours): the shell's own text on a tint of the signal colour. */
+  background: color-mix(in srgb, var(--hs-warn, #c98a1a) 24%, transparent);
+  color: var(--hermes-fg);
+  font: 600 calc(9.5px * var(--hermes-text-zoom, 1))/1.4 var(--hermes-font-ui);
+  white-space: nowrap;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-capsule[hidden] {
+  display: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-spacer {
+  flex: 1 1 auto;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-add {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.6));
+  letter-spacing: normal;
+  text-transform: none;
+  transform: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-add[hidden] {
+  display: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-add:is(:hover, :focus-visible) {
+  border: 0;
+  background: var(--hs-hover);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-add[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-pins {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0 2px;
+  overflow: hidden;
+}
+html.hs-desktop #hsSidebar .hs-team-pin-cell {
+  flex: none;
+  width: 52px;
+  transition: transform 160ms var(--hs-ease, ease);
+}
+html.hs-desktop #hsSidebar .hs-team-pin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 52px;
+  min-height: 0;
+  padding: 3px 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.78));
+  letter-spacing: normal;
+  text-transform: none;
+  transform: none;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+html.hs-desktop #hsSidebar .hs-team-pin:hover {
+  border: 0;
+  background: var(--hs-hover);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-team-pin:focus-visible {
+  border: 0;
+  background: transparent;
+  color: var(--hermes-fg);
+  outline: 2px solid var(--hs-focus, rgba(var(--hermes-accent-rgb), 0.9));
+  outline-offset: -1px;
+}
+html.hs-desktop #hsSidebar .hs-team-pin:active,
+html.hs-desktop #hsSidebar .hs-team-pin.hs-context-target {
+  background: var(--hs-press, var(--hs-hover));
+  transform: none;
+}
+html.hs-desktop #hsSidebar .hs-team-pin.is-open {
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-team-pin.is-disabled {
+  cursor: default;
+}
+html.hs-desktop #hsSidebar .hs-team-pin-name {
+  display: block;
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  color: inherit;
+  font: 500 calc(10.5px * var(--hermes-text-zoom, 1))/14px var(--hermes-font-ui);
+}
+html.hs-desktop #hsSidebar .hs-team-pin.is-open .hs-team-pin-name {
+  font-weight: 600;
+}
+/* The overflow pin: a neutral disc with "+N". */
+html.hs-desktop #hsSidebar .hs-team-pin-more {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(var(--hermes-fg-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--hermes-fg-rgb), 0.08);
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.78));
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+/* Loading: static skeleton discs. */
+html.hs-desktop #hsSidebar .hs-team-pin-skel {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 52px;
+  padding: 3px 0 2px;
+}
+html.hs-desktop #hsSidebar .hs-team-pin-skel-disc {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(var(--hermes-fg-rgb), 0.09);
+}
+html.hs-desktop #hsSidebar .hs-team-pin-skel-bar {
+  width: 30px;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(var(--hermes-fg-rgb), 0.07);
+}
+/* Hermes not answering: pictures at 60 %, no state marks (the model draws them idle). */
+html.hs-desktop #hsSidebar .hs-team-shelf.is-offline .hs-team-pin .hs-k-av {
+  opacity: 0.6;
+}
+/* Compact (window under 760 px tall): one 28 px row of 20 px pictures, no names, no caption. */
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact {
+  gap: 0;
+  padding-top: 4px;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin-cell,
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin,
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin-skel {
+  width: 30px;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin {
+  height: 28px;
+  padding: 4px 0;
+  border-radius: 6px;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin-name,
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin-skel-bar {
+  display: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact :is(.hs-team-pin-more, .hs-team-pin-skel-disc) {
+  width: 20px;
+  height: 20px;
+  font-size: calc(9px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-pin-skel {
+  height: 28px;
+  padding: 4px 0;
+}
+/* Drag to reorder: the lifted pin scales to 1.06 with a shadow, neighbours slide, a 2 px accent line marks the gap. */
+html.hs-desktop #hsSidebar .hs-team-shelf.is-reordering .hs-team-pin-cell.is-lifted {
+  position: relative;
+  z-index: 2;
+  transition: none;
+}
+html.hs-desktop #hsSidebar .hs-team-pin-cell.is-lifted .hs-team-pin {
+  background: var(--hs-surface-raised, var(--hermes-app-bg));
+  box-shadow: var(--hs-shadow-2);
+}
+html.hs-desktop #hsSidebar .hs-team-shelf-insert {
+  position: absolute;
+  bottom: 2px;
+  width: 2px;
+  height: 36px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--hs-accent, var(--hermes-accent));
+  pointer-events: none;
+}
+html.hs-desktop #hsSidebar .hs-team-shelf.is-compact .hs-team-shelf-insert {
+  height: 22px;
+}
+/* Files dragged over a pin (the drop layer sets the class or attribute): lift it with a ring (DESIGN-3 §5.2, §9.5). */
+html.hs-desktop #hsSidebar .hs-team-pin:is(.is-drop-target, [data-hs-drop-over]) .hs-k-av {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px var(--hs-ring, var(--hermes-accent));
+  border-radius: 50%;
+}
+html.hs-desktop #hsSidebar .hs-team-pin .hs-k-av {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+/* ---------- 4. Tooltip (500 ms; two lines plus notes) ---------- */
+
+html.hs-desktop .hs-team-tip {
+  position: fixed;
+  z-index: 170;
+  max-width: 260px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--hs-surface-raised, var(--hermes-app-bg));
+  box-shadow: var(--hs-shadow-2), inset 0 0 0 0.5px rgba(var(--hermes-fg-rgb), 0.14);
+  color: var(--hs-text, var(--hermes-fg));
+  font: 400 calc(11.5px * var(--hermes-text-zoom, 1))/1.35 var(--hermes-font-ui);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+html.hs-desktop .hs-team-tip[hidden] {
+  display: none;
+}
+html.hs-desktop .hs-team-tip-title {
+  color: var(--hs-text, var(--hermes-fg));
+  font-weight: 600;
+  unicode-bidi: isolate;
+}
+html.hs-desktop .hs-team-tip-line {
+  color: var(--hs-text-2, rgba(var(--hermes-fg-rgb), 0.7));
+  unicode-bidi: isolate;
+}
+
+/* ---------- 5. Rooms in the chat list (DESIGN-3 §5.5) ---------- */
+
+html.hs-desktop #hsSidebar .hs-team-rooms {
+  display: grid;
+  padding: 0 0 4px;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-cap {
+  margin: 0;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 8px 4px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.5));
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  transform: none;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-toggle:is(:hover, :focus-visible) {
+  border: 0;
+  background: transparent;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.82));
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-toggle:focus-visible {
+  outline: 2px solid var(--hs-focus, rgba(var(--hermes-accent-rgb), 0.9));
+  outline-offset: -2px;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-toggle .hs-k-icon {
+  transition: transform 120ms ease;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms.is-collapsed .hs-team-rooms-toggle .hs-k-icon {
+  transform: rotate(-90deg);
+}
+html[dir="rtl"].hs-desktop #hsSidebar .hs-team-rooms.is-collapsed .hs-team-rooms-toggle .hs-k-icon {
+  transform: rotate(90deg);
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-title {
+  flex: 1 1 auto;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-count {
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.45));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-list {
+  display: grid;
+  gap: 1px;
+}
+html.hs-desktop #hsSidebar .hs-team-rooms-list[hidden] {
+  display: none;
+}
+html.hs-desktop #hsSidebar :is(.hs-team-room, .hs-team-thread) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.92));
+  font: 400 calc(12px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  transform: none;
+}
+html.hs-desktop #hsSidebar :is(.hs-team-room, .hs-team-thread):hover {
+  border: 0;
+  background: var(--hs-hover);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar :is(.hs-team-room, .hs-team-thread):focus-visible {
+  border: 0;
+  background: transparent;
+  color: var(--hermes-fg);
+  outline: 2px solid var(--hs-focus, rgba(var(--hermes-accent-rgb), 0.9));
+  outline-offset: -2px;
+}
+html.hs-desktop #hsSidebar :is(.hs-team-room, .hs-team-thread):active {
+  background: var(--hs-press, var(--hs-hover));
+  transform: none;
+}
+html.hs-desktop #hsSidebar .hs-team-room.is-open {
+  color: var(--hermes-fg);
+  font-weight: 600;
+}
+html.hs-desktop #hsSidebar :is(.hs-team-room-name, .hs-team-thread-name) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-desktop #hsSidebar .hs-team-room-capsule {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font: 600 calc(9.5px * var(--hermes-text-zoom, 1))/1.4 var(--hermes-font-ui);
+  white-space: nowrap;
+}
+html.hs-desktop #hsSidebar .hs-team-room-capsule.is-working {
+  background: rgba(var(--hermes-accent-rgb), 0.3);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-team-room-capsule.is-notsaved {
+  background: color-mix(in srgb, var(--hs-warn, #c98a1a) 26%, transparent);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .hs-team-room-spin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+/* Threads under the open room: 26 px rows, 20 px indent. */
+html.hs-desktop #hsSidebar .hs-team-threads {
+  display: grid;
+  gap: 1px;
+  margin: 1px 0 3px;
+}
+html.hs-desktop #hsSidebar .hs-team-thread {
+  min-height: 26px;
+  padding-inline-start: 38px;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.8));
+  font-size: calc(11.5px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop #hsSidebar .hs-team-thread.is-current {
+  background: var(--hs-current);
+  color: var(--hermes-fg);
+}
+html.hs-desktop.hs-window-inactive #hsSidebar .hs-team-thread.is-current {
+  background: rgba(var(--hermes-fg-rgb), 0.08);
+}
+html.hs-desktop #hsSidebar .hs-team-thread.is-new {
+  gap: 6px;
+  padding-inline-start: 34px;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.6));
+}
+html.hs-desktop #hsSidebar .hs-team-thread-count {
+  flex: none;
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(var(--hermes-accent-rgb), 0.3);
+  color: var(--hermes-fg);
+  font: 600 calc(9.5px * var(--hermes-text-zoom, 1))/16px var(--hermes-font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+html.hs-desktop.hs-density-compact #hsSidebar :is(.hs-team-room) {
+  min-height: 26px;
+}
+html.hs-desktop.hs-density-compact #hsSidebar .hs-team-thread {
+  min-height: 24px;
+}
+
+/* ---------- 6. Switcher touches (the palette itself is kit.palette) ---------- */
+
+html.hs-studio .hs-k-pal.hs-team-switcher .hs-k-pal-lead .hs-k-room {
+  flex: none;
+}
+
+/* ---------- 7. Reduced motion, reduced transparency, forced colours ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html.hs-desktop #hsSidebar :is(.hs-team-pin-cell, .hs-team-pin .hs-k-av, .hs-team-rooms-toggle .hs-k-icon) {
+    transition: none;
+  }
+}
+html.hs-reduced-motion.hs-desktop #hsSidebar :is(.hs-team-pin-cell, .hs-team-pin .hs-k-av, .hs-team-rooms-toggle .hs-k-icon) {
+  transition: none;
+}
+html.hs-reduced-transparency.hs-desktop .shell > .hs-inspector-slot[data-mode="overlay"] {
+  box-shadow: inset 1px 0 0 var(--hs-sep);
+}
+@media (forced-colors: active) {
+  html.hs-desktop #hsSidebar :is(.hs-team-pin, .hs-team-room, .hs-team-thread, .hs-side-new-more) {
+    forced-color-adjust: auto;
+  }
+  html.hs-desktop #hsSidebar .hs-team-pin.is-open,
+  html.hs-desktop #hsSidebar :is(.hs-team-room.is-open, .hs-team-thread.is-current) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  html.hs-desktop #hsSidebar :is(.hs-team-pin-more, .hs-team-room-capsule, .hs-team-shelf-capsule, .hs-team-thread-count) {
+    border: 1px solid CanvasText;
+  }
+  html.hs-desktop .hs-team-tip {
+    border: 1px solid CanvasText;
+  }
+}

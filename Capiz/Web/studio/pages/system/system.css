@@ -1,0 +1,268 @@
+/* Capiz › System (DESIGN §6.12-6.15, §4.21). Only page-specific layout: the kit (kit.css) draws every shared
+   component. Capiz tokens only (--hs-*), so all themes, light and dark, custom themes, reduced motion and reduced
+   transparency work. */
+
+html.hs-studio .hs-sys-frame .hs-k-tabpane { padding-top: 6px; }
+html.hs-studio .hs-sys-frame :is(.hs-sys-overview, .hs-sys-usage, .hs-sys-logs, .hs-sys-maint) { display: grid; gap: 16px; align-content: start; min-width: 0; }
+html.hs-studio .hs-sys-frame :is(.hs-sys-overview, .hs-sys-maint).is-dimmed { opacity: 0.6; transition: opacity var(--hs-dur-2) var(--hs-ease); }
+html.hs-studio .hs-sys-frame .hs-k-group { margin: 0; }
+html.hs-studio .hs-sys-frame .hs-k-callout { margin: 0; }
+html.hs-studio .hs-sys-mono { font-family: var(--hs-mono); font-size: calc(12px * var(--hs-z)); }
+
+/* ---------- Overview: two columns of inset groups (one below 880 px of content width) ---------- */
+
+html.hs-studio .hs-sys-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+html.hs-studio .hs-sys-frame.is-narrow .hs-sys-columns { grid-template-columns: minmax(0, 1fr); }
+html.hs-studio .hs-sys-col { display: grid; gap: 18px; min-width: 0; align-content: start; }
+html.hs-studio .hs-sys-group-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 2px 2px 0; }
+html.hs-studio .hs-sys-hero-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+html.hs-studio .hs-sys-hero-title .hs-k-status-dot { width: 10px; height: 10px; }
+html.hs-studio .hs-sys-overview .hs-k-row.is-kv .hs-k-row-text { flex: none; max-width: 45%; }
+html.hs-studio .hs-sys-overview .hs-k-group > .hs-k-callout { margin-top: 2px; }
+
+/* Meters (This Mac) */
+html.hs-studio .hs-sys-meter-row { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; min-width: 0; }
+html.hs-studio .hs-sys-meter {
+  position: relative;
+  flex: 0 1 120px;
+  min-width: 56px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(var(--hermes-fg-rgb), 0.09);
+}
+html.hs-studio .hs-sys-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--hs-sys-fill, 0) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hs-tile-from), var(--hs-tile-to));
+}
+html.hs-studio .hs-sys-meter.is-warn .hs-sys-meter-fill { background: var(--hs-warn); }
+html.hs-studio .hs-sys-meter.is-danger .hs-sys-meter-fill { background: var(--hs-danger); }
+html.hs-studio .hs-sys-meter-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Usage (L5 dashboard look) ---------- */
+
+html.hs-studio .hs-ui .hs-sys-summary { margin: 0; padding: 0 4px; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-sys-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+html.hs-studio .hs-sys-tile {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-sys-tile-label { color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-sys-tile-value {
+  color: var(--hs-text);
+  font: 600 calc(26px * var(--hs-z))/1.15 var(--hs-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.hs-studio .hs-sys-tile-hint { color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); line-height: 1.3; }
+
+html.hs-studio .hs-sys-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-sys-card.is-empty { padding: 28px 16px; }
+html.hs-studio .hs-sys-card.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+html.hs-studio .hs-sys-frame.is-compact .hs-sys-card.is-split { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+html.hs-studio .hs-sys-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+html.hs-studio .hs-sys-frame.is-compact .hs-sys-cards { grid-template-columns: minmax(0, 1fr); }
+html.hs-studio .hs-sys-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+html.hs-studio .hs-ui .hs-sys-card-title { margin: 0; color: var(--hs-text); font: 600 calc(14px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-sys-card-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html.hs-studio .hs-ui .hs-sys-card-empty { margin: 0; color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-ui .hs-sys-card-foot { margin: 0; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); line-height: 1.4; }
+
+/* Legend */
+html.hs-studio .hs-sys-legend { display: flex; gap: 14px; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-sys-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+html.hs-studio .hs-sys-legend-item::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--hs-sys-input); }
+html.hs-studio .hs-sys-legend-item.is-output::before { background: var(--hs-sys-output); }
+html.hs-studio .hs-sys-legend-item.is-cost::before { background: var(--hs-sys-cost); }
+
+/* Chart (DESIGN §4.21): input = accent, output = accent mixed 50% with ok */
+html.hs-studio .hs-sys-frame {
+  --hs-sys-input: var(--hs-accent);
+  /* Also mixed toward the text colour (lighter on dark themes, deeper on light ones), so the two stay apart in themes
+     whose ok colour is close to the accent. */
+  --hs-sys-output: var(--hs-series-2, color-mix(in srgb, color-mix(in srgb, var(--hs-accent) 50%, var(--hs-ok)) 62%, rgb(var(--hermes-fg-rgb))));
+  /* --hs-series-2 (studio/contrast.mjs) replaces the recipe where it lands too close to the accent in lightness
+     (classic dark 1.1:1, a teal custom theme 1.0:1; integ-matrix-b). */
+  --hs-sys-cost: color-mix(in srgb, var(--hs-warn) 70%, var(--hs-accent));
+}
+html.hs-studio .hs-sys-chart { min-width: 0; }
+html.hs-studio .hs-sys-chart-grid-wrap {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: 180px auto;
+  min-width: 0;
+}
+html.hs-studio .hs-sys-yaxis { position: relative; }
+html.hs-studio .hs-sys-yaxis span {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  color: var(--hs-text-3);
+  font: calc(11px * var(--hs-z))/1 var(--hs-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html.hs-studio .hs-sys-plot { position: relative; min-width: 0; }
+html.hs-studio .hs-sys-chart-svg { display: block; width: 100%; height: 180px; overflow: visible; }
+html.hs-studio .hs-sys-chart-grid line { stroke: var(--hs-sep); stroke-width: 1; shape-rendering: crispEdges; }
+html.hs-studio .hs-sys-chart-grid line.is-base { stroke: rgba(var(--hermes-fg-rgb), 0.22); }
+html.hs-studio .hs-sys-bar { outline: none; cursor: default; }
+html.hs-studio .hs-sys-bar-hit { fill: transparent; }
+html.hs-studio .hs-sys-bar:hover .hs-sys-bar-hit,
+html.hs-studio .hs-sys-bar:focus-visible .hs-sys-bar-hit { fill: rgba(var(--hermes-fg-rgb), 0.06); }
+html.hs-studio .hs-sys-bar:focus-visible .hs-sys-bar-hit { stroke: var(--hs-focus); stroke-width: 1.5; }
+html.hs-studio .hs-sys-seg.is-input { fill: var(--hs-sys-input); }
+html.hs-studio .hs-sys-seg.is-output { fill: var(--hs-sys-output); }
+html.hs-studio .hs-sys-seg.is-input + .hs-sys-seg.is-output { stroke: var(--hs-surface); stroke-width: 1; paint-order: stroke; }
+html.hs-studio .hs-sys-seg.is-cost { fill: var(--hs-sys-cost); }
+html.hs-studio .hs-sys-xaxis { position: relative; grid-column: 2; height: 20px; }
+html.hs-studio .hs-sys-xaxis span {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  color: var(--hs-text-3);
+  font: calc(11px * var(--hs-z))/1 var(--hs-font);
+  white-space: nowrap;
+}
+html.hs-studio .hs-sys-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  width: 150px;
+  padding: 8px 10px;
+  border: 1px solid var(--hs-border);
+  border-radius: 8px;
+  background: var(--hs-surface-raised);
+  box-shadow: var(--hs-shadow-2);
+  color: var(--hs-text-2);
+  font-size: calc(11.5px * var(--hs-z));
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+html.hs-studio .hs-sys-tip[hidden] { display: none; }
+html.hs-studio .hs-sys-tip strong { color: var(--hs-text); font-weight: 600; }
+
+/* Data table behind "Show table" */
+html.hs-studio .hs-sys-table-wrap { max-height: 320px; overflow: auto; border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-sys-table { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--hs-z)); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-sys-table caption { padding: 8px 2px; color: var(--hs-text-3); font-size: calc(11px * var(--hs-z)); text-align: start; }
+html.hs-studio .hs-sys-table th,
+html.hs-studio .hs-sys-table td { padding: 5px 8px; border-bottom: 1px solid var(--hs-sep); text-align: end; white-space: nowrap; }
+html.hs-studio .hs-sys-table thead th { position: sticky; top: 0; background: var(--hs-surface); color: var(--hs-text-3); font-weight: 600; }
+html.hs-studio .hs-sys-table th[scope="row"],
+html.hs-studio .hs-sys-table thead th:first-child { text-align: start; color: var(--hs-text); font-weight: 500; }
+html.hs-studio .hs-sys-table td { color: var(--hs-text-2); }
+
+/* Ranked lists (models, tasks, skills, tools) */
+html.hs-studio .hs-sys-rank { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+html.hs-studio .hs-sys-rank-row { display: grid; gap: 4px; min-width: 0; }
+html.hs-studio .hs-sys-rank-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+html.hs-studio .hs-sys-rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hs-text); font-weight: 500; }
+html.hs-studio .hs-sys-rank-name.is-mono { font-family: var(--hs-mono); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-sys-rank-value { flex: none; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-sys-rank-extra { min-width: 0; }
+html.hs-studio .hs-sys-rank-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-sys-rank-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: 999px; background: rgba(var(--hermes-fg-rgb), 0.07); }
+html.hs-studio .hs-sys-rank-bar > span { position: absolute; inset: 0 auto 0 0; width: calc(var(--hs-sys-fill, 0) * 100%); border-radius: inherit; background: color-mix(in srgb, var(--hs-accent) 70%, transparent); }
+
+/* ---------- Logs ---------- */
+
+html.hs-studio .hs-sys-logs { gap: 10px; }
+html.hs-studio .hs-sys-logs-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-width: 0; }
+html.hs-studio .hs-ui .hs-sys-logs-caption { flex: 1 1 240px; min-width: 0; margin: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-sys-logs-buttons { display: inline-flex; gap: 8px; flex: none; }
+html.hs-studio .hs-sys-logs-content { min-width: 0; }
+html.hs-studio .hs-sys-logs-content .hs-k-mono-lines { max-height: calc(100vh - 300px); min-height: 240px; }
+html.hs-studio .hs-sys-logs-content > .hs-k-empty { padding-block: 40px; }
+
+/* ---------- Maintenance ---------- */
+
+html.hs-studio .hs-sys-result { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--hs-text-2); }
+html.hs-studio .hs-sys-result > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-sys-result-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--hermes-fg-rgb), 0.3); }
+html.hs-studio .hs-sys-result.is-ok .hs-sys-result-dot { background: var(--hs-ok); }
+html.hs-studio .hs-sys-result.is-warn .hs-sys-result-dot { background: var(--hs-warn); }
+html.hs-studio .hs-sys-result.is-danger .hs-sys-result-dot { background: var(--hs-danger); }
+html.hs-studio .hs-sys-result.is-accent .hs-sys-result-dot { background: var(--hs-accent); animation: hs-k-pulse 1.6s ease-in-out infinite; }
+html.hs-studio .hs-sys-maint .hs-k-row-meta { max-width: 40%; }
+html.hs-studio .hs-sys-row-buttons { display: inline-flex; gap: 6px; }
+html.hs-studio .hs-sys-frame.is-compact .hs-sys-row-buttons .hs-k-btn:first-child .hs-k-btn-label { display: none; }
+
+html.hs-studio .hs-sys-restore {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface-sunken);
+}
+html.hs-studio .hs-sys-restore-head { display: flex; align-items: center; gap: 8px; color: var(--hs-text); }
+html.hs-studio .hs-sys-restore-head strong { font-weight: 600; }
+html.hs-studio .hs-ui .hs-sys-restore p { margin: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-ui .hs-sys-restore p.hs-sys-restore-note { color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-sys-restore-cmd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-s);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-sys-restore-cmd code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hs-text); user-select: all; }
+
+/* Reduced motion / transparency */
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-sys-result.is-accent .hs-sys-result-dot { animation: none; }
+}
+html.hs-reduced-motion.hs-studio .hs-sys-result.is-accent .hs-sys-result-dot { animation: none; }
+
+/* Forced colours: bars and meters keep a visible outline */
+@media (forced-colors: active) {
+  html.hs-studio :is(.hs-sys-meter, .hs-sys-rank-bar, .hs-sys-tile, .hs-sys-card) { border: 1px solid CanvasText; }
+  html.hs-studio :is(.hs-sys-meter-fill, .hs-sys-rank-bar > span) { background: Highlight; }
+  html.hs-studio .hs-sys-seg { fill: Highlight; }
+  /* Two system colours, so the series stay apart (integ-matrix-b: identical in forced colours). */
+  html.hs-studio .hs-sys-seg.is-output { fill: CanvasText; }
+  html.hs-studio .hs-sys-legend-item::before { forced-color-adjust: none; background: Highlight; border: 1px solid CanvasText; }
+  html.hs-studio .hs-sys-legend-item.is-output::before { background: CanvasText; }
+}

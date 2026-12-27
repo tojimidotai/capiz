@@ -1,0 +1,159 @@
+/* Capiz › Tools (DESIGN §6.4). Only page-specific layout: the kit (kit.css) draws every component. Uses the
+   Capiz tokens (--hs-*) so all themes, light and dark, custom themes and reduced transparency work. */
+
+html.hs-studio .hs-tools-pane { display: block; padding-top: 6px; }
+html.hs-studio .hs-tools-list.is-dimmed { opacity: 0.6; transition: opacity var(--hs-dur-2) var(--hs-ease); }
+
+/* Rows: a quieter title when the toolset is off; badges sit in the meta slot. */
+html.hs-studio .hs-tools-list .hs-k-row.is-off .hs-k-row-title { color: var(--hs-text-2); }
+html.hs-studio .hs-tools-list .hs-k-row.is-off .hs-k-row-glyph { opacity: 0.6; }
+html.hs-studio .hs-tools-badges { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+html.hs-studio .hs-tools-list .hs-k-row-meta { flex: none; }
+
+/* Shared bits */
+html.hs-studio .hs-tools-note { margin: 0; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-tools-note[hidden] { display: none; }
+html.hs-studio .hs-tools-section { display: grid; gap: 8px; }
+html.hs-studio .hs-tools-section-title { margin: 0; color: var(--hs-text); font: 600 calc(13px * var(--hs-z))/1.3 var(--hs-font); letter-spacing: normal; }
+html.hs-studio .hs-tools-sub-title { margin: 0; color: var(--hs-text-2); font: 600 calc(11.5px * var(--hs-z))/1.3 var(--hs-font); letter-spacing: normal; }
+html.hs-studio .hs-tools-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html.hs-studio .hs-tools-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--hs-border);
+  border-radius: 999px;
+  background: var(--hs-surface-sunken);
+  color: var(--hs-text);
+  font: calc(11.5px * var(--hs-z))/1.5 var(--hs-mono);
+}
+
+/* Radio indicator for providers and terminal backends (the row itself is the click target). */
+html.hs-studio .hs-tools-radio {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--hs-text-3) 80%, transparent);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+html.hs-studio .hs-tools-radio.is-on {
+  border-color: var(--hs-accent);
+  background: radial-gradient(circle, var(--hs-accent) 0 3px, transparent 3.5px);
+}
+
+/* Inspector */
+html.hs-studio .hs-tools-insp { display: grid; gap: 16px; align-content: start; }
+html.hs-studio .hs-tools-insp .hs-k-group { margin: 0; }
+html.hs-studio .hs-tools-insp-head { display: flex; align-items: center; gap: 12px; }
+html.hs-studio .hs-tools-insp-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--hs-accent-soft);
+  color: var(--hs-accent-text);
+}
+html.hs-studio .hs-tools-insp-titles { display: grid; gap: 4px; min-width: 0; }
+html.hs-studio .hs-tools-insp-byline { margin: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-tools-insp-titles .hs-tools-badges { justify-content: flex-start; }
+html.hs-studio .hs-tools-insp-desc { margin: 0; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); line-height: 1.5; }
+html.hs-studio .hs-tools-setup { display: grid; gap: 14px; min-width: 0; }
+html.hs-studio .hs-tools-setup > .hs-k-group { margin: 0; }
+
+/* Inspector rows: help text wraps in the narrow column instead of being cut off. */
+html.hs-studio .hs-tools-wrap :is(.hs-k-row-title, .hs-k-row-subtitle) { overflow: visible; text-overflow: clip; white-space: normal; }
+html.hs-studio .hs-tools-wrap .hs-k-row-main { padding-block: 9px; }
+html.hs-studio .hs-tools-wrap .hs-k-row-lead { align-self: flex-start; margin-top: 1px; }
+html.hs-studio .hs-tools-wrap .hs-k-row-accessory { align-self: center; }
+/* Provider rows: the name on one line, the price/kind and a short tag on up to two lines, the status badge right. */
+html.hs-studio .hs-tools-provider .hs-k-row-main { padding-block: 8px; }
+html.hs-studio .hs-tools-provider .hs-k-row-subtitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.35;
+}
+html.hs-studio .hs-tools-provider .hs-k-row-lead { align-self: flex-start; margin-top: 2px; }
+html.hs-studio .hs-tools-provider .hs-k-row-accessory { padding-inline-end: 10px; }
+html.hs-studio .hs-tools-provider .hs-k-row-meta,
+html.hs-studio .hs-tools-backend .hs-k-row-meta { flex: none; max-width: 40%; }
+html.hs-studio .hs-tools-provider.is-active .hs-k-row-title,
+html.hs-studio .hs-tools-backend.is-active .hs-k-row-title { font-weight: 600; }
+
+/* Provider detail (the focused provider) */
+html.hs-studio .hs-tools-pd {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-tools-pd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+html.hs-studio .hs-tools-pd-head > .hs-k-btn,
+html.hs-studio .hs-tools-pd-head > .hs-k-badge { flex: none; }
+html.hs-studio .hs-tools-pd-titles { display: grid; gap: 2px; min-width: 0; }
+html.hs-studio .hs-tools-pd-name { color: var(--hs-text); font: 600 calc(13.5px * var(--hs-z))/1.3 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-tools-pd-status { margin: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-tools-pd-install { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html.hs-studio .hs-tools-pd-install > .hs-k-btn { flex: none; }
+
+/* Keys */
+html.hs-studio .hs-tools-keys-box { display: grid; gap: 10px; padding-top: 2px; border-top: 1px solid var(--hs-sep); padding-block-start: 12px; }
+html.hs-studio .hs-tools-keys { display: grid; gap: 12px; }
+html.hs-studio .hs-tools-keys-sub { margin: 2px 0 -4px; color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-tools-keys .hs-k-field { gap: 5px; }
+html.hs-studio .hs-tools-key-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+html.hs-studio .hs-tools-key-help { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+html.hs-studio .hs-tools-key-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hs-text-2);
+  font: calc(11px * var(--hs-z))/1.4 var(--hs-mono);
+}
+html.hs-studio .hs-tools-key-foot > .hs-k-btn { flex: none; }
+html.hs-studio .hs-tools-keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.hs-studio .hs-tools-keys-foot > .hs-k-btn { flex: none; }
+html.hs-studio .hs-tools-keys-error[hidden] { display: none; }
+
+/* Models */
+html.hs-studio .hs-tools-models { display: grid; gap: 8px; border-top: 1px solid var(--hs-sep); padding-top: 12px; }
+html.hs-studio .hs-tools-model { display: grid; gap: 6px; justify-items: start; }
+html.hs-studio .hs-tools-model > .hs-k-popup { min-width: 200px; max-width: 100%; }
+
+/* Cards under the list: Terminal and Computer use side by side when there is room. */
+html.hs-studio .hs-tools-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 4px 18px;
+  align-items: start;
+  margin-top: 4px;
+}
+html.hs-studio .hs-tools-cards[hidden] { display: none; }
+html.hs-studio .hs-tools-card { min-width: 0; scroll-margin-top: 64px; border-radius: var(--hs-radius-m); }
+html.hs-studio .hs-tools-card-caption { padding: 0 4px 6px; color: var(--hs-text-3); font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font); }
+html.hs-studio .hs-tools-card > .hs-k-skel,
+html.hs-studio .hs-tools-card > .hs-k-error { margin-bottom: 24px; }
+html.hs-studio .hs-tools-card.is-flash .hs-k-group-list { animation: hs-tools-flash 1.2s var(--hs-ease) 1; }
+@keyframes hs-tools-flash {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02); }
+  25% { box-shadow: 0 0 0 2px var(--hs-focus); }
+}
+html.hs-studio .hs-tools-cu-dot { display: grid; place-items: center; width: 24px; height: 24px; }
+html.hs-studio .hs-tools-check .hs-k-row-meta { color: var(--hs-text-2); }
+html.hs-studio .hs-tools-check .hs-k-row-text { flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-tools-list.is-dimmed { transition: none; }
+  html.hs-studio .hs-tools-card.is-flash .hs-k-group-list { animation: none; }
+}
+html.hs-reduced-motion.hs-studio .hs-tools-card.is-flash .hs-k-group-list { animation: none; }
+@media (forced-colors: active) {
+  html.hs-studio :is(.hs-tools-pd, .hs-tools-chip, .hs-tools-insp-tile) { border: 1px solid CanvasText; }
+  html.hs-studio .hs-tools-radio { border-color: CanvasText; }
+  html.hs-studio .hs-tools-radio.is-on { background: Highlight; border-color: Highlight; }
+}

@@ -1,0 +1,85 @@
+// Capiz (Stage 3, N2): English defaults for 'studio.extras.*', the Settings › Desktop pane (EXTRAS §E1.4,
+// §E2.7, §E3.4, §E4.7, §E5.6, §E6.7). Capiz's own copy; the integrator merges it into lib/locales/en.mjs. Placeholders
+// {name}; plurals {one, other}. Native-only copy (the quick-ask panel, the menu bar menu, native confirms) lives in the
+// Swift files that show it.
+
+export default {
+  paneTitle: 'Desktop',
+  paneSummary: 'Quick ask, the menu bar icon, notifications and what closing the window does.',
+  crumb: 'Settings',
+  back: 'Back to categories',
+  edited: 'Edited',
+
+  // Quick ask
+  quickAskTitle: 'Quick ask',
+  quickAskEnabled: 'Quick ask from anywhere',
+  quickAskEnabledHint: 'Press the shortcut in any app to ask an agent in a small floating panel.',
+  shortcut: 'Shortcut',
+  shortcutChange: 'Change…',
+  shortcutReset: 'Reset',
+  shortcutSpoken: 'Shortcut: {spoken}',
+  shortcutOff: 'Off',
+  shortcutConflict: 'Another app already uses {display}. Choose another shortcut.',
+  shortcutNotChanged: 'The shortcut wasn’t changed.',
+  shortcutRefused: 'That shortcut can’t be used. Choose another one.',
+  askAgent: 'Ask',
+  askAgentDefault: 'The agent new chats use',
+  quickAskNotify: 'Tell me when a quick ask answer is ready',
+  tryIt: 'Try it',
+  quickAskFootnote: 'Works while Capiz is open (also after you close the window when a menu bar icon is kept). Capiz sees only this key combination, never other typing.',
+
+  // When you close the window
+  closeTitle: 'When you close the window',
+  closeQuit: 'Quit Capiz',
+  closeQuitHint: 'Nothing keeps running and no memory is used. Hermes stays up for chat apps.',
+  closeMenubar: 'Keep a small menu bar icon',
+  closeMenubarHint: 'About {mb} MB. Quick ask works; chats and routines aren’t watched, so no notifications.',
+  closeBackground: 'Keep running in the background',
+  closeBackgroundHint: 'About {mb} MB. Notifications and the Dock badge keep working.',
+  closeDeclined: 'Nothing changed. Closing the window still does what it did before.',
+  menuBarIcon: 'Show the menu bar icon while Capiz is open',
+  menuChatNames: 'Show chat names in the menu',
+  menuChatNamesHint: 'Off: the menu shows counts only, for example “1 reply running”.',
+
+  // Notifications
+  notifyTitle: 'Notifications',
+  delivery: 'macOS delivery',
+  deliveryQuiet: 'Quiet: Notification Center only, no banners or sounds yet.',
+  deliveryOn: 'Banners and sounds are on.',
+  deliveryOff: 'Turned off in System Settings.',
+  deliveryDev: 'Development build: notifications are recorded here and never shown.',
+  showBanners: 'Show banners…',
+  openSystemSettings: 'Open System Settings',
+  notifyReplies: 'Replies when you’re away',
+  notifyPrompts: 'When an agent needs your OK or an answer',
+  notifyResults: 'Routine results and Inbox',
+  notifyKanban: 'Kanban cards',
+  notifySystem: 'Hermes stopped or came back',
+  preview: 'Preview',
+  previewShort: 'A short, cleaned-up preview',
+  previewChat: 'Only the chat name',
+  previewNone: 'Nothing but “You have an update”',
+  sound: 'Play a sound',
+  dockBadge: 'Dock badge',
+  dockBadgeNeedsYou: 'Things that need you',
+  dockBadgeNeedsYouAndInbox: 'Things that need you and new results',
+  dockBadgeOff: 'Off',
+  pausedUntil: 'Notifications are paused until {time}.',
+  resume: 'Resume',
+  notifyFootnote: 'Keys, passwords and tokens are removed from every preview; commands show only the program name. Focus and Do Not Disturb are applied by macOS. No notifications after you quit.',
+
+  // Screen capture and drag and drop
+  captureTitle: 'Screen capture and drag and drop',
+  captureKeep: 'Keep a copy of screen captures',
+  captureKeepUntilSent: 'Until Hermes has it',
+  captureKeep7d: 'For 7 days',
+  captureDelete: { one: 'Delete screen captures ({count})…', other: 'Delete screen captures ({count})…' },
+  captureDeleteNone: 'No screen captures are kept',
+  captureDeleteButton: 'Delete…',
+  stripPhotoDetails: 'Remove location and camera details from photos',
+  captureFootnote: 'Links to other files, apps, folders and files that usually hold keys are never attached.',
+
+  // Shared
+  notSaved: 'That change wasn’t saved. Try again.',
+  unavailable: 'These settings need a newer Capiz.',
+};

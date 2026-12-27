@@ -1,0 +1,1088 @@
+# laptop
+Q which laptop should I buy for college? budget about 1000 dollars
+S best laptops for college students 2026 under $1000
+S best college laptop 2026
+S best laptop under 1000 dollars December 2026
+R laptops.example | Laptops for college: our picks for 2026 | For most students we would take the Apple MacBook Air 13 (M4). The keyboard is good, the display is bright and one charge lasts about 18 hours.
+R tech.example | College laptops for every budget, 2026 | The Asus Zenbook 14 OLED, the Acer Swift Go 14, the Lenovo IdeaPad Slim 5 and the MacBook Air, compared by price, weight and performance.
+R gadgets.example | A good laptop for school | Most students are happy with a MacBook Air. If it has to be Windows, take the Asus Zenbook.
+R forum.example | Which laptop for college? | Somebody has 1000 dollars, takes notes and plays some light games. The answers: a Zenbook 14 or an IdeaPad.
+P laptops.example | We would buy the Apple MacBook Air 13 with the M4 chip from 2025. It is light, feels solid and runs through a whole day of lessons. 16GB of memory are enough for most students. For Windows, the ASUS Zenbook 14 OLED of 2025 has a sharp screen and more ports. With less money, the Acer Aspire Go 15 is a fair choice.
+S MacBook Air M4 student price
+S ASUS Zenbook 14 OLED price
+A **Get the MacBook Air 13" (M4).** It fits your budget and lasts a whole day [w1].\n\n| Laptop | Price | Battery | Weight | Good for |\n|---|---:|---:|---:|---|\n| MacBook Air 13 (M4) | $999 | 18 h | 1.24 kg | Most students |\n| ASUS Zenbook 14 OLED | $949 | 13 h | 1.2 kg | Windows |\n| Acer Swift Go 14 | $749 | 12 h | 1.3 kg | Small budgets |\n| Lenovo IdeaPad Slim 5 | $699 | 11 h | 1.5 kg | Typing |\n\n> [!TIP]\n> Ask for the student discount. Apple takes $100 off.
+Q compare the prices of the first two in different shops
+S MacBook Air M4 price Amazon Best Buy December 2026
+S ASUS Zenbook 14 OLED price Best Buy
+S MacBook Air 13 M4 vs ASUS Zenbook 14 OLED price comparison
+R prices.example | Apple MacBook Air 13 with M4, 16GB and 256GB | At Best Buy it costs $899.00 now, $100 less than before.
+R shop.example | Apple MacBook Air 13 from 2025 | On Amazon it costs $849.99 with free delivery. 16GB of memory, 256GB of storage.
+R laptopmaker.example | ASUS Zenbook 14 OLED (UX3405) | From $899, with an Intel Core Ultra 7 and a 14-inch OLED screen in 3K.
+A On Amazon the MacBook Air costs **$849.99**, at Best Buy **$899** [w5][w6]. The Zenbook is $899 at Asus [w7]. Costco and Walmart sometimes go lower.
+Q and at costco?
+S MacBook Air M4 Costco price
+S ASUS Zenbook 14 Costco
+S Costco laptop deals December 2026 MacBook Air
+R warehouse.example | MacBook Air at Costco | Members of Costco pay $869.99, that is $80 less than usual.
+A Costco has the MacBook Air for $869.99 [w8]. You need a membership.
+Q how long does the battery really last?
+S MacBook Air M4 battery life test hours
+S MacBook Air M4 real world battery life review
+S laptop battery life test MacBook Air M4 vs Zenbook 14
+R notebooks.example | Apple MacBook Air 13 M4 in our test | At 150 nits the battery lasted 14 hours and 54 minutes of surfing over WiFi.
+A About **15 hours** of surfing at normal brightness [w9].
+Q does microsoft office run on it?
+S Microsoft Office for Mac Apple silicon student free
+S Microsoft 365 education free students Mac
+S does Microsoft Office work on MacBook Air M4
+# rtx
+Q how much is an rtx 5090 right now
+S RTX 5090 price December 2026
+S NVIDIA GeForce RTX 5090 current price
+S rtx 5090 price
+R parts.example | GeForce RTX 5090 graphics cards | Cards by MSI, ASUS (ROG Astral) and Gigabyte (Aorus), from $2,899.99
+R hardware.example | Why the Nvidia RTX 5090 costs more again | It came out at $1,999. Now shops ask for almost $3,000, because everybody wants GDDR7 memory.
+R bigstore.example | NVIDIA GeForce RTX 5090 Founders Edition, 32GB of GDDR7 | Best Buy lists it for $1,999.99, sold out.
+A About **$2,900 to $3,400** in shops. Nvidia's own Founders Edition costs $1,999, but it is sold out [w3].\n\n## Why so high\n\n- **Memory:** GDDR7 is scarce [w2].\n- **Demand:** many buy it for AI.\n\n| Card | Price | Memory |\n|---|---:|---:|\n| Founders Edition | $1,999 | 32 GB |\n| MSI Ventus | $2,899 | 32 GB |\n| ASUS ROG Astral | $3,359 | 32 GB |
+Q what about the 5080?
+S RTX 5080 price December 2026
+S NVIDIA GeForce RTX 5080 price
+S rtx 5080 vs 5090 price performance
+R parts.example | GeForce RTX 5080 graphics cards | MSI Gaming Trio, Zotac and PNY, from $1,199.99
+R cards.example | NVIDIA GeForce RTX 5080 Founders Edition in our test | About 15% faster than the RTX 4080 Super. It has 16 GB of memory.
+A The 5080 starts at **$1,199** [w5]. It has half the memory and about two thirds of the speed.
+Q is a 850 watt power supply enough for it
+S RTX 5080 power supply requirement 850W
+S RTX 5080 recommended PSU wattage
+S 850 watt PSU enough RTX 5080 Ryzen
+R power.example | Which power supply for an RTX 5080? | The GeForce RTX 5080 takes 360 W. NVIDIA advises a power supply with 850W.
+A Yes. Nvidia recommends 850 W for the 5080 [w7]. For a 5090 take 1000 W.
+Q which one of these two is better for running local llms
+S RTX 5090 vs RTX 5080 local LLM inference
+S best GPU for local LLM 2026 32GB VRAM
+S RTX 5090 llama 70B tokens per second
+# iphone
+Q Is the iPhone 17 Pro worth it if I have a 14?
+S iPhone 17 Pro vs iPhone 14 comparison
+S iPhone 17 Pro review worth upgrading from iPhone 14
+S iPhone 14 vs iPhone 17 Pro upgrade
+R phones.example | iPhone models side by side | The iPhone 17 Pro, the iPhone 17 Pro Max, the iPhone Air and the iPhone 16: sizes, cameras and batteries in one table.
+R guide.example | From an iPhone 14 to an iPhone 17 Pro? | The new one has a 120Hz display, the A19 Pro chip, a telephoto camera with 48MP and a battery that lasts much longer.
+R macnews.example | New since the iPhone 14 | A display that is always on, the Dynamic Island, Camera Control and USB-C.
+A **Yes, if you care about the camera or the battery.** Otherwise the normal iPhone 17 is enough.\n\n| | iPhone 14 | iPhone 17 | iPhone 17 Pro |\n|---|---|---|---|\n| Screen | 60 Hz | 120 Hz | 120 Hz |\n| Chip | A15 Bionic | A19 | A19 Pro |\n| Cameras | 2 | 2 | 3 |\n| Price | | $799 | $1,099 |
+Q how much would I get for mine
+S iPhone 14 trade in value December 2026
+S sell used iPhone 14 128GB price
+S Apple Trade In iPhone 14 value
+R tradein.example | Trade in an old iPhone | Apple gives up to $240 for an iPhone 14 when you buy a new one.
+R used.example | iPhone 14, used | On Swappa private sellers ask for $255 and more.
+A Apple gives up to **$240**, and private buyers pay about $255 on Swappa [w4][w5].
+Q same for the philippines
+S iPhone 14 second hand price Philippines
+S used iPhone 14 price Philippines Carousell Facebook Marketplace
+S iPhone 17 Pro price Philippines Power Mac Center
+R secondhand.example | iPhone 14 in Makati | On Carousell in the Philippines: 128GB, PHP 17,500, with the box, almost like new.
+R phoneshop.example | iPhone 17 Pro | Beyond the Box sells it from ₱79,990.
+A A used iPhone 14 sells for about ₱17,500 on Carousell [w6].
+Q what about color, which one is the most popular
+S iPhone 17 Pro most popular color
+S iPhone 17 Pro Cosmic Orange popularity
+S most popular iPhone 17 Pro colour Cosmic Orange Deep Blue Silver
+Q can i pay it monthly with home credit
+S Home Credit iPhone 17 Pro installment Philippines
+S iPhone 17 Pro installment 0% interest Philippines
+S Home Credit iPhone installment requirements
+# palawan
+Q Plan 5 days in Palawan for two people in February
+S Palawan 5 day itinerary February
+S El Nido Coron 5 days itinerary couple
+S best places to visit in Palawan in February
+R islands.example | Five days in Palawan: Puerto Princesa and El Nido | First day Puerto Princesa. Then the Underground River, the islands of Honda Bay, and in El Nido the Tours A and C.
+R travel.example | What to do in Palawan | The lagoons of El Nido, the shipwrecks of Coron, Port Barton and Nacpan Beach. November to May is the dry season.
+R backpack.example | Our way through Palawan | In February it is dry and sunny, and not too hot. Book the ferries early.
+A ## Five days in Palawan\n\n| Day | Place | What to do |\n|---|---|---|\n| 1 | Puerto Princesa | Arrive, Honda Bay |\n| 2 | Underground River | Boat tour, then van to El Nido |\n| 3 | El Nido | Tour A: Big Lagoon, Secret Lagoon, Shimizu Island |\n| 4 | El Nido | Tour C: Hidden Beach, Matinloc Shrine |\n| 5 | Nacpan Beach | Swim, fly home from Lio Airport |\n\n**February is dry and sunny** [w3]. Expect about ₱35,000 for two without flights.\n\n> [!TIP]\n> Book the Underground River permit two weeks ahead.
+Q how do we get from manila to el nido
+S Manila to El Nido flight AirSWIFT price
+S how to get from Manila to El Nido
+S Manila El Nido Lio Airport flights February 2027
+R flights.example | From Manila to El Nido by plane | AirSWIFT flies every day. One way from PHP 5,500.
+R routes.example | Four ways from Manila to El Nido | By plane to Lio Airport, or by plane to Puerto Princesa and then 5 to 6 hours in a van.
+A Fly straight to El Nido with AirSWIFT, or to Puerto Princesa with Cebu Pacific and take a van for six hours.
+Q hotels near nacpan beach under 3000 pesos
+S Nacpan Beach hotels under 3000 pesos
+S cheap hotels Nacpan Beach El Nido
+S Nacpan Beach accommodation budget
+R hotels.example | Hotels near Nacpan Beach in El Nido | From ₱1,900 a night: Mad Monkey, Nacpan Beach Resort and Jack's Place.
+A Three that fit: **Jack's Place** (₱1,900), **Mad Monkey** (₱1,200 for a bed) and Where to Next [w8].
+Q is mad monkey loud
+S Mad Monkey Nacpan Beach reviews noise
+S Mad Monkey hostel El Nido review party
+S Mad Monkey Nacpan reviews
+Q weather that week?
+S El Nido weather February
+S Palawan weather February rain temperature
+S weather El Nido Palawan February 2027
+Q do we need a permit for the underground river
+S Puerto Princesa Underground River permit 2027
+S Underground River permit how to book
+S Puerto Princesa Subterranean River permit cost
+# kyoto
+Q What is the best time to see cherry blossoms in Kyoto?
+S Kyoto cherry blossom forecast 2027
+S best time cherry blossoms Kyoto
+S Kyoto sakura season 2027 forecast
+R japan.example | Cherry blossoms in Kyoto | Most years the cherry trees in Kyoto are in bloom from the end of March until about April 10.
+R kyoto.example | When do the cherry trees of Kyoto bloom in 2027? | The first flowers around March 24, full bloom around April 1. Good places: Philosopher's Path, Maruyama Park, Arashiyama.
+R weather.example | Sakura dates | The first day of bloom in Kyoto, Osaka and Tokyo, year by year.
+A **Around April 1.** The season runs from late March to about April 10 [w1]. Good places are the Philosopher's Path, Maruyama Park and Arashiyama [w2].
+Q and tokyo?
+S Tokyo cherry blossom forecast 2027
+S Tokyo sakura season 2027
+S best time cherry blossoms Tokyo
+R tokyo.example | Cherry blossoms in Tokyo in 2027 | Full bloom around March 28. Good places: Ueno Park, the Meguro River and Shinjuku Gyoen.
+A About four days earlier: full bloom around **March 28** [w4]. Go to Ueno Park, the Meguro River or Shinjuku Gyoen.
+Q how much is the train between the two
+S Tokyo to Kyoto Shinkansen price 2027
+S Tokyo Kyoto bullet train ticket price Nozomi
+S Shinkansen Tokyo Kyoto fare
+R trains.example | By Shinkansen from Tokyo to Kyoto | A reserved seat costs about ¥14,170 one way. The Nozomi needs 2 hours and 15 minutes.
+A About **¥14,170** one way with the Nozomi, a little over two hours [w5].
+Q is the japan rail pass worth it for that
+S Japan Rail Pass price 2027 worth it
+S JR Pass 7 day price Tokyo Kyoto round trip worth it
+S Japan Rail Pass vs single tickets Tokyo Kyoto Osaka
+Q ok and a ryokan with a private bath in kyoto
+S Kyoto ryokan private onsen bath
+S best ryokan Kyoto private bath price
+S ryokan with private bath Kyoto Arashiyama
+# adobo
+Q How do I cook chicken adobo like my lola did? She used coconut milk
+S chicken adobo with coconut milk recipe
+S adobo sa gata recipe
+S Filipino chicken adobo coconut milk traditional recipe
+R adobo.example | Chicken Adobo sa Gata | Chicken in soy sauce, vinegar, garlic and coconut milk. You need 2 lbs of chicken, 1 1/2 cups of coconut milk, 6 cloves of garlic and some bay leaves.
+R kawali.example | Adobong Manok sa Gata | First cook the chicken in vinegar and soy sauce. The coconut milk comes last, or it curdles.
+R kitchen.example | Chicken adobo | A Filipino classic with vinegar, soy sauce, garlic, bay leaf and peppercorns.
+A ## Adobo sa gata\n\n**For four people, 50 minutes**\n\n- 1 kg chicken thighs\n- 120 ml cane vinegar (Datu Puti)\n- 80 ml soy sauce (Silver Swan)\n- 1 head of garlic\n- 3 bay leaves, 1 teaspoon peppercorns\n- 400 ml coconut milk\n\n1. **Marinate** the chicken for 30 minutes.\n2. **Fry** it until golden.\n3. **Simmer** in the marinade for 25 minutes. Don't stir before the vinegar has boiled.\n4. **Add** the coconut milk and let it thicken.
+Q what can I use instead of cane vinegar? I live in Germany
+S cane vinegar substitute adobo
+S substitute for Filipino cane vinegar Germany
+S where to buy Datu Puti vinegar in Germany
+R pantry.example | Instead of cane vinegar | Take the same amount of rice vinegar or apple cider vinegar.
+A Rice vinegar or apple cider vinegar (*Apfelessig*), the same amount [w4]. Datu Puti is in most Asia shops too.
+Q does it taste better the next day? how long does it keep
+S how long does chicken adobo keep in the fridge
+S chicken adobo coconut milk storage fridge days
+S adobo better next day
+Q what goes with it besides rice
+S what to serve with chicken adobo
+S side dishes for adobo ensaladang talong atchara
+S Filipino side dishes for chicken adobo
+# dune
+Q who plays the emperor in dune part two
+S Dune Part Two cast Emperor
+S who plays Emperor Shaddam IV Dune Part Two
+S Dune: Part Two full cast
+R cast.example | Who plays in Dune: Part Two | Timothée Chalamet is Paul Atreides, Zendaya is Chani, Christopher Walken is the Emperor, and Florence Pugh is his daughter.
+R films.example | Dune: Part Two | The second part of the desert story by Denis Villeneuve came to cinemas in 2024. Christopher Walken plays Shaddam IV.
+A **Christopher Walken** plays Emperor Shaddam IV [w1]. Florence Pugh is his daughter, Princess Irulan.
+Q what else was she in
+S Florence Pugh movies list
+S Florence Pugh filmography
+S Florence Pugh films 2025 2026
+R cast.example | Florence Pugh | She played in Midsommar, Little Women, Oppenheimer, Black Widow and Thunderbolts*. Born in Oxford in January 1996.
+R reviews.example | The movies of Florence Pugh, best first | From Lady Macbeth to Midsommar and Oppenheimer.
+A Florence Pugh was in **Lady Macbeth** (2016), **Midsommar** (2019), **Little Women** (2019), **Black Widow** (2021), **Oppenheimer** (2023) and **Thunderbolts** (2025) [w3].
+Q is midsommar very scary?
+S Midsommar movie how scary parents guide
+S Midsommar scary review
+S Midsommar 2019 horror movie review
+R parents.example | Midsommar: what parents should know | A movie by Ari Aster that stays in the head for days, full of folk customs, with blood, sex and drugs.
+A It is **disturbing rather than scary**: few jumps, a lot of dread, and a few very bloody moments [w5].
+Q when does part three come out
+S Dune Part Three release date
+S Dune 3 Messiah release date Villeneuve
+S Dune Part Three release date December 2026
+R filmnews.example | Dune: Part Three comes on December 18 | The last Dune film by Denis Villeneuve runs in IMAX. Robert Pattinson plays Scytale.
+A **It opened on December 18, 2026** [w6]. Robert Pattinson plays Scytale.
+Q where can i watch the first two
+S where to stream Dune and Dune Part Two
+S Dune Part Two streaming HBO Max Netflix Philippines
+S watch Dune 2021 streaming
+Q how good are the reviews of the new one
+S Dune Part Three reviews
+S Dune Part Three Rotten Tomatoes score
+S Dune Part Three review critics Pattinson
+# nba
+Q did the lakers win last night
+S Lakers score last night
+S Lakers game result December 24 2026
+S Los Angeles Lakers latest game score
+R sports.example | Los Angeles Lakers: scores and numbers | The Lakers beat the Warriors 118-109. Luka Doncic had 38 points and 11 assists.
+R basketball.example | Lakers against Warriors, player by player | LeBron James 21 points, Austin Reaves 24, Stephen Curry 31.
+A **Yes, 118 to 109** against the Golden State Warriors [w1]. Luka Dončić had 38 points.
+Q how many points does he average this season
+S Luka Doncic points per game 2026-27 season
+S Luka Doncic stats this season
+S Luka Dončić season average 2026-27
+R stats.example | Luka Dončić in 2026-27 | For each game 33.4 points, 8.8 rebounds and 8.1 assists.
+A **33.4 points**, 8.8 rebounds and 8.1 assists [w3].
+Q and lebron?
+S LeBron James stats 2026-27 season
+S LeBron James points per game this season
+S LeBron James averages 2026-27
+R stats.example | LeBron James in 2026-27 | 20.1 points, 6.0 rebounds and 7.2 assists.
+A 20.1 points, in his 24th season [w4].
+Q who has the most points ever
+S NBA all time leading scorer list
+S most points in NBA history LeBron James Kareem Abdul-Jabbar
+S NBA career points leaders
+R basketball.example | The most points of all time in the NBA | LeBron James 43,000 and more, Kareem Abdul-Jabbar 38,387, Karl Malone 36,928, Kobe Bryant 33,643.
+A LeBron James, ahead of Kareem Abdul-Jabbar (38,387) and Karl Malone (36,928) [w5].
+Q what is the lakers next game
+S Lakers schedule next game
+S Lakers next game December 2026
+S Los Angeles Lakers schedule December 26 2026
+# soccer
+Q how many goals did haaland score this season
+S Erling Haaland goals 2026-27 season
+S haaland goals this season
+S Haaland stats Premier League 2026/27
+R football.example | Erling Haaland in 26/27 | Manchester City. 24 goals in 21 games this season.
+R league.example | Erling Haaland in the Premier League | 17 goals in 2026/27.
+A **24 goals** in 21 games for Manchester City, 17 of them in the Premier League [w1][w2].
+Q compare him with mbappe and salah
+S Haaland vs Mbappe vs Salah goals 2026-27
+S Kylian Mbappe goals 2026-27 season
+S Mohamed Salah goals 2026/27 season
+R football.example | Kylian Mbappé in 26/27 | Real Madrid. 27 goals in 23 games.
+R goals.example | Mohamed Salah in 2026-27 | 11 goals and 9 assists for Liverpool.
+A | Player | Club | Games | Goals | Assists |\n|---|---|---:|---:|---:|\n| Mbappé | Real Madrid | 23 | 27 | 4 |\n| Haaland | Manchester City | 21 | 24 | 3 |\n| Salah | Liverpool | 20 | 11 | 9 |
+Q whats salahs contract situation
+S Mohamed Salah contract Liverpool 2027
+S Salah contract extension news
+S Mo Salah Liverpool contract expires
+R news.example | Where will Mohamed Salah play? | His contract with Liverpool ends in June 2027. The Saudi club Al-Ittihad would like to have him.
+A It ends in **June 2027** [w5]. Al-Ittihad is said to want him.
+Q when does city play next
+S Manchester City next match
+S Man City fixtures December 2026
+S Manchester City next game Premier League December 2026
+Q who won the ballon dor
+S Ballon d'Or 2026 winner
+S who won Ballon d'Or 2026
+S 2026 Ballon d'Or results
+# nodeerr
+Q npm install fails with ERESOLVE unable to resolve dependency tree, react 19.1.0 and react-leaflet 4.2.1
+S npm ERESOLVE unable to resolve dependency tree react 19 react-leaflet 4.2.1
+S react-leaflet react 19 support peer dependency
+S npm ERESOLVE react-leaflet react 19
+R code.example | react-leaflet and React 19 | react-leaflet v5 works with React 19. Version 4.2.1 asks for react@"^18.0.0".
+R answers.example | npm stops with ERESOLVE at the dependency tree | Install a version that fits your React, or add --legacy-peer-deps.
+R packages.example | react-leaflet for npm | The newest version is 5.0.0. It draws Leaflet maps in React.
+A **Update react-leaflet to version 5.** Version 4.2.1 only works with React 18 [w1].\n\n```bash\nnpm install react-leaflet@5 leaflet@1.9.4\n```\n\nIf something else still needs React 18, add `--legacy-peer-deps` for now.
+Q now i get TypeError: Cannot read properties of undefined (reading 'ReactCurrentOwner')
+S TypeError Cannot read properties of undefined reading 'ReactCurrentOwner' React 19
+S ReactCurrentOwner undefined React 19 fix
+S Cannot read properties of undefined (reading 'ReactCurrentOwner') react-three-fiber
+R code.example | Reading 'ReactCurrentOwner' fails | React 19 no longer has __SECRET_INTERNALS. Take v9 of @react-three/fiber.
+R answers.example | ReactCurrentOwner since the step to React 19 | Some old library reaches into React. The command npm ls react shows which one.
+A An old library still reaches into React 18. Run `npm ls react` to find it. Often it is `@react-three/fiber` below version 9 [w4].
+Q its next.js 14.2.3
+S Next.js 14.2.3 React 19 ReactCurrentOwner
+S Next.js 14 React 19 compatibility
+S upgrade Next.js 14.2.3 to 15 React 19
+R framework.example | From Next.js 14 to Next.js 15 | It needs react and react-dom 19. The command is npx @next/codemod@canary upgrade latest
+A Next.js 14 is made for React 18. Move to **Next.js 15**, or stay on React 18.3.1 with react-leaflet 4 [w6].
+Q how do i go to 15 without breaking everything
+S Next.js 15 upgrade guide codemod
+S Next.js 14 to 15 migration breaking changes async params
+S npx @next/codemod upgrade latest Next.js 15
+Q does leaflet work with turbopack
+S Leaflet Turbopack Next.js 15
+S react-leaflet Next.js 15 Turbopack window is not defined
+S leaflet turbopack issue
+# pyerr
+Q python 3.13 gives me "error: externally-managed-environment" when I pip install pandas on macos
+S python externally-managed-environment pip install pandas macOS
+S error: externally-managed-environment pip macOS Homebrew fix
+S pip externally managed environment Python 3.13
+R answers.example | pip says "externally-managed-environment" | The reason is PEP 668. Make a virtual environment: python3 -m venv .venv
+R python.example | What to do about externally-managed-environment | pip may not change the Python of Homebrew. Take a venv, or pipx.
+A Homebrew protects its own Python (rule **PEP 668**). Make a small separate place for your project:\n\n```bash\npython3 -m venv .venv\nsource .venv/bin/activate\npip install pandas\n```
+Q now ImportError: numpy.core.multiarray failed to import
+S ImportError numpy.core.multiarray failed to import pandas
+S numpy.core.multiarray failed to import numpy 2 pandas fix
+S pandas numpy 2.0 ABI incompatibility multiarray
+R answers.example | numpy.core.multiarray can't be imported | The module was built for NumPy 1.x. Either pip install --upgrade numpy pandas or pip install "numpy<2"
+R code.example | Old modules with numpy 2.0 | Build them again with NumPy 2, or pin numpy<2.
+A pandas and NumPy don't fit each other. `pip install --upgrade pandas numpy` repairs it. If not, pin `numpy<2` [w3].
+Q which pandas version works with numpy 2.1
+S pandas version compatible with numpy 2.1
+S pandas 2.2.3 numpy 2.1 support
+S pandas numpy 2 compatibility version 2.2.2
+R tables.example | News in pandas 2.2.2 | From this version on pandas works with NumPy 2.0.
+A **pandas 2.2.2 or newer** [w5]. For Python 3.13 take 2.2.3.
+Q how do i read an excel file with it, it says missing openpyxl
+S pandas read_excel missing optional dependency openpyxl
+S pandas read_excel openpyxl install
+S ImportError Missing optional dependency 'openpyxl' pandas
+# typhoon
+Q Is there a typhoon coming to the Philippines right now?
+S typhoon Philippines December 2026 PAGASA
+S PAGASA tropical cyclone update today
+S typhoon Philippines latest news
+R storms.example | Storm report | The tropical storm "Wilma" is 540 km east of Surigao City. Near the center the winds reach 75 km/h.
+R manilanews.example | Storm Wilma, hour by hour | Signal No. 1 for Eastern Samar and the Dinagat Islands. It may reach land on Saturday.
+R dailynews.example | Wilma stays as strong as it was | PAGASA thinks that it reaches Eastern Visayas from the Philippine Sea on Saturday.
+A **Yes, Tropical Storm Wilma.** It is about 540 km east of Surigao City and may reach Eastern Visayas on Saturday [w1][w3].\n\n> [!WARNING]\n> Signal No. 1 is up in Eastern Samar and the Dinagat Islands [w2].
+Q will it hit cebu
+S Tropical Storm Wilma Cebu forecast
+S Wilma storm path Cebu landfall
+S Cebu weather warning Wilma December 27 2026
+R cebunews.example | Cebu gets ready for Wilma | Boats may have to stay in port. The north of Cebu may get Signal No. 2.
+A Its center is expected to pass **north of Cebu** on Saturday night. Signal No. 2 is possible in the north of the island [w5].
+Q are flights cancelled? we fly on cebu pacific on saturday
+S Cebu Pacific cancelled flights December 26 2026
+S Cebu Pacific flight cancellations Wilma
+S cancelled flights Saturday Tropical Storm Wilma
+R airline.example | Cancelled flights | On December 26 nobody flies to Siargao, Surigao and Tacloban.
+A So far only flights to Siargao, Surigao and Tacloban are cancelled [w6].
+Q can i rebook for free
+S Cebu Pacific free rebooking typhoon policy
+S Cebu Pacific flight disruption options rebook refund travel fund
+S Cebu Pacific rebooking weather cancellation
+Q what should be in an emergency kit
+S typhoon emergency kit list Philippines
+S go bag checklist typhoon NDRRMC
+S emergency go bag contents
+# iso
+Q What is ISO 27001 and does a small company with 12 people need it?
+S ISO 27001 small company requirements
+S ISO 27001 certification small business necessary
+S what is ISO/IEC 27001:2022
+R standards.example | ISO/IEC 27001:2022 in short | What a company has to do to look after its information. The whole of it is called an information security management system (ISMS).
+R startups.example | Do startups need ISO 27001? | Mostly when customers want to see it. It costs $20,000 to $50,000.
+R consultants.example | ISO 27001 for a small company | Annex A has 93 controls. With few people it takes 3 to 6 months.
+A **Only if customers ask for it.** ISO 27001 is the standard for managing information security [w1].\n\n## What it means\n\n- **Scope:** which part of the company it covers\n- **Risk assessment:** what can go wrong, and how bad it is\n- **Annex A:** 93 controls, from passwords to suppliers\n- **Audit:** two stages by an outside body, then once a year\n\n| | Cost | Time |\n|---|---:|---:|\n| Consultant | $10,000 | 3 months |\n| Tools | $8,000 a year | |\n| Audit | $12,000 | 2 weeks |
+Q what is the difference to soc 2
+S ISO 27001 vs SOC 2 difference
+S SOC 2 vs ISO 27001 small company
+S SOC 2 Type II compared with ISO 27001
+R audits.example | SOC 2 or ISO 27001? | SOC 2 is a report by a CPA, an attestation, and wanted in the US. ISO 27001 is a certification that counts worldwide.
+A SOC 2 is a report by an accountant and mostly asked for in the US. ISO 27001 is a certificate that counts everywhere [w4].
+Q how long does the audit take
+S ISO 27001 audit duration stage 1 stage 2 small company
+S how long does an ISO 27001 certification audit take
+S ISO 27001 audit days 12 employees ISO 27006
+R auditors.example | How many days an ISO 27001 audit takes | ISO/IEC 27006 counts the people: 5 days for up to 10 of them, 6 days for 11 to 15.
+A For 12 people about **6 days** in two stages [w5].
+Q give me a list of certified auditors in manila
+S ISO 27001 certification bodies Philippines
+S ISO 27001 auditors Manila TÜV SÜD BSI SGS
+S accredited ISO 27001 certification body Manila
+R certify.example | TÜV SÜD in the Philippines | Certification and testing, with an office in Mandaluyong.
+R inspect.example | SGS in the Philippines | Certification for ISO 27001, and training, in Makati City.
+A TÜV SÜD, SGS, BSI and Bureau Veritas have offices in Metro Manila.
+Q what does tuv sud charge
+S TÜV SÜD ISO 27001 certification cost Philippines
+S ISO 27001 audit cost Philippines TUV SUD
+S ISO 27001 certification price Philippines peso
+# pagibig
+Q Paano mag-apply ng housing loan sa Pag-IBIG? Magkano ang maximum?
+S Pag-IBIG housing loan requirements maximum amount 2026
+S paano mag-apply Pag-IBIG housing loan
+S Pag-IBIG housing loan application steps
+R housingloan.example | The housing loan of Pag-IBIG | Up to P6 million for members with at least 24 monthly savings, to pay back within 30 years.
+R money.example | Housing loan by Pag-IBIG, a guide | The interest starts at 5.75% a year. Bring the application form, a proof of income and valid IDs.
+R homes.example | Asking Pag-IBIG for a housing loan | First a seminar, then the documents, then the appraisal.
+A Hanggang **₱6 milyon** ang puwedeng hiramin, at hanggang 30 taon ang bayaran [w1].\n\n## Mga hakbang\n\n1. Dapat may 24 na buwang hulog ka.\n2. Mag-fill out ng **Housing Loan Application**.\n3. Ihanda ang **Certificate of Employment**, payslip at dalawang valid ID.\n4. Isumite sa branch o sa **Virtual Pag-IBIG**.\n5. Hintayin ang **Notice of Approval**, mga 17 araw.
+Q magkano ang monthly kung 2 million sa 20 taon
+S Pag-IBIG housing loan calculator 2 million 20 years monthly
+S Pag-IBIG interest rate 2026 2 million 20 years
+S Pag-IBIG housing loan monthly amortization table
+R housingloan.example | What housing loan can I afford? | A calculator: type in the amount, the repricing period and the years.
+A Mga **₱14,328 bawat buwan** sa 6.0% [w4].
+Q pwede ba kung ofw ako sa dubai
+S Pag-IBIG housing loan OFW requirements
+S Pag-IBIG housing loan for OFW in Dubai
+S Pag-IBIG OFW housing loan special power of attorney
+R housingloan.example | Members who work abroad | OFWs apply online. They need a Special Power of Attorney, notarized at the Consulate.
+A Oo. Kailangan ng **Special Power of Attorney (SPA)** mula sa Konsulado sa Dubai [w6].
+Q saan kukuha ng SPA
+S Special Power of Attorney Philippine Consulate Dubai requirements
+S SPA Philippine Consulate General Dubai fee appointment
+S how to get SPA Dubai consulate OFW
+Q mas maganda ba sa bangko, tulad ng BDO
+S BDO home loan vs Pag-IBIG housing loan
+S BDO home loan interest rate 2026
+S Pag-IBIG vs bank housing loan comparison Philippines
+# vios
+Q how much is a toyota vios in the philippines
+S Toyota Vios price Philippines 2026
+S Toyota Vios price list Philippines December 2026
+S toyota vios srp 2026
+R cars.example | Toyota Vios | From ₱744,000: 1.3 J MT, 1.3 XLE CVT, 1.3 XE CVT and 1.5 G CVT.
+R carprices.example | All prices of the Toyota Vios in 2026 | The 1.3 J MT costs ₱744,000, the dearest one ₱1,120,000.
+R wheels.example | A Toyota Vios by the month | A downpayment of ₱74,000, then ₱13,500 a month or more.
+A From **₱744,000** to ₱1,120,000 [w1][w2].\n\n| Variant | Price | Transmission |\n|---|---:|---|\n| 1.3 J MT | ₱744,000 | Manual |\n| 1.3 XLE CVT | ₱908,000 | Automatic |\n| 1.5 G CVT | ₱1,050,000 | Automatic |\n\n**Monthly:** about ₱13,500 for five years.
+Q compare with honda city and nissan almera
+S Toyota Vios vs Honda City vs Nissan Almera Philippines
+S Honda City price Philippines 2026
+S Nissan Almera price Philippines 2026
+R carprices.example | Honda City, Nissan Almera or Toyota Vios? | The City has the largest cabin, the Almera a turbo engine with 1.0 liters.
+R cars.example | Honda City | From ₱973,000: 1.5 S CVT, V CVT and RS CVT.
+A | | Vios | City | Almera |\n|---|---:|---:|---:|\n| Starts at | ₱744,000 | ₱973,000 | ₱830,000 |\n| Engine | 1.3 | 1.5 | 1.0 Turbo |\n| Power | 98 hp | 119 hp | 99 hp |\n| Fuel | 17 km/l | 16 km/l | 18 km/l |
+Q which one uses the least fuel
+S Vios City Almera fuel consumption km/l
+S Nissan Almera fuel consumption real world
+S most fuel efficient subcompact sedan Philippines 2026
+R fueltest.example | How much fuel do small sedans use? | On the highway the Almera 1.0 Turbo went 17.9 km/l.
+A The **Almera**, but only on the highway [w7].
+Q and which has the cheapest parts and service
+S Toyota Vios maintenance cost Philippines
+S Honda City vs Toyota Vios vs Nissan Almera maintenance cost parts
+S cheapest car to maintain Philippines sedan
+Q any problems with the almera turbo?
+S Nissan Almera turbo common problems
+S Nissan Almera 1.0 turbo issues reliability
+S Almera HRA0 engine problems recall
+# bloodpressure
+Q My doctor gave me amlodipine 5 mg. what side effects does it have
+S amlodipine side effects
+S amlodipine 5 mg common side effects
+S amlodipine side effects swelling ankles
+R health.example | Amlodipine and its side effects | Headaches, dizziness, a warm red face, a heart that beats hard, and swollen ankles.
+R clinic.example | Tablets with amlodipine | Ankles or feet may swell. Some people feel dizzy or tired.
+A Common ones are **swollen ankles**, headaches, dizziness and a warm face [w1]. They often pass after a week.\n\n> [!IMPORTANT]\n> Don't stop by yourself. Call a doctor at once for chest pain.
+Q can i take it with grapefruit
+S amlodipine grapefruit interaction
+S grapefruit juice amlodipine safe
+S Amlodipine grapefruit NHS
+R medicines.example | Amlodipine with food and alcohol | Who drinks grapefruit juice has a little more amlodipine in the blood.
+A A little is no problem for most people, but the leaflet says to avoid large amounts [w3].
+Q and ibuprofen?
+S amlodipine ibuprofen interaction
+S amlodipine and ibuprofen blood pressure
+S ibuprofen raises blood pressure NSAID amlodipine
+R medicines.example | Amlodipine and ibuprofen together | Be careful. Ibuprofen and other NSAIDs can raise the blood pressure.
+A Better not for long. Ibuprofen can raise blood pressure [w4]. **Paracetamol** is the safer choice.
+Q what does losartan do differently
+S losartan vs amlodipine difference
+S losartan side effects compared to amlodipine
+S Losartan ARB vs amlodipine calcium channel blocker
+Q what blood pressure is normal at 58
+S normal blood pressure age 58
+S blood pressure target adults over 55 guidelines
+S normal blood pressure by age chart
+# bitcoin
+Q bitcoin price today and what moved it
+S bitcoin price today
+S Bitcoin price December 25 2026 news
+S why did bitcoin move today
+R coins.example | The price of Bitcoin (BTC) in USD | Bitcoin stands at $112,480, which is 2.1% more than 24 hours ago.
+R markets.example | Bitcoin goes up before the holiday | Money went into the ETFs, and many hope that the Federal Reserve cuts rates.
+A **$112,480**, up 2.1 percent since yesterday [w1]. Money going into the ETFs and hopes for lower interest rates moved it [w2].
+Q what was the highest it ever was
+S Bitcoin all time high
+S Bitcoin all-time high price date
+S highest bitcoin price ever October 2025
+R coins.example | Bitcoin at its highest | BTC stood at $126,080 on Oct 06, 2025.
+A **$126,080** on October 6, 2025 [w3].
+Q and ethereum
+S Ethereum price today
+S Ethereum price all time high
+S ETH price December 2026
+R coins.example | The price of Ethereum | ETH stands at $4,120.
+A $4,120 today; the highest was $4,953 in August 2025.
+Q how is it taxed in the philippines
+S cryptocurrency tax Philippines BIR 2026
+S Philippines crypto tax capital gains BIR
+S how is bitcoin taxed Philippines
+# rizal
+Q Tell me about Jose Rizal, short please
+S Jose Rizal biography
+S José Rizal national hero Philippines life
+S Jose Rizal short biography
+R people.example | José Rizal | A physician, writer and patriot of the Philippines. Born in Calamba on June 19, 1861, died in Manila on December 30, 1896.
+R encyclopedia.example | José Rizal | He wrote Noli Me Tángere and El filibusterismo, and was shot at Bagumbayan.
+A José Rizal (1861 to 1896) was a doctor and writer from Calamba. His novels **Noli Me Tángere** and **El filibusterismo** showed how the Spanish rulers and the friars treated Filipinos. He was shot in Manila on December 30, 1896 [w1].
+Q what is the first book about
+S Noli Me Tangere summary
+S Noli Me Tángere plot Crisostomo Ibarra Maria Clara
+S Jose Rizal Noli Me Tangere summary short
+R books.example | Noli Me Tangere: the story in short | Crisóstomo Ibarra comes home from Europe to San Diego and plans a school. With Padre Dámaso, María Clara and Elías.
+A Crisóstomo Ibarra comes home from Europe, wants to build a school, and loses everything: his good name, María Clara and almost his life. **Padre Dámaso** is behind much of it [w3].
+Q who is elias in it
+S Elias Noli Me Tangere character
+S Elías character analysis Noli Me Tangere
+S who is Elias Noli Me Tangere boatman
+R essays.example | Who is Elías? | A boatman. The great-grandfather of Ibarra had brought ruin over his family.
+A A boatman who saves Ibarra's life. Ibarra's great-grandfather had ruined his family [w4].
+Q where was rizal shot exactly and can i visit it
+S where was Jose Rizal executed Luneta Bagumbayan
+S Rizal Park execution site visit opening hours
+S Rizal monument Luneta Manila martyrdom light show
+R parks.example | Rizal Park | Open from 5 AM to 10 PM. In the evening light and sound tell of the martyrdom of Dr. Jose Rizal.
+A In **Rizal Park** (Luneta) in Manila. Life-size statues show the place [w5].
+Q are there good english translations
+S Noli Me Tangere best English translation
+S Noli Me Tangere English translation Harold Augenbraum Penguin
+S best English translation Rizal novels
+# murakami
+Q I liked Norwegian Wood. what else should I read
+S books similar to Norwegian Wood Murakami
+S books like Norwegian Wood
+S Haruki Murakami best books after Norwegian Wood
+R readers.example | After Norwegian Wood | Readers named Kafka on the Shore, South of the Border, West of the Sun, Never Let Me Go and The Bell Jar.
+R bookshop.example | Haruki Murakami: which book first? | Kafka on the Shore, The Wind-Up Bird Chronicle or 1Q84.
+A **South of the Border, West of the Sun** is the closest [w1].\n\n- **Kafka on the Shore:** stranger, with talking cats\n- **Sputnik Sweetheart:** short and sad\n- **Never Let Me Go** by Kazuo Ishiguro: the same quiet grief
+Q is the ishiguro one sad?
+S Never Let Me Go Kazuo Ishiguro review sad
+S Never Let Me Go Ishiguro summary without spoilers
+S Kazuo Ishiguro Never Let Me Go themes
+R novels.example | Never Let Me Go by Kazuo Ishiguro | Three friends grow up at Hailsham, a boarding school. A quiet novel about what one loses.
+A Yes, very, but in a quiet way [w3].
+Q how long is it
+S Never Let Me Go number of pages
+S Never Let Me Go Ishiguro page count
+S Kazuo Ishiguro Never Let Me Go pages paperback
+Q is there a film
+S Never Let Me Go film 2010
+S Never Let Me Go movie Carey Mulligan Keira Knightley
+S Never Let Me Go film adaptation streaming
+R cast.example | Never Let Me Go, the film from 2010 | With Carey Mulligan, Keira Knightley and Andrew Garfield. The director is Mark Romanek.
+A Yes, from 2010, with Carey Mulligan, Keira Knightley and Andrew Garfield [w5].
+Q what about a film of norwegian wood
+S Norwegian Wood film 2010 Tran Anh Hung
+S Norwegian Wood movie review
+S Norwegian Wood film adaptation cast
+# bini
+Q when is the next BINI concert
+S BINI concert 2027 schedule
+S BINI next concert Philippines
+S BINI tour dates 2027 tickets
+R manilanews.example | BINI goes on a world tour in 2027 | Bini begins in the Philippine Arena on February 14, 2027.
+R music.example | BINI | Aiah, Colet, Maloi, Gwen, Stacey, Mikha, Jhoanna and Sheena sing in the Philippine Arena again.
+A On **February 14, 2027** in the Philippine Arena in Bocaue [w1].
+Q how much are the tickets
+S BINI concert Philippine Arena ticket price February 2027
+S BINI 2027 concert ticket prices SM Tickets
+S BINI Philippine Arena tickets
+R tickets.example | BINI World Tour 2027, all seats | VIP ₱15,500, Lower Box ₱9,500, Upper Box ₱4,500, General Admission ₱1,800.
+A From ₱1,800 (General Admission) to ₱15,500 (VIP) [w3].
+Q how do i get to the arena from quezon city by bus
+S Philippine Arena bus from Quezon City
+S how to get to Philippine Arena from Cubao
+S Philippine Arena shuttle concert Trinoma
+R arena.example | The way to the arena | On event days buses go straight there from Trinoma and SM North EDSA.
+A On concert days buses go from Trinoma and SM North EDSA [w4].
+Q hotels nearby
+S hotels near Philippine Arena Bocaue
+S Philippine Arena nearby hotels Bulacan
+S cheap hotels Bocaue Bulacan
+Q who is the youngest member
+S BINI youngest member
+S BINI members ages Sheena
+S BINI Sheena Catacutan birthday
+# schengen
+Q what documents does a filipino need for a schengen visa to germany
+S Schengen visa Germany requirements Filipino 2026
+S Germany tourist visa requirements Philippines VFS Global
+S Schengen visa documents checklist Philippines Germany
+R embassy.example | Schengen visa for Germany, from Manila | Bring the application form, the passport, travel insurance of at least 30,000 euros, proof of funds and a flight reservation.
+R visacenter.example | Germany visa in the Philippines | Appointments in Makati and Cebu. The service fee is PHP 1,300.
+A ## What you need\n\n- [ ] Application form (Videx), signed\n- [ ] Passport, valid three more months\n- [ ] **Travel insurance** with at least €30,000\n- [ ] Bank statements of the last three months\n- [ ] Certificate of Employment and approved leave\n- [ ] Hotel and flight reservation\n\nFee: **€90** [w1].
+Q how much money do i need in the bank
+S Schengen visa Germany proof of funds amount per day
+S Schengen visa bank balance Philippines how much
+S Germany visa show money Filipino tourist
+R visatips.example | How much money for Germany? | Germany wants to see €45 for each day, as proof of sufficient means.
+A Officially **€45 a day** [w3]. Two weeks are €630, but most people show more.
+Q how long is the waiting time for an appointment
+S VFS Global Germany visa appointment waiting time Manila
+S Germany Schengen visa processing time Philippines 2026
+S VFS Makati Germany appointment availability
+Q can i also go to paris with it
+S Schengen visa Germany travel to France
+S can I visit Paris with German Schengen visa
+S Schengen visa issued by Germany enter other countries
+Q what if they reject me
+S Schengen visa Germany rejection appeal remonstration
+S Germany visa refused appeal 2026
+S Schengen visa refusal reasons Philippines
+# coffee
+Q best espresso machine under 500 euros
+S best espresso machine under 500 euros 2026
+S best espresso machine under 500 Euro test
+S espresso machine 500 euro recommendation Sage Bambino Gaggia Classic
+R coffee.example | Espresso machines under $500 | The Breville Bambino Plus, the Gaggia Classic Evo Pro and the De'Longhi Dedica.
+R kaffee.example | Siebträger im Vergleich, 2026 | Sage Bambino Plus, Gaggia Classic Evo und Lelit Anna.
+A **Sage Bambino Plus** (about €399) if it should be easy, **Gaggia Classic Evo Pro** (€449) if you like to learn [w1][w2].\n\n| | Bambino Plus | Classic Evo Pro |\n|---|---|---|\n| Heats up in | 3 seconds | 10 minutes |\n| Milk | Automatic | By hand |\n| Repairs | Hard | Easy |
+Q do I need a grinder too
+S coffee grinder for espresso under 200 euros
+S best espresso grinder budget Baratza Encore ESP
+S do I need a grinder for espresso machine
+R kaffee.example | Welche Kaffeemühle? | Baratza Encore ESP, Eureka Mignon Manuale und 1Zpresso J-Ultra.
+A Yes, it matters more than the machine. The **Baratza Encore ESP** (€199) is enough [w4].
+Q how often do i have to descale the gaggia
+S Gaggia Classic Evo Pro descaling how often
+S Gaggia Classic descale instructions
+S how often descale espresso machine hard water
+Q is the bambino loud
+S Sage Bambino Plus noise level
+S Breville Bambino Plus loud pump dB
+S Bambino Plus review noise
+Q where is it on sale
+S Sage Bambino Plus Angebot
+S Sage Bambino Plus best price Germany
+S Sage Bambino Plus price comparison idealo
+# nginx
+Q nginx 502 bad gateway after ubuntu 24.04 upgrade, php8.3-fpm
+S nginx 502 bad gateway php8.3-fpm ubuntu 24.04
+S 502 Bad Gateway nginx PHP-FPM socket after Ubuntu upgrade
+S php8.3-fpm.sock nginx connect() failed
+R answers.example | 502 Bad Gateway since the upgrade to 24.04 | The socket has a new name: /run/php/php8.3-fpm.sock. Write it behind fastcgi_pass.
+R servers.example | Nginx and the 502 Bad Gateway | See whether PHP-FPM runs: systemctl status php8.3-fpm
+A Your site still points to the old socket. In `/etc/nginx/sites-enabled/default`:\n\n```nginx\nfastcgi_pass unix:/run/php/php8.3-fpm.sock;\n```\n\nThen `sudo nginx -t && sudo systemctl reload nginx` [w1].
+Q log says connect() to unix:/run/php/php8.1-fpm.sock failed (2: No such file or directory)
+S nginx connect() to unix:/run/php/php8.1-fpm.sock failed (2: No such file or directory)
+S php8.1-fpm.sock no such file ubuntu 24.04
+S nginx fastcgi_pass php8.1 to php8.3
+R answers.example | connect() to unix:/run/php/php-fpm.sock failed | No such file? Then ls /run/php/ shows the sockets that are there.
+A That's it: PHP 8.1 is gone. Replace 8.1 with 8.3 in every file of `sites-enabled`.
+Q how do i find all files with that
+S grep recursively find string in nginx config files
+S linux find files containing text grep -r
+S grep -rl fastcgi_pass /etc/nginx
+Q also certbot renew fails with error 1010 now
+S certbot renew error 1010
+S certbot renew fails Ubuntu 24.04 Python 3.12
+S certbot Cloudflare 1010 error renewal
+R certificates.example | Error 1010 | It comes from the Browser Integrity Check of Cloudflare, which blocks the client.
+A Error 1010 comes from **Cloudflare**, not from Certbot [w6].
+Q how do I turn that off for the challenge
+S Cloudflare disable Browser Integrity Check acme-challenge
+S Cloudflare WAF skip rule well-known acme-challenge
+S Cloudflare error 1010 allow Let's Encrypt
+# switch
+Q is there a new zelda for switch 2
+S new Zelda game Nintendo Switch 2
+S Legend of Zelda Switch 2 release date
+S Zelda Switch 2 2027
+R games.example | The next Zelda | In June 2026 Nintendo showed a remake of Ocarina of Time for Switch 2.
+R consoles.example | The Legend of Zelda: Breath of the Wild on Nintendo Switch 2 | The Switch 2 Edition has a sharper picture and a better frame rate.
+A A remake of **Ocarina of Time** was shown in June 2026 [w1]. Until then there are the Switch 2 Editions of *Breath of the Wild* and *Tears of the Kingdom* [w2].
+Q how much is the upgrade if I have the old ones
+S Breath of the Wild Switch 2 Edition upgrade pack price
+S Tears of the Kingdom Nintendo Switch 2 Edition upgrade price
+S Zelda Switch 2 upgrade pack cost
+R consoles.example | Upgrade packs | They cost $9.99 each. With Nintendo Switch Online + Expansion Pack you have them already.
+A **$9.99 each**, or free with Nintendo Switch Online + Expansion Pack [w4].
+Q which other games are good for two people on the couch
+S best couch co-op games Nintendo Switch 2
+S Switch 2 co-op games 2 players split screen
+S best two player games Switch 2 2026
+R games.example | Switch 2 games to play in co-op | Split Fiction, Mario Kart World, Overcooked and Donkey Kong Bananza.
+A **Split Fiction**, *Mario Kart World* and *Donkey Kong Bananza* [w5].
+Q is split fiction too hard for my wife who never plays
+S Split Fiction difficulty beginners non gamer
+S Split Fiction for non-gamers
+S Split Fiction accessibility options skip section
+Q how long is it
+S Split Fiction how long to beat
+S Split Fiction length hours
+S How Long to Beat Split Fiction
+# rules
+Q What is the best electric bike for commuting, and what does the law say about speed?
+S best electric bike commuting 2026
+S e-bike speed limit law US class 1 class 2 class 3
+S best commuter e-bike review
+R bikes.example | E-bikes for the way to work, 2026 | The Aventon Level.3, the Specialized Vado SL 2 and the Ride1Up Prodigy V2.
+R bikelaw.example | The law about e-bikes | The motor of Class 1 and 2 helps up to 20 mph, that of Class 3 up to 28 mph.
+A The **Aventon Level.3** ($1,899) is the best value [w1].\n\n| Class | Speed | Throttle |\n|---|---:|---|\n| Class 1 | 20 mph | No |\n| Class 2 | 20 mph | Yes |\n| Class 3 | 28 mph | No |
+Q how far does the aventon go
+S Aventon Level.3 range test
+S Aventon Level 3 real world range miles
+S Aventon Level.3 battery range review
+R bikes.example | The Aventon Level.3 for commuters | Its battery has 733 Wh, enough for up to 70 miles.
+A Up to 70 miles on paper, 35 to 45 in real life [w4].
+Q what about theft
+S Aventon Level.3 anti-theft GPS
+S best lock for electric bike
+S e-bike theft insurance
+Q same for the specialized
+S Specialized Vado SL 2 range and theft protection
+S Specialized Turbo Vado SL 2 range
+S Specialized Vado SL 2 price
+Q which stores in austin have it
+S Specialized dealer Austin Texas
+S Specialized Vado SL 2 Austin bike shop
+S Trek Specialized store Austin
+# piano
+Q I'm 45 and want to learn piano. digital piano recommendations please
+S best digital piano for beginners 2026
+S best digital piano adult beginner 88 weighted keys
+S digital piano recommendation beginner Yamaha P-225 Roland FP-30X
+R pianos.example | Digital pianos for less than $1000 | Yamaha P-225, Roland FP-30X, Kawai ES120 and Casio PX-S1100.
+R musicshop.example | Digital pianos in black | Yamaha P-225 B, Roland FP-30X BK.
+A **Roland FP-30X** (about $700) feels most like a real piano [w1].\n\n- **Yamaha P-225:** lighter, clear sound\n- **Kawai ES120:** warm sound\n- **Casio PX-S1100:** the smallest
+Q yamaha p-225 vs roland fp-30x
+S Yamaha P-225 vs Roland FP-30X
+S Roland FP-30X vs Yamaha P-225 key action PHA-4 GHC
+S Yamaha P225 Roland FP30X comparison
+R pianos.example | Roland FP-30X or Yamaha P-225? | The keys of the Roland, called PHA-4, are heavier to press. The Yamaha weighs 25 lbs.
+A Roland for the keys, Yamaha for carrying [w3].
+Q good app to learn with it?
+S best piano learning app for adults 2026
+S Simply Piano vs Flowkey vs Pianote
+S piano learning app Roland FP-30X Bluetooth MIDI
+R lessons.example | Learning the piano online | Pianote, Flowkey, Skoove, Simply Piano and Yousician.
+A **Flowkey** or **Pianote** [w5].
+Q what does pianote cost
+S Pianote price subscription 2026
+S Pianote cost per month
+S Pianote membership price
+Q can my neighbours hear it with headphones? the thumping
+S digital piano key noise neighbors apartment headphones
+S digital piano thumping noise neighbours mat
+S Roland FP-30X key noise downstairs
+# manilacebu
+Q cheapest flight from manila to cebu in march
+S cheapest flights Manila to Cebu March 2027
+S Manila Cebu flight price March 2027
+S cheap flights MNL CEB March
+R flights.example | From Manila to Cebu by plane | AirAsia and Cebu Pacific, from ₱1,288 one way.
+R airline.example | Seat sale | For flights until March 31 the base fare is ₱1.
+A From **₱1,288** one way with AirAsia [w1].
+Q and what about the ferry
+S Manila to Cebu ferry 2GO schedule price
+S 2GO Travel Manila Cebu fare 2027
+S ferry Manila Cebu how long
+R ferries.example | 2GO from Manila to Cebu | The trip takes 23 hours and costs ₱1,450 or more.
+A 23 hours with **2GO**, from ₱1,450 [w3].
+Q which area should i stay in, first time
+S where to stay in Cebu first time IT Park Mactan
+S best area to stay Cebu City first time visitors
+S Cebu IT Park vs Mactan hotels
+R hotels.example | Which part of Cebu? | IT Park to eat and go out, Mactan for the beach, Fuente Osmeña for the sights.
+A **IT Park** for food, **Mactan** for the beach [w5].
+Q lechon there, best place?
+S best lechon Cebu City
+S best lechon in Cebu Rico's CnT Zubuchon House of Lechon
+S where to eat lechon Cebu
+R lechon.example | Lechon in Cebu | House of Lechon, Rico's Lechon, CNT, Zubuchon and the market in Carcar.
+A **House of Lechon**, Rico's or the market in Carcar [w6].
+Q is carcar far
+S distance Cebu City to Carcar
+S how to get to Carcar from Cebu City bus
+S Carcar public market lechon directions
+Q same for manila, best lechon
+S best lechon Manila
+S best lechon Metro Manila La Loma
+S La Loma lechon Quezon City
+# worldcup
+Q who won the world cup 2026 and who scored in the final
+S World Cup 2026 final result goalscorers
+S FIFA World Cup 2026 winner
+S 2026 World Cup final score
+R worldcup.example | The final of the FIFA World Cup 2026 | Spain 2, France 1, in the MetLife Stadium. Goals: Yamal and Pedri, and Mbappé for France.
+R news.example | Spain has won the World Cup | On 19 July 2026 Lamine Yamal and Pedri scored against France.
+A **Spain**, 2 to 1 against France on July 19, 2026. Lamine Yamal and Pedri scored for Spain, Kylian Mbappé for France [w1][w2].
+Q how old is yamal
+S Lamine Yamal age
+S Lamine Yamal birthday
+S lamine yamal date of birth
+R encyclopedia.example | Lamine Yamal | A Spanish footballer at Barcelona. He was born on 13 July 2007.
+A **19**. He was born on July 13, 2007 [w3].
+Q youngest ever to score in a final?
+S youngest goalscorer World Cup final Pele
+S youngest player to score in a World Cup final 1958
+S youngest World Cup final scorers list
+R worldcup.example | Pelé | In the final of 1958 in Sweden he scored twice, at the age of 17 years and 249 days.
+A No, **Pelé** was 17 when he scored twice in 1958 [w4].
+Q where is the next one
+S World Cup 2030 host countries
+S FIFA World Cup 2030 Spain Portugal Morocco
+S next FIFA World Cup location
+R worldcup.example | The FIFA World Cup of 2030 | It takes place in Morocco, Portugal and Spain. The first matches are in Uruguay, Argentina and Paraguay.
+A **Morocco, Portugal and Spain** in 2030 [w5].
+Q did the philippines ever qualify
+S Philippines national football team World Cup qualification history
+S Philippines FIFA World Cup qualify
+S Azkals World Cup qualifiers
+# washing
+Q My Samsung washing machine shows 5E, what is that
+S Samsung washing machine error code 5E
+S Samsung washer 5E SE error fix
+S Samsung washing machine 5E drain
+R washers.example | What 5E, SE and 5C mean on a washing machine | The water does not run out. Clean the debris filter and look at the drain hose.
+R repair.example | Samsung washing machine with error 5E | Either the filter of the pump is clogged, or the drain pump DC31-00054A is broken.
+A **It can't pump the water out** [w1].\n\n1. Switch it off and pull the plug.\n2. Open the small door at the bottom and let the water out.\n3. Unscrew the **Debris Filter** and clean it.\n4. Look for a bend in the hose.
+Q did that, still the same. model WW90T4040CE
+S Samsung WW90T4040CE 5E error drain pump
+S Samsung WW90T4040CE drain pump replacement
+S WW90T4040CE pump
+R ersatzteile.example | Laugenpumpe DC31-00054A | Für Samsung WW90T4040CE und andere. 24,90 EUR.
+A Then the **drain pump** is probably broken. The part is DC31-00054A, about €25 [w3].
+Q how do i change it
+S Samsung washing machine replace drain pump DC31-00054A
+S how to replace drain pump Samsung front loader
+S Samsung WW90 drain pump replacement video
+R videos.example | A new drain pump for a Samsung washing machine | First the bottom panel, then two screws and the clamps of the hose.
+A Unplug it, take off the bottom panel, loosen two hoses and two screws, put in the new pump. About 40 minutes [w5].
+Q is it worth it, it is 6 years old
+S repair or replace washing machine 6 years old
+S average lifespan Samsung washing machine
+S washing machine repair cost vs new
+Q ok which new one, quiet, under 600
+S quietest washing machine under 600 euros 2026
+S best washing machine under 600 euro Bosch LG
+S quiet front load washing machine 2026
+# german
+Q What's the difference between seit and vor in German?
+S seit vs vor German grammar
+S difference between seit and vor German
+R deutsch.example | seit and vor | Seit is since, vor is ago.
+A **Seit** is "since" or "for" and goes on until now. **Vor** is "ago" and is over.\n\n- *Ich wohne seit drei Jahren in Berlin.*\n- *Ich bin vor drei Jahren nach Berlin gezogen.*
+Q good free courses for B1?
+S free German B1 course online
+S Deutsche Welle B1 German course free
+S Goethe Institut B1 free practice
+R sprache.example | Learn German for free | Courses from A1 to C1, among them Nicos Weg and Jojo sucht das Glück by DW.
+R deutsch.example | Practise German | Deutsch für dich is free.
+A **Nicos Weg** by Deutsche Welle, free and up to B1 [w2].
+Q how much is the goethe exam in manila
+S Goethe-Zertifikat B1 exam fee Manila 2027
+S Goethe-Institut Philippinen exam price
+S Goethe B1 exam Manila price
+R exams.example | Goethe-Zertifikat B1 in the Philippines | At the Goethe-Institut external candidates pay a fee of ₱11,500.
+A **₱11,500** if you did not take a course there [w4].
+Q what level do i need for nurses
+S German language level nurses recognition B2
+S nurse Germany language requirement B1 B2
+S Triple Win program nurses Philippines German level
+R nurses.example | Nurses for Germany | In some states B1 is enough, in others it has to be B2. The program Triple Win brings nurses from the Philippines.
+A Mostly **B2**; some states accept B1 at first [w5].
+Q tell me more about triple win
+S Triple Win program Philippines nurses requirements 2027
+S Triple Win GIZ DMW nurses Germany
+S Triple Win project application
+# garden
+Q tomatoes with brown spots at the bottom, what is it
+S tomatoes brown spots bottom blossom end rot
+S blossom end rot tomatoes cause
+S tomato brown bottom calcium
+R garden.example | Blossom end rot | The end of the fruit away from the stalk gets dark blotches. It lacks calcium, often because the watering is irregular.
+R tomatoes.example | Tomatoes with blossom end rot | Water evenly. Sprays with calcium do little.
+A **Blossom end rot.** The plant gets too little calcium, mostly because it is watered unevenly [w1].
+Q how often should i water in 35 degrees
+S how often to water tomatoes in hot weather 35 degrees
+S watering tomatoes heat wave
+S water tomato plants 35°C containers
+Q can i still eat them
+S can you eat tomatoes with blossom end rot
+S blossom end rot safe to eat
+Q which varieties get it less
+S tomato varieties resistant to blossom end rot
+S blossom end rot resistant tomatoes cherry San Marzano
+R garden.example | Which tomatoes seldom get blossom end rot? | Cherry tomatoes, Mountain Fresh, Celebrity and Jetsetter. San Marzano has it often.
+A **Cherry tomatoes** almost never get it. Celebrity and Mountain Fresh are good larger ones [w6].
+Q seeds of mountain fresh, where
+S Mountain Fresh tomato seeds buy
+S Mountain Fresh Plus tomato seeds
+S buy Mountain Fresh tomato seeds online
+# nosearchfirst
+Q Give me a plan to get fit in 8 weeks, I'm a beginner
+A ## Your 8 weeks\n\n| Week | Cardio | Strength | Rest |\n|---|---|---|---|\n| 1 to 2 | Walk 30 min, 3x | Squats, Push-ups, 2x | 2 days |\n| 3 to 4 | Jog 20 min, 3x | Add Lunges, Plank | 2 days |\n| 5 to 6 | Jog 30 min, 3x | Add Dumbbells | 2 days |\n| 7 to 8 | Run 5 km | Full Body, 3x | 1 day |\n\n### Nutrition\n\n- **Protein:** 1.6 g per kg\n- **Sleep:** 7 to 8 hours\n- **Water:** 2 liters\n\n### Warm-up\n\nFive minutes: Arm Circles, Leg Swings, Jumping Jacks.\n\n> [!TIP]\n> The app **Couch to 5K** guides you through it.
+Q is couch to 5k free?
+S Couch to 5K app free
+S Couch to 5K NHS app price
+S C25K app free vs paid
+R health.example | Couch to 5K | A running programme for beginners. It costs nothing.
+R apps.example | Couch to 5K, the app for your run training | Free, but it sells things inside.
+A Yes, the one of the British health service (NHS) is free [w1].
+Q what shoes should I buy for it
+S best running shoes for beginners 2026
+S beginner running shoes Couch to 5K
+S running shoes beginner cardio jogging recommendation
+R runners.example | The first running shoes | Brooks Ghost 17, Asics Gel-Nimbus 27 and Nike Pegasus 41.
+A **Brooks Ghost 17** or **Asics Gel-Nimbus 27** [w3].
+Q which dumbbells for the strength part
+S best adjustable dumbbells for beginners
+S dumbbell weight beginner strength training
+S adjustable dumbbells home workout 2026
+R gym.example | Adjustable dumbbells | PowerBlock Elite, Bowflex SelectTech 552 and Nuobell.
+A **Bowflex SelectTech 552**, or two fixed ones with 5 and 10 kg [w4].
+Q how much protein again and from what, i am vegetarian
+S vegetarian protein sources muscle building
+S protein intake per kg strength training vegetarian
+S high protein vegetarian foods list
+R nutrition.example | Vegan protein, where to find it | In tofu, lentils, chickpeas, seitan and quinoa.
+A 1.6 g for each kg: lentils, tofu, eggs, skyr, beans [w5].
+Q can i do squats with bad knees
+S squats with knee pain alternatives
+S squats bad knees exercises beginner
+S strength exercises for bad knees
+Q and sleep, does it really matter
+S sleep and muscle recovery study
+S does sleep affect strength training results
+S sleep hours muscle growth
+# taxus
+Q what are the us federal tax brackets for 2026 single
+S 2026 federal income tax brackets single
+S IRS tax brackets 2026
+S US federal tax brackets tax year 2026 single filer
+R taxes.example | Income tax in 2026 | The rate is 35% for incomes over $256,225 and 37% over $640,600. The standard deduction is $16,100.
+R brackets.example | The tax brackets of 2026 | 10%, 12%, 22%, 24%, 32%, 35% and 37%.
+A | Rate | Taxable Income |\n|---:|---|\n| 10% | up to $12,400 |\n| 12% | $12,401 to $50,400 |\n| 22% | $50,401 to $105,700 |\n| 24% | $105,701 to $201,775 |\n\nThe **Standard Deduction** is $16,100 [w1].
+Q so how much do i pay with 85000 salary
+S federal income tax calculator $85,000 salary 2026 single
+S income tax on 85000 single 2026
+S 85000 salary after taxes 2026
+A Taxable are $85,000 minus $16,100 = **$68,900**. That gives about **$9,870**, or 11.6 percent.
+Q can i lower that with a 401k
+S 401(k) contribution limit 2026
+S 401k tax savings 2026 limit
+S lower taxable income 401(k) traditional 2026
+R taxes.example | 401(k) and IRA in 2026 | The limit is $24,500 for a 401(k) and $7,500 for an IRA.
+A Yes. In 2026 you can put in up to **$24,500** [w3].
+Q and what about state tax in texas and california
+S Texas state income tax
+S California income tax rates 2026 single
+S state income tax Texas vs California 2026
+Q deadline to file?
+S tax filing deadline 2027 federal
+S IRS filing deadline tax year 2026 April 15 2027
+S when are taxes due 2027
+# coffee machine
+Q good espresso machine for a beginner, around 500 dollars
+S best espresso machine for beginners under $500 2026
+S best beginner espresso machine
+R coffee.example | Espresso machines for beginners | We tried 14 espresso machines that cost less than $700. The Breville Bambino Plus was the easiest: warm after three seconds, and it steams the milk by itself. The Gaggia Classic lives long but needs practice.
+R kitchen.example | A first espresso machine | After some hundred cups we would tell most people to take the Breville Bambino Plus. It is small and fast, and its espresso is strong but not bitter. It costs $500.
+R coffeecorner.example | Small espresso machines side by side | With a boiler or a thermoblock, for $300, $500 and $800. The grinder matters more than the machine, so don't spend the whole budget on that.
+R forum.example | First espresso machine, 500 dollars | Most would buy a used Gaggia and a Baratza Encore ESP. Some say that the Bambino is less work when you want a latte in the morning.
+R homebar.example | Nine espresso machines for home, 2026 | Semi automatic, super automatic or manual: what is good and bad about each one, its pressure, the size of its water tank, and who should buy it.
+P coffee.example | So we tried them: with fresh beans, a thermometer in the water, whole milk and oat milk for the steam, and in the end we cleaned each machine by hand. We liked the Bambino Plus best. It costs about $500, its tank holds 64 ounces of water, and the warranty is two years. The drip tray is small and soon full. The machine weighs so little that you have to hold it while you turn the portafilter. The Gaggia Classic Evo Pro costs $450. Its body is made of steel, its portafilter is as large as in a café, and there are parts for it everywhere. To steam milk with it takes beginners some weeks to learn. And buy a grinder too, but not a cheap one with a blade: that is no good for espresso.
+A **Take the Breville Bambino Plus.** It is ready in three seconds and steams milk by itself [w1].\n\n| Machine | Price | Best for | Milk |\n|---|---:|---|---|\n| Breville Bambino Plus | $500 | Beginners | Automatic |\n| Gaggia Classic Evo Pro | $450 | Tinkerers | By hand |\n| De'Longhi Dedica | $300 | Small kitchens | By hand |\n\n> [!TIP]\n> Keep about $200 for a grinder.
+Q which grinder goes with it
+S best grinder for Breville Bambino Plus
+S espresso grinder under $200 2026
+S Baratza Encore ESP vs Breville Smart Grinder Pro
+R grinders.example | Encore ESP by Baratza | It grinds for espresso and for filter. 40 settings, steel burrs of 40 mm, $199.95.
+R kitchen.example | Which coffee grinder? | The Baratza Encore ESP does everything well. The Fellow Opus is prettier, for about the same money.
+R grinders.example | Espresso grinders for less than $200 | The DF54, the Encore ESP, and the Kingrinder K6 for those who like to grind by hand.
+A The **Baratza Encore ESP** ($200) [w6]. By hand: the Kingrinder K6 for $99.\n\n- **Settings:** 40 steps, the first 20 for espresso\n- **Noise:** loud, but short
+Q how loud is it really
+S Baratza Encore ESP noise level dB
+S Encore ESP loud review
+S quiet espresso grinder
+Q ok and beans?
+S best coffee beans for espresso beginners
+S espresso beans medium roast recommendation
+S fresh roasted espresso beans online
+R coffee.example | Coffee beans for espresso | With a medium to dark roast less goes wrong. On the bag, look for the day of the roast, not for a best before date.
+A Take a **medium roast** with a roast date of the last four weeks [w9].
+Q how often do i have to descale the machine
+S Breville Bambino Plus descaling how often
+S descale espresso machine how often
+S Bambino Plus descale instructions
+# basketball
+Q who is the best player in the nba right now?
+S best NBA player right now 2026
+S NBA MVP race December 2026
+R sports.example | Who will be the MVP of the NBA? | Our experts gave their votes: Nikola Jokic first, then Shai Gilgeous-Alexander and Victor Wembanyama.
+R basketball.example | MVP, the list of this week | Who may win the award. There is a new name among the top five.
+R players.example | 100 players of the NBA, best first | We change the list all season. On top are Jokic, Gilgeous-Alexander, Wembanyama, Antetokounmpo and Doncic.
+R stats.example | NBA players in numbers | Who is the most valuable? We count points, rebounds and assists, and how the team plays without him.
+A Most experts say **Nikola Jokic** [w1]. Right behind him: Shai Gilgeous-Alexander and Victor Wembanyama.\n\n| Player | Team | Points | Rebounds | Assists |\n|---|---|---:|---:|---:|\n| Nikola Jokic | Denver Nuggets | 29.1 | 12.4 | 10.8 |\n| Shai Gilgeous-Alexander | Oklahoma City Thunder | 32.0 | 5.0 | 6.4 |\n| Victor Wembanyama | San Antonio Spurs | 26.3 | 11.9 | 4.1 |\n| Luka Doncic | Los Angeles Lakers | 31.5 | 8.2 | 8.9 |
+Q how are the lakers doing
+S Lakers record 2026
+S Los Angeles Lakers standings December 2026
+S Lakers season results
+R sports.example | All games of the Los Angeles Lakers | Their record is 18-11, 5th in the Western Conference. With scores and schedule.
+R basketball.example | News about the Lakers | 41 points by Doncic in the win against the Warriors. LeBron James had a free day.
+A They are **fifth in the West** with 18 wins and 11 losses [w5].
+Q when do they play next
+S Lakers next game schedule
+S Lakers schedule December 2026
+S Los Angeles Lakers next game Christmas
+R basketball.example | When the Lakers play next | Dec 25 at 5 pm against the Houston Rockets, Dec 27 at the Sacramento Kings.
+A Today at 5 pm against the **Houston Rockets** [w7].
+Q who is hurt in houston
+S Houston Rockets injury report
+S Rockets injuries today
+S Houston Rockets injury report December 25
+R courtside.example | Who can't play for the Rockets | Fred VanVleet (knee) is out. Amen Thompson (ankle) is questionable.
+A Fred VanVleet is out, Amen Thompson is questionable [w8].
+Q how much does wemby earn
+S Victor Wembanyama salary 2026
+S Wembanyama contract extension
+S Victor Wembanyama net worth salary
+Q and the slovenian one
+S Luka Doncic salary 2026
+S Luka Doncic contract extension Lakers
+S Luka Doncic contract
+# dinner
+Q what can i cook with chicken thighs and coconut milk
+S chicken thighs coconut milk recipe
+S easy coconut chicken recipe
+R recipes.example | Coconut chicken | Chicken thighs in a thick coconut sauce with lime and coriander. It takes 25 minutes, and rice goes with it.
+R adobo.example | Ginataang Manok | A Filipino dish: chicken in coconut milk with ginger, garlic, onion, papaya and malunggay leaves.
+R recipes.example | Half a can of coconut milk, and now? | 23 ideas for soups, curries and desserts.
+R onepan.example | Chicken from one pan | Put the thighs in with the skin side down until they are brown. Then make the sauce in the same pan.
+A Two easy ones:\n\n## Ginataang Manok\nFilipino chicken in coconut milk [w2].\n\n1. **Brown** the thighs.\n2. **Add** ginger, garlic and onion.\n3. **Simmer** with coconut milk for 25 minutes.\n4. **Finish** with malunggay.\n\n## Thai Red Curry\nCurry paste, coconut milk, fish sauce, basil.\n\n| Dish | Time | Heat |\n|---|---:|---|\n| Ginataang Manok | 45 min | Mild |\n| Thai Red Curry | 30 min | Hot |
+Q the curry one. which paste is good
+S best Thai red curry paste brand
+S Mae Ploy vs Maesri red curry paste
+S red curry paste store bought review
+R kitchen.example | Red curry paste | We tried 8 of them. Maesri is the most fragrant, Mae Ploy has the most salt.
+A **Maesri** smells best, **Mae Ploy** is stronger and saltier [w5].
+Q can i use brown rice with it
+S brown rice with Thai curry
+S how to cook brown rice
+S brown rice water ratio cooking time
+Q how many calories
+S Thai red curry chicken calories
+S calories Thai red curry with rice
+S coconut milk calories per cup
+Q can i freeze it
+S can you freeze Thai red curry
+S freeze curry with coconut milk
+S how long does curry keep in the freezer
+# visa
+Q do i need a visa for japan as a filipino
+S Japan visa requirements for Filipinos 2026
+S Japan tourist visa Philippines
+R embassy.example | Visa for Japan | Filipino citizens need one for every stay. Hand in the papers at an accredited travel agency or at the visa application center.
+R visacenter.example | Japan visa in the Philippines | Appointments, documents and fees, with the addresses in Manila, Cebu and Davao.
+R triptips.example | A visa for Japan, step by step | Tourists need the form, a photo, the birth certificate, a bank certificate, the itinerary and the income tax return. After about a week it is there.
+R manilanews.example | eVisa for Japan | Can residents of the Philippines ask for an electronic visa? What is new this year.
+A **Yes.** Filipinos need a visa for any stay [w1].\n\n### What you need\n- **Passport**, valid and signed\n- **Photo**, 4.5 × 4.5 cm\n- **Bank certificate**\n- **Itinerary**\n- **Income Tax Return**\n\n> [!IMPORTANT]\n> The embassy takes no walk-ins. Go through an agency.
+Q how much money should be in the bank
+S Japan visa bank certificate minimum amount Philippines
+S Japan visa show money Filipino
+S how much bank balance Japan tourist visa
+R triptips.example | How much show money for a Japan visa? | Nobody names an official sum. Many reckon with 10,000 yen a day, which makes about P100,000 for a week.
+A There is no fixed sum. About **₱100,000** for a week is safe [w5].
+Q which agency is cheap
+S cheapest travel agency Japan visa Philippines
+S Reli Tours Japan visa fee
+S accredited travel agencies Japan visa Manila
+R agency.example | Japan visa through Reli Tours | An accredited agency with a branch in SM Megamall. The handling fee is P950.
+A **Reli Tours** takes ₱950 [w6]. Others: Discovery Tour, Attic Tours, Friendship Tours.
+Q when are the cherry blossoms next year
+S cherry blossom forecast 2027 Tokyo Kyoto
+S Japan sakura forecast 2027
+S when do cherry blossoms bloom Japan 2027
+R japan.example | When the cherry trees bloom | Tokyo from March 23, Kyoto from March 26, Sapporo from April 27.
+A Tokyo about **March 23**, Kyoto three days later [w7].
+Q is a rail pass worth it
+S Japan Rail Pass worth it 2027
+S JR Pass price 7 days
+S Tokyo Kyoto Shinkansen price vs JR Pass
+Q hotel in kyoto near the station
+S hotels near Kyoto Station
+S best budget hotels Kyoto Station 2027
+S Kyoto Station hotel cherry blossom season price

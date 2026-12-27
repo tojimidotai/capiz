@@ -1,0 +1,1817 @@
+/* Capiz: desktop window styles (MIT, like the extension UI it adapts).
+ *
+ * Loaded last, after every upstream stylesheet. Upstream files stay untouched; every rule here is scoped:
+ *   html.hs-native   set by native/preload.js at document start (inside the Capiz window)
+ *   html.hs-desktop  set by native/layout.mjs once the sidebar is built (with hs-wide | hs-narrow,
+ *                    hs-sidebar-collapsed, hs-drawer-open, hs-sidebar-anim, hs-resizing, hs-scrolled)
+ * The top band (--hs-titlebar-height, 52px) is native chrome: a transparent title bar with a unified toolbar and
+ * the traffic lights. Clicks there never reach the page, so nothing interactive is placed in it.
+ * Transparent page regions show the window's NSVisualEffectView (sidebar material).
+ *
+ * Design: the extension's visual language (theme tokens, background art and scanline layers) on a Mac window:
+ * translucent sidebar, a centred reading column, 1px theme-line separators, a small consistent corner radius
+ * (6px controls, 10-12px floating surfaces), accent focus rings and selection. Controls use sentence/title case
+ * at normal tracking (section 10); only the brand wordmark keeps the tracked uppercase.
+ */
+
+/* ---------- 0. Tokens ---------- */
+
+/* Animatable sidebar width (the grid column, the main-pane background and the art layers follow it). */
+@property --hs-sidebar-current {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+html {
+  --hs-titlebar-h: 0px;
+  --hs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html.hs-native {
+  --hs-titlebar-h: var(--hs-titlebar-height, 52px);
+}
+html.hs-desktop {
+  --hs-col: clamp(560px, 64vw, 860px);
+  --hs-gutter: clamp(16px, 3vw, 36px);
+  --hs-sep: color-mix(in srgb, var(--hermes-line) 72%, transparent);
+  --hs-hover: rgba(var(--hermes-fg-rgb), 0.07);
+  --hs-press: rgba(var(--hermes-fg-rgb), 0.11);
+  --hs-current: rgba(var(--hermes-accent-rgb), 0.2);
+  --hs-popover-max: 560px;
+  --hs-sidebar-current: var(--hs-sidebar-w, 288px);
+  /* Accent used as text or glyph colour: pale accents of light themes are mixed toward the foreground. */
+  --hs-accent-text: var(--hermes-accent);
+  /* Upstream's global corner token (buttons, inputs, composer, cards): square in the panel, 6px here. */
+  --radius: 6px;
+}
+html[data-hermes-mode="light"].hs-desktop {
+  --hs-accent-text: color-mix(in srgb, var(--hermes-accent) 45%, var(--hermes-fg));
+  --hs-current: rgba(var(--hermes-accent-rgb), 0.34);
+}
+html.hs-desktop.hs-narrow,
+html.hs-desktop.hs-wide.hs-sidebar-collapsed {
+  --hs-sidebar-current: 0px;
+}
+html.hs-desktop.hs-sidebar-anim {
+  transition: --hs-sidebar-current 260ms var(--hs-ease);
+}
+html.hs-desktop.hs-resizing {
+  transition: none;
+}
+
+/* ---------- 1. Native band safety (before and after layout.mjs) ---------- */
+
+/* Startup and first-run setup stay full-window, but their Meander frame and logo start below the title bar:
+   a transparent top border moves the padding box (what the Meander measures and fills) under the band while
+   the background still paints behind the traffic lights. */
+html.hs-native :is(.startup-screen, .onboarding) {
+  border-top: var(--hs-titlebar-h) solid transparent;
+  background-origin: border-box;
+}
+/* Capiz (integrator): on a wide window, first-run setup keeps its full-window frame but its
+   step header and content sit in a centred column (the steps were laid out for a narrow panel). */
+@media (min-width: 900px) {
+  html.hs-native .onboarding > :is(.onboarding-head, .onboarding-preview, .onboarding-stage) {
+    inline-size: min(100%, 920px);
+    justify-self: center;
+  }
+}
+html.hs-native .connect-panel {
+  padding-top: calc(var(--hs-titlebar-h) + 16px);
+}
+html.hs-native .generated-image-lightbox {
+  padding-top: calc(var(--hs-titlebar-h) + 16px);
+}
+html.hs-native .generated-image-lightbox-frame {
+  max-height: calc(100dvh - var(--hs-titlebar-h) - 40px);
+}
+html.hs-native .model-menu[data-selection-target="room-member"] {
+  top: calc(var(--hs-titlebar-h) + 8px);
+  max-height: calc(100vh - var(--hs-titlebar-h) - 20px);
+}
+html.hs-native .operation-toast {
+  top: calc(var(--hs-titlebar-h) + 10px);
+}
+/* Capiz: toasts carry steer outcomes and other sentences; a Mac window does not shout them in
+   spaced mono caps. Same for the dashed "Steer queued" label in the transcript. */
+html.hs-native .operation-toast strong {
+  font-family: var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-native .message.steer-pending-row .message-role {
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* The Nous brand mark strips (other people's branding; their images were removed). */
+html.hs-native .nous-strip {
+  display: none;
+}
+
+/* ---------- 2. Settings: a centred panel with a persistent category list ---------- */
+
+@media (min-width: 720px) {
+  html:is(.hs-native, .hs-desktop) {
+    --hs-settings-w: min(1040px, calc(100vw - 48px));
+    --hs-settings-h: min(760px, calc(100vh - var(--hs-titlebar-h) - 32px));
+    --hs-settings-top: calc(var(--hs-titlebar-h) + max(8px, (100vh - var(--hs-titlebar-h) - var(--hs-settings-h)) / 2 - 4px));
+    --hs-settings-nav-w: 236px;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog {
+    --hs-settings-nav-bg: color-mix(in srgb, var(--hermes-paper) 93%, var(--hermes-ink));
+    /* Header height as sidepanel.js measures it; never below a plausible header while the measure is 0 (hidden). */
+    --hs-settings-head: max(var(--settings-header-height, 60px), 56px);
+    inset: var(--hs-settings-top) 0 auto 0;
+    margin: 0 auto;
+    width: var(--hs-settings-w);
+    max-width: none;
+    height: var(--hs-settings-h);
+    min-height: 0;
+    border: 1px solid rgba(var(--hermes-ink-rgb), 0.16);
+    border-radius: 12px;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.42), 0 8px 24px rgba(0, 0, 0, 0.2);
+    overscroll-behavior: contain;
+    animation: hs-panel-in 220ms var(--hs-ease) backwards;
+  }
+  /* One full-height row shared by the header, the category list and the pane: a sticky box only moves inside its
+     own grid area, so each needs the whole row to stay pinned while the pane scrolls. The header pins at the top;
+     the list and the pane start below it (--settings-header-height is measured by sidepanel.js). */
+  html:is(.hs-native, .hs-desktop) .settings-dialog form {
+    display: grid;
+    grid-template-columns: var(--hs-settings-nav-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+    gap: 0;
+    min-height: 100%;
+    padding: 0;
+    background: linear-gradient(90deg,
+      var(--hs-settings-nav-bg) 0 var(--hs-settings-nav-w),
+      rgba(var(--hermes-ink-rgb), 0.14) var(--hs-settings-nav-w) calc(var(--hs-settings-nav-w) + 1px),
+      var(--hermes-paper) calc(var(--hs-settings-nav-w) + 1px));
+  }
+  html[dir="rtl"]:is(.hs-native, .hs-desktop) .settings-dialog form {
+    background: linear-gradient(270deg,
+      var(--hs-settings-nav-bg) 0 var(--hs-settings-nav-w),
+      rgba(var(--hermes-ink-rgb), 0.14) var(--hs-settings-nav-w) calc(var(--hs-settings-nav-w) + 1px),
+      var(--hermes-paper) calc(var(--hs-settings-nav-w) + 1px));
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > * {
+    grid-column: 2;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: start;
+    padding: 12px 18px 12px 22px;
+    border-bottom-color: rgba(var(--hermes-ink-rgb), 0.14);
+    box-shadow: none;
+  }
+  /* Only one of these shows at a time (home: the release card; otherwise the active pane). */
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > .settings-pane {
+    grid-row: 1;
+    width: 100%;
+    max-width: 880px;
+    padding: calc(var(--hs-settings-head) + 22px) 32px 56px;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > .release-settings {
+    grid-row: 1;
+    margin: calc(var(--hs-settings-head) + 22px) 32px 32px;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsPane-about {
+    min-height: 0;
+  }
+
+  /* The category home becomes the left list; sidepanel.js still hides it on a pane, so it is forced shown. */
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > #settingsCategoryHome,
+  html:is(.hs-native, .hs-desktop) .settings-dialog form > #settingsCategoryHome[hidden] {
+    display: block !important;
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: var(--hs-settings-head);
+    align-self: start;
+    margin-top: var(--hs-settings-head);
+    max-height: calc(var(--hs-settings-h) - var(--hs-settings-head) - 2px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 10px 18px;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-section-head {
+    display: none;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card {
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--hermes-ink);
+    transform: none;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card:hover {
+    background: rgba(var(--hermes-ink-rgb), 0.07);
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card[aria-current="page"] {
+    background: rgba(var(--hermes-accent-rgb), 0.22);
+    color: var(--hermes-ink);
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-icon {
+    inline-size: 26px;
+    block-size: 26px;
+    border-radius: 6px;
+    border-color: rgba(var(--hermes-ink-rgb), 0.16);
+    background: var(--hermes-paper);
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card[aria-current="page"] .settings-category-icon {
+    border-color: var(--hermes-accent);
+    color: var(--hermes-accent);
+  }
+  html[data-hermes-mode="light"]:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card[aria-current="page"] {
+    background: rgba(var(--hermes-accent-rgb), 0.36);
+  }
+  html[data-hermes-mode="light"]:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card[aria-current="page"] .settings-category-icon {
+    color: color-mix(in srgb, var(--hermes-accent) 45%, var(--hermes-ink));
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-copy strong {
+    font-size: calc(12px * var(--hermes-text-zoom, 1));
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-copy small {
+    display: none;
+  }
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-edited {
+    position: static;
+    inset: auto;
+  }
+  /* Inside a pane the list is always there, so the back arrow goes. */
+  html:is(.hs-native, .hs-desktop) .settings-dialog .settings-pane-back {
+    display: none;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog .settings-pane-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog .settings-back-to-top {
+    inset-block-end: calc(100vh - var(--hs-settings-top) - var(--hs-settings-h) + 16px);
+    inset-inline-end: calc((100vw - var(--hs-settings-w)) / 2 + 18px);
+  }
+  html:is(.hs-native, .hs-desktop) .model-menu[data-floating="settings"] {
+    inset-inline: calc((100vw - var(--hs-settings-w)) / 2 + var(--hs-settings-nav-w) + 16px) calc((100vw - var(--hs-settings-w)) / 2 + 16px);
+    border-radius: 10px;
+  }
+  .hs-settings-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 79;
+    background: rgba(0, 0, 0, 0.32);
+    -webkit-backdrop-filter: blur(6px) saturate(1.1);
+    backdrop-filter: blur(6px) saturate(1.1);
+    animation: hs-fade-in 180ms ease backwards;
+  }
+  html[data-hermes-mode="light"] .hs-settings-backdrop {
+    background: rgba(20, 18, 40, 0.18);
+  }
+}
+@media (max-width: 719.98px) {
+  /* Small window: the extension's full-window Settings, kept clear of the title bar. */
+  html.hs-native .settings-dialog {
+    border-top: var(--hs-titlebar-h) solid var(--hermes-paper);
+  }
+  .hs-settings-backdrop {
+    display: none;
+  }
+}
+html:is(.hs-native, .hs-desktop) .settings-dialog .settings-section,
+html:is(.hs-native, .hs-desktop) .settings-dialog :is(.settings-toggle-card, .settings-choice-card, .conn-mode-card, .models-select-card) {
+  border-radius: 8px;
+}
+
+/* ---------- 3. Desktop shell ---------- */
+
+html.hs-desktop,
+html.hs-desktop body {
+  background: transparent;
+}
+html.hs-desktop body {
+  -webkit-font-smoothing: antialiased;
+}
+html.hs-desktop .shell {
+  grid-template-columns: var(--hs-sidebar-current) minmax(0, 1fr);
+  grid-template-rows: minmax(var(--hs-titlebar-h), auto) minmax(0, 1fr) auto;
+  /* Sidebar column transparent (window vibrancy), main pane on the theme background. */
+  background: linear-gradient(90deg, transparent 0 var(--hs-sidebar-current), var(--hermes-app-bg) var(--hs-sidebar-current));
+  /* Bot Mode deck, profile sheet and group modals pin under this (upstream measures the topbar). */
+  --topbar-height: var(--hs-titlebar-h);
+}
+html.hs-desktop.hs-narrow .shell {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--hermes-app-bg);
+}
+/* The sidebar stays on the left in right-to-left languages too: the native title bar is not mirrored. */
+html[dir="rtl"].hs-desktop .shell {
+  direction: ltr;
+}
+html[dir="rtl"].hs-desktop .shell > * {
+  direction: rtl;
+}
+html.hs-desktop .shell > #hsSidebar {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+html.hs-desktop .shell > .app-scroll {
+  grid-column: 2;
+  grid-row: 2;
+}
+html.hs-desktop .shell > .bottom-dock {
+  grid-column: 2;
+  grid-row: 3;
+}
+html.hs-desktop.hs-narrow .shell > :is(.app-scroll, .bottom-dock) {
+  grid-column: 1;
+}
+/* The old in-panel top bar. Natively it becomes an invisible box exactly over the title-bar band: its buttons stay
+   in the DOM (sidepanel.js moves some of them into the startup dock), and upstream code that measures it (composer
+   popover ceiling, Bot Mode deck top) reads the band. In a plain browser it shows only in the narrow layout. */
+html.hs-desktop.hs-native .shell > .topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 0;
+  height: var(--hs-titlebar-h);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+html.hs-desktop:not(.hs-native).hs-wide .shell > .topbar {
+  display: none;
+}
+html.hs-desktop:not(.hs-native).hs-narrow .shell > .topbar {
+  grid-column: 1;
+  grid-row: 1;
+}
+/* Background art and scanlines belong to the main pane. */
+html.hs-desktop .shell::before,
+html.hs-desktop .shell::after {
+  left: var(--hs-sidebar-current);
+}
+
+/* ---------- 4. Sidebar ---------- */
+
+html.hs-desktop #hsSidebar {
+  position: relative;
+  z-index: 35;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--hermes-fg);
+  background: color-mix(in srgb, var(--hermes-app-bg) 52%, transparent);
+  box-shadow: inset -1px 0 0 var(--hs-sep);
+}
+html.hs-desktop .hs-sidebar-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: var(--hs-sidebar-w, 288px);
+  height: 100%;
+  padding: calc(var(--hs-titlebar-h) + 2px) 10px 10px;
+  /* Slides out as the column closes, so the content never reflows mid-animation. */
+  transform: translateX(calc(var(--hs-sidebar-current) - var(--hs-sidebar-w, 288px)));
+}
+/* Labels of buttons and rows are not text to select: a double click on New chat marked its word. */
+html.hs-desktop .hs-sidebar-inner :is(button, a) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.hs-desktop .hs-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 0 6px;
+  color: var(--hermes-fg);
+  font: 600 calc(10px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-brand, var(--hermes-font-ui));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.hs-desktop .hs-brand-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  /* The theme's brand fill (a gradient in the Capiz theme), else the accent. */
+  background: var(--hermes-brand-mark, var(--hs-accent-text));
+  -webkit-mask: url("../assets/img/studio-mark.svg") center / contain no-repeat;
+  mask: url("../assets/img/studio-mark.svg") center / contain no-repeat;
+}
+html.hs-desktop.hs-brand-mark-missing .hs-brand-mark {
+  display: none;
+}
+html.hs-desktop .hs-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.hs-desktop .hs-brand-name b {
+  font-weight: 600;
+  color: var(--hs-accent-text);
+}
+
+/* Sidebar buttons (own components: they opt out of upstream's inverted button hover and press nudge). */
+html.hs-desktop :is(.hs-side-new, .hs-side-item) {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  width: 100%;
+  padding: 0 10px;
+  text-align: start;
+  transform: none;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+html.hs-desktop :is(.hs-side-new, .hs-side-item):active {
+  transform: none;
+}
+html.hs-desktop .hs-side-new {
+  min-height: 34px;
+  border: 1px solid rgba(var(--hermes-accent-rgb), 0.38);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.22), rgba(var(--hermes-accent-rgb), 0.12));
+  color: var(--hermes-fg);
+  /* Capiz: a Mac push button label (sentence case, normal tracking), not the panel's tracked caps. */
+  font: 600 calc(12.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.18);
+}
+html.hs-desktop .hs-side-new:is(:hover, :focus-visible) {
+  border-color: rgba(var(--hermes-accent-rgb), 0.62);
+  background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.32), rgba(var(--hermes-accent-rgb), 0.2));
+  color: var(--hermes-fg);
+}
+html.hs-desktop .hs-side-new:active {
+  background: rgba(var(--hermes-accent-rgb), 0.34);
+}
+html.hs-desktop .hs-side-item {
+  min-height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.86));
+  font: 500 calc(12px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+html.hs-desktop .hs-side-item:is(:hover, :focus-visible) {
+  border: 0;
+  background: var(--hs-hover);
+  color: var(--hermes-fg);
+}
+html.hs-desktop .hs-side-item:active {
+  background: var(--hs-press);
+}
+html.hs-desktop .hs-side-item.is-active {
+  background: var(--hs-current);
+  color: var(--hermes-fg);
+}
+html.hs-desktop .hs-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+html.hs-desktop .hs-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+html.hs-desktop .hs-side-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.hs-desktop .hs-kbd {
+  font: 500 calc(10px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  /* Tuned to AA on the sidebar by studio/contrast.mjs (integ-matrix-b: 2.5-3.6:1 at 0.42). */
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+}
+html.hs-desktop .hs-sidebar-foot {
+  display: grid;
+  gap: 1px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hs-sep);
+}
+
+/* Resize handle: an invisible strip on the sidebar edge that lights the separator in the accent. */
+html.hs-desktop .hs-sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+html.hs-desktop .hs-sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  background: transparent;
+  transition: background 140ms ease;
+}
+html.hs-desktop .hs-sidebar-resizer:is(:hover, :focus-visible)::after,
+html.hs-desktop.hs-resizing .hs-sidebar-resizer::after {
+  background: rgba(var(--hermes-accent-rgb), 0.85);
+}
+html.hs-desktop.hs-resizing,
+html.hs-desktop.hs-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+html.hs-desktop:is(.hs-narrow, .hs-sidebar-collapsed) .hs-sidebar-resizer {
+  display: none;
+}
+
+/* Narrow window: the sidebar is an overlay drawer over the chat. */
+.hs-drawer-scrim {
+  display: none;
+}
+html.hs-desktop.hs-narrow #hsSidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 125;
+  width: min(320px, 88vw);
+  background: color-mix(in srgb, var(--hermes-app-bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: inset -1px 0 0 var(--hs-sep), 18px 0 48px rgba(var(--hermes-shadow-rgb), 0.32);
+  transform: translateX(calc(-100% - 56px));
+}
+html.hs-desktop.hs-narrow.hs-drawer-open #hsSidebar {
+  transform: none;
+}
+html.hs-desktop.hs-narrow .hs-sidebar-inner {
+  width: 100%;
+  transform: none;
+}
+html.hs-desktop.hs-narrow .hs-drawer-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 124;
+  background: rgba(var(--hermes-shadow-rgb), 0.32);
+  opacity: 0;
+  pointer-events: none;
+}
+html.hs-desktop.hs-narrow.hs-drawer-open .hs-drawer-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.hs-desktop.hs-sidebar-anim.hs-narrow #hsSidebar {
+  transition: transform 260ms var(--hs-ease);
+}
+html.hs-desktop.hs-sidebar-anim .hs-drawer-scrim {
+  transition: opacity 260ms ease;
+}
+
+/* ---------- 5. Chats list (the extension's #sessionMenu, moved into the sidebar) ---------- */
+
+/* sidepanel.js hides the drawer after a pick or an outside click; in the sidebar it stays shown. */
+html.hs-sidebar-mode #sessionMenu[hidden] {
+  display: grid !important;
+}
+html.hs-desktop #hsSidebar #sessionMenu {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar #sessionSearchInput {
+  grid-row: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  margin: 0 0 8px;
+  padding: 5px 10px 5px 29px;
+  border: 1px solid rgba(var(--hermes-fg-rgb), 0.1);
+  border-radius: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3 3'/%3E%3C/svg%3E") no-repeat 9px 50% / 13px 13px, rgba(var(--hermes-fg-rgb), 0.07);
+  color: var(--hermes-fg);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  box-shadow: none;
+}
+html[dir="rtl"].hs-desktop #hsSidebar #sessionSearchInput {
+  padding: 5px 29px 5px 10px;
+  background-position: calc(100% - 9px) 50%, 0 0;
+}
+html.hs-desktop #hsSidebar #sessionSearchInput::placeholder {
+  color: rgba(var(--hermes-fg-rgb), 0.5);
+}
+html.hs-desktop #hsSidebar #sessionSearchInput:focus {
+  border-color: rgba(var(--hermes-accent-rgb), 0.7);
+  background-color: rgba(var(--hermes-fg-rgb), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--hermes-accent-rgb), 0.25);
+}
+/* Recents | Projects as a segmented control. */
+html.hs-desktop #hsSidebar #sessionMenuTabs {
+  grid-row: 2;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(var(--hermes-fg-rgb), 0.07);
+}
+html.hs-desktop #hsSidebar .session-menu-tab {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.66));
+  /* Capiz: segmented-control labels in title case at normal tracking. */
+  font: 500 calc(11.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+html.hs-desktop #hsSidebar .session-menu-tab + .session-menu-tab {
+  border-inline-start: 0;
+}
+html.hs-desktop #hsSidebar .session-menu-tab:not([aria-pressed="true"]):is(:hover, :focus-visible) {
+  background: rgba(var(--hermes-fg-rgb), 0.05);
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .session-menu-tab[aria-pressed="true"],
+html.hs-desktop #hsSidebar .session-menu-tab[aria-pressed="true"]:is(:hover, :focus-visible) {
+  background: rgba(var(--hermes-fg-rgb), 0.16);
+  color: var(--hermes-fg);
+  box-shadow: 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.2), inset 0 0 0 0.5px rgba(var(--hermes-fg-rgb), 0.12);
+}
+html[data-hermes-mode="light"].hs-desktop #hsSidebar .session-menu-tab[aria-pressed="true"] {
+  background: var(--hermes-paper);
+  color: var(--hermes-ink);
+}
+html.hs-desktop #hsSidebar .session-menu-tab:focus-visible {
+  outline: 2px solid rgba(var(--hermes-accent-rgb), 0.9);
+  outline-offset: 0;
+}
+html.hs-desktop #hsSidebar :is(#sessionMenuList, #projectsPanel) {
+  grid-row: 3;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 2px 6px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.hs-desktop #hsSidebar :is(#sessionMenuList, #projectsPanel)::-webkit-scrollbar {
+  width: 10px;
+}
+html.hs-desktop #hsSidebar :is(#sessionMenuList, #projectsPanel)::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: rgba(var(--hermes-fg-rgb), 0.24);
+  background-clip: padding-box;
+}
+html.hs-desktop #hsSidebar :is(#sessionMenuList, #projectsPanel)::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--hermes-fg-rgb), 0.38);
+}
+/* Source groups (CLI, Desktop, Telegram, ...): Mac sidebar section headers (small, semibold, secondary colour,
+   sentence case as written). */
+html.hs-desktop #hsSidebar .session-group-title {
+  padding: 12px 8px 4px;
+  color: rgba(var(--hermes-fg-rgb), 0.5);
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-desktop #hsSidebar .session-group-toggle {
+  min-height: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 600;
+  transform: none;
+}
+html.hs-desktop #hsSidebar .session-group-toggle:is(:hover, .open, :focus-visible) {
+  background: transparent;
+  color: rgba(var(--hermes-fg-rgb), 0.82);
+}
+html.hs-desktop #hsSidebar .session-group-toggle strong {
+  font-weight: 500;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--hermes-fg-rgb), 0.4);
+}
+/* Chat rows: rounded selection, hover actions, the running pulse kept. */
+html.hs-desktop #hsSidebar .session-menu-list .session-option-row:not(.renaming) {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 1px 0;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+html.hs-desktop #hsSidebar .session-menu-list .session-option-row:not(.renaming):hover {
+  background: var(--hs-hover);
+}
+html.hs-desktop #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming) {
+  background: var(--hs-current);
+  box-shadow: inset 2px 0 0 var(--hermes-accent);
+}
+html.hs-desktop #hsSidebar .session-menu-list .session-option-row[data-live-state="running"]:not(.renaming) {
+  border: 0;
+  background: rgba(var(--hermes-accent-rgb), 0.13);
+  box-shadow: inset 2px 0 0 var(--hermes-accent);
+}
+html.hs-desktop #hsSidebar .session-option-row:not(.renaming) > .session-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 30px;
+  padding: 6px 6px 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(var(--hermes-fg-rgb), 0.92);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  transform: none;
+}
+html.hs-desktop #hsSidebar .session-option-row:not(.renaming) > .session-option:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .session-option-row.selected > .session-option {
+  color: var(--hermes-fg);
+}
+html.hs-desktop #hsSidebar .session-option-row:not(.renaming) > .session-actions {
+  display: none;
+  flex: none;
+  gap: 3px;
+}
+html.hs-desktop #hsSidebar .session-option-row:not(.renaming):is(:hover, :focus-within) > .session-actions {
+  display: inline-flex;
+}
+html.hs-desktop #hsSidebar .session-action-button {
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: calc(8.5px * var(--hermes-text-zoom, 1));
+}
+/* Inline rename (Capiz): a Finder-style field in the UI font across the whole row, with one focus ring
+   (the field's); Save / Cancel wrap to a compact line under it. Enter saves, Escape cancels. */
+html.hs-desktop #hsSidebar .session-option-row.renaming {
+  margin: 2px 0;
+  padding: 2px 0 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+html.hs-desktop #hsSidebar .session-rename-line {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+html.hs-desktop #hsSidebar .session-rename-editor .session-rename-input,
+html.hs-desktop #hsSidebar .session-rename-editor .session-rename-input:is(:focus, :focus-visible) {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgba(var(--hermes-accent-rgb), 0.8);
+  border-radius: 6px;
+  background: var(--hermes-input-bg, var(--hermes-paper));
+  color: var(--hermes-fg);
+  font: 400 calc(12px * var(--hermes-text-zoom, 1))/normal var(--hermes-font-ui);
+  letter-spacing: normal;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--hermes-accent-rgb), 0.28);
+}
+html.hs-desktop #hsSidebar .session-rename-actions {
+  margin-inline-start: auto;
+}
+html.hs-desktop #hsSidebar .session-rename-actions .session-action-button {
+  min-height: 22px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+}
+html.hs-desktop #hsSidebar .session-rename-status {
+  font: calc(10.5px * var(--hermes-text-zoom, 1))/1.35 var(--hermes-font-ui);
+}
+/* While a row is being renamed, the field's ring is the only focus indicator in the list. */
+html.hs-desktop #hsSidebar #sessionMenuList:has(.session-option-row.renaming) .session-option:focus-visible {
+  outline: none;
+}
+/* Row focus ring drawn inside the row (an outset ring overlapped the neighbouring rows). */
+html.hs-desktop #hsSidebar .session-option-row > .session-option:focus-visible {
+  outline-offset: -2px;
+}
+html.hs-desktop #hsSidebar .projects-option {
+  border-radius: 7px;
+}
+html.hs-desktop #hsSidebar #sessionMenu > footer {
+  grid-row: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--hs-sep);
+}
+html.hs-desktop #hsSidebar #sessionMenu > footer[hidden] {
+  display: none;
+}
+/* The sidebar's own New chat button replaces the footer's "new session" row. */
+html.hs-desktop #hsSidebar #createSessionButton {
+  display: none;
+}
+html.hs-desktop #hsSidebar #sessionMenu > footer button {
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(var(--hermes-fg-rgb), 0.68);
+  font-size: calc(10.5px * var(--hermes-text-zoom, 1));
+  transform: none;
+}
+html.hs-desktop #hsSidebar #sessionMenu > footer button:is(:hover, :focus-visible) {
+  background: var(--hs-hover);
+  color: var(--hermes-fg);
+}
+
+/* ---------- 6. Main pane: centred column, floating composer ---------- */
+
+html.hs-desktop .shell > .app-scroll {
+  /* Bottom padding clears the 40px fade above the dock, so the end of the transcript is never under it. */
+  padding: 16px var(--hs-gutter) 34px;
+  gap: 12px;
+  /* A hairline under the title bar once the transcript has scrolled (layout.mjs sets hs-scrolled). */
+  border-top: 1px solid transparent;
+  transition: border-color 160ms ease;
+}
+html.hs-desktop.hs-scrolled .shell > .app-scroll {
+  border-top-color: var(--hs-sep);
+}
+/* The scroller stays full width (its overlay thumb rides the pane edge); its content is a centred column.
+   Full-window overlays that live in it (startup, setup, connect) keep their own geometry. */
+html.hs-desktop .app-scroll > :not(.startup-screen):not(.onboarding):not(.connect-panel) {
+  width: 100%;
+  max-inline-size: var(--hs-col);
+  margin-inline: auto;
+}
+html.hs-desktop .shell > .bottom-dock {
+  padding: 2px var(--hs-gutter) 14px;
+  border-top: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The transcript fades into the dock instead of ending at a hard edge. */
+html.hs-desktop .shell > .bottom-dock::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  /* Capiz: tall enough (40px) that a line scrolling under the composer fades out instead of being cut;
+     eased stops avoid a visible band. */
+  height: 40px;
+  pointer-events: none;
+  background: linear-gradient(to top,
+    var(--hermes-app-bg) 0%,
+    color-mix(in srgb, var(--hermes-app-bg) 82%, transparent) 30%,
+    color-mix(in srgb, var(--hermes-app-bg) 42%, transparent) 65%,
+    transparent 100%);
+}
+html.hs-desktop .bottom-dock > :not(.jump-to-latest):not(.model-menu):not(.context-popover) {
+  width: 100%;
+  max-inline-size: var(--hs-col);
+  justify-self: center;
+}
+html.hs-desktop .bottom-dock #composer {
+  border-color: color-mix(in srgb, var(--hermes-line-strong) 60%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(var(--hermes-shadow-rgb), 0.22), 0 1px 3px rgba(var(--hermes-shadow-rgb), 0.16);
+}
+/* Capiz (integrator): the panel's 36px/68px side padding left room for icons beside the first
+   line; here the attach, model and send controls sit on the bottom row (padding-bottom keeps text off
+   it), so the prompt text starts at the card's edge. */
+html.hs-desktop .bottom-dock #promptInput {
+  padding-left: 14px;
+  padding-right: 20px;
+}
+html.hs-desktop .bottom-dock :is(.task-stack, .subagent-stack) {
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Jump to latest: a small material capsule (blurred translucent backing, hairline border, soft shadow) so the
+   transcript behind it never shows through the label. */
+html.hs-desktop .jump-to-latest {
+  min-block-size: 30px;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--hermes-fg) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hermes-app-bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  color: var(--hermes-fg);
+  box-shadow: 0 8px 24px rgba(var(--hermes-shadow-rgb), 0.3), 0 1px 3px rgba(var(--hermes-shadow-rgb), 0.2),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+  font: 500 calc(12px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-desktop .jump-to-latest:is(:hover, :focus-visible) {
+  border-color: rgba(var(--hermes-accent-rgb), 0.6);
+  background: color-mix(in srgb, var(--hermes-app-bg) 92%, var(--hermes-fg));
+  color: var(--hermes-fg);
+}
+html.hs-desktop .jump-to-latest svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* Composer pop-ups: still anchored to the composer card by upstream's --hermes-composer-* values, capped in width.
+   Model, commands, skills, profile and room pickers open from the left of the card; context from its right. */
+html.hs-desktop :is(.model-menu, .context-popover, .quick-more-menu, .skill-menu, .profile-switch-menu, .room-member-popover, .attach-menu) {
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(var(--hermes-shadow-rgb), 0.34), 0 2px 8px rgba(var(--hermes-shadow-rgb), 0.18);
+}
+html.hs-desktop :is(.quick-more-menu, .skill-menu, .profile-switch-menu, .room-member-popover, .attach-menu) {
+  overflow: hidden auto;
+}
+html.hs-desktop :is(#quickMoreMenu, #skillMenu, #profileSwitchMenu, #roomMemberPopover, #modelMenu:not([data-floating]):not([data-selection-target="assist"]):not([data-selection-target="room-member"])) {
+  width: min(var(--hermes-composer-width, 560px), var(--hs-popover-max));
+}
+html.hs-desktop #contextPopover {
+  width: min(var(--hermes-composer-width, 560px), var(--hs-popover-max));
+  left: calc(var(--hermes-composer-left, 8px) + var(--hermes-composer-width, 560px) - min(var(--hermes-composer-width, 560px), var(--hs-popover-max)));
+}
+
+/* Bot Mode deck, profile sheet and group-chat modals take over the main pane (not the sidebar). */
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet, .new-group-modal, .group-settings-modal) {
+  top: var(--hs-titlebar-h);
+  right: 0;
+  bottom: 0;
+  left: var(--hs-sidebar-current);
+}
+html.hs-desktop .bot-mode-panel > * {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+html.hs-desktop :is(.bot-mode-sheet, .new-group-modal) > * {
+  width: 100%;
+  max-width: 860px;
+  justify-self: center;
+}
+html.hs-desktop .operation-toast {
+  left: calc(var(--hs-sidebar-current) + (100vw - var(--hs-sidebar-current)) / 2);
+  border-radius: 8px;
+}
+
+/* ---------- 7. Polish ---------- */
+
+/* Accent focus rings for keyboard users; zero specificity so upstream rules that style focus keep theirs. */
+:where(html.hs-desktop) :where(button, a[href], summary, [tabindex]:not([tabindex="-1"]), .hs-sidebar-resizer):focus-visible {
+  outline: 2px solid rgba(var(--hermes-accent-rgb), 0.9);
+  outline-offset: 2px;
+}
+:where(html.hs-desktop) ::selection {
+  background: rgba(var(--hermes-accent-rgb), 0.34);
+}
+
+/* ---------- 8. Motion, transparency, contrast ---------- */
+
+@keyframes hs-panel-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hs-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hs-desktop.hs-sidebar-anim,
+  html.hs-desktop.hs-sidebar-anim #hsSidebar,
+  html.hs-desktop.hs-sidebar-anim .hs-drawer-scrim,
+  html.hs-desktop .shell > .app-scroll {
+    transition: none !important;
+  }
+  html:is(.hs-native, .hs-desktop) .settings-dialog,
+  .hs-settings-backdrop {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.hs-desktop #hsSidebar,
+  html.hs-desktop.hs-narrow #hsSidebar {
+    background: color-mix(in srgb, var(--hermes-app-bg) 94%, var(--hermes-fg));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hs-settings-backdrop {
+    background: rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html.hs-desktop .jump-to-latest {
+    background: var(--hermes-app-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  html.hs-desktop #hsSidebar {
+    background: Canvas;
+    border-right: 1px solid CanvasText;
+  }
+  html.hs-desktop #hsSidebar .session-menu-list .session-option-row.selected,
+  html.hs-desktop .hs-side-item.is-active,
+  html:is(.hs-native, .hs-desktop) #settingsCategoryHome .settings-category-card[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  html.hs-desktop .hs-brand-mark {
+    background: CanvasText;
+  }
+}
+
+/* ---------- 9. Polish pass (after integration) ---------- */
+
+/* First-run setup on a desktop window: a legible logo lockup, and the step counter, Skip and the
+   Back/Next band in the same centred column as the step content. */
+@media (min-width: 900px) {
+  html.hs-native .onboarding-logo {
+    width: 58px;
+  }
+  html.hs-native .onboarding-top > .onboarding-head,
+  html.hs-native .onboarding > .onboarding-nav {
+    inline-size: min(100%, 920px);
+    justify-self: center;
+  }
+}
+
+/* One border on the composer: the card is the field, and the focus ring moves to the card. */
+html.hs-desktop .bottom-dock #composer {
+  background: var(--hermes-input-bg, var(--hermes-paper));
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+html.hs-desktop .bottom-dock #promptInput,
+html.hs-desktop .bottom-dock #promptInput:focus {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+html.hs-desktop .bottom-dock #composer:focus-within {
+  border-color: color-mix(in srgb, var(--hermes-accent) 70%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--hermes-accent) 20%, transparent),
+    0 10px 32px rgba(var(--hermes-shadow-rgb), 0.22),
+    0 1px 3px rgba(var(--hermes-shadow-rgb), 0.16);
+}
+
+/* Scroll thumbs: a slim rounded Mac-style thumb in the theme's ink, not the panel's square block.
+   The 8px track stays (overlay geometry depends on it); a transparent border insets the thumb to 4px. */
+html.hs-native [data-overlay-scroll]::before,
+html.hs-native *::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: rgba(var(--hermes-fg-rgb), 0.3);
+  background-clip: padding-box;
+}
+html.hs-native *::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--hermes-fg-rgb), 0.5);
+}
+html.hs-native *::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* Capiz: the transcript's thumb hangs from the bottom (::after, sticky bottom, lifted by a negative
+   transform) so WebKit never counts it past the end of the content; see lib/overlay-scrollbar.mjs. */
+html.hs-native .app-scroll[data-overlay-scroll]::before { display: none !important; }
+html.hs-native .app-scroll[data-overlay-scroll="shown"]::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  z-index: var(--overlay-z, 9);
+  display: block;
+  flex: none;
+  align-self: flex-end;
+  box-sizing: border-box;
+  width: 8px;
+  height: var(--overlay-size, 0px);
+  margin: calc(-1 * (var(--overlay-size, 0px) + var(--overlay-gap, 0px))) calc(-1 * var(--overlay-pad-right, 0px)) 0 auto;
+  transform: translateY(var(--overlay-lift, 0px));
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: rgba(var(--hermes-fg-rgb), 0.3);
+  background-clip: padding-box;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+/* Shown while the transcript scrolls or the thumb is dragged (layout.mjs), then it fades. */
+html.hs-native.hs-transcript-scrolling .app-scroll[data-overlay-scroll="shown"]::after {
+  opacity: 1;
+  transition-duration: 80ms;
+}
+
+/* ---------- 10. Mac-native controls (Capiz) ---------- */
+
+/* Sentence/title case at normal tracking for every control. Upstream sets tracked all-caps on all buttons
+   (sidepanel.css `button { text-transform: uppercase; letter-spacing: 0.14em }`) and again in ~160 component
+   rules, some more specific than anything scoped here, hence !important. Labels keep the case they are written in
+   ("Tea (Recommended)", "Ollama"). The brand wordmark is not a control and keeps its tracked uppercase; the
+   message role label and display headings are not touched. One selector per role keeps the descendant
+   matching cheap (WebKit's ancestor filter can reject on the tag/attribute). */
+html.hs-native button,
+html.hs-native button *,
+html.hs-native input:is([type="button"], [type="submit"], [type="reset"]),
+html.hs-native [role="button"],
+html.hs-native [role="button"] *,
+html.hs-native [role="tab"],
+html.hs-native [role="tab"] *,
+html.hs-native [role="menuitem"],
+html.hs-native [role="menuitem"] *,
+html.hs-native [role="menuitemradio"],
+html.hs-native [role="menuitemradio"] *,
+html.hs-native [role="menuitemcheckbox"],
+html.hs-native [role="menuitemcheckbox"] *,
+html.hs-native [role="option"],
+html.hs-native [role="option"] *,
+html.hs-native [role="radio"],
+html.hs-native [role="radio"] *,
+html.hs-native [role="switch"],
+html.hs-native [role="switch"] * {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+/* Menu and pop-up section headers (model picker groups such as "Ollama 1/1", "Options", "Effort"; Attach):
+   Mac menu headers, small semibold secondary text in the case it is written. */
+html.hs-native :is(.model-group-title, .model-options-heading, .attach-menu-heading) {
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(var(--hermes-fg-rgb), 0.55);
+}
+/* Capiz: the reply's Thinking disclosure is a control: sentence case, UI text, an SF-style chevron
+   (CSS mask) instead of the ▶/▼ marker, and no divider while it is folded. One label ("Thinking", set in
+   sidepanel.js), with an animated ellipsis while the reply is still thinking. */
+html.hs-native .message-reasoning > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  font-family: var(--hermes-font-ui);
+  font-size: calc(11.5px * var(--hermes-text-zoom, 1));
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(var(--hermes-fg-rgb), 0.7);
+}
+html.hs-native .message-reasoning > summary::-webkit-details-marker { display: none; }
+html.hs-native .message-reasoning > summary::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3.5 1.5 7 5l-3.5 3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3.5 1.5 7 5l-3.5 3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 160ms var(--hs-ease);
+}
+html.hs-native .message-reasoning[open] > summary::before { transform: rotate(90deg); }
+html[dir="rtl"].hs-native .message-reasoning:not([open]) > summary::before { transform: scaleX(-1); }
+html.hs-native .message-reasoning.is-live .message-reasoning-title::after {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  text-align: start;
+  animation: hs-thinking-dots 1.2s steps(4, end) infinite;
+}
+@keyframes hs-thinking-dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75%, 100% { content: '...'; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hs-native .message-reasoning.is-live .message-reasoning-title::after { animation: none; content: '…'; }
+}
+html.hs-native .message-reasoning:not([open]) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* Capiz: in a one-on-one chat the bubble's alignment and style already say who is speaking, so the
+   tracked "• HERMES" eyebrow is kept for screen readers only. Group rooms and bot chats (avatar + name)
+   keep their visible header. */
+html.hs-native .message-row:not(.room-message) .message.assistant > .message-role:not(:has(.room-avatar)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Capiz: Settings headings, field captions and hints read as Mac preferences text (sentence case,
+   the UI font) instead of tracked monospace caps. Inputs and code keep their own fonts. */
+html.hs-native .settings-dialog :is(h1, h2, h3, h4, legend, label, strong, small, p, .hint, .settings-pane-crumb, .settings-pane-title),
+html.hs-native .settings-dialog label > span {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+html.hs-native .settings-dialog :is(h1, h2, h3, h4, legend, label, strong, small, p, .hint, .settings-pane-crumb, .settings-pane-title):not(:is(code, pre, kbd)) {
+  font-family: var(--hermes-font-ui);
+}
+
+/* Capiz: the effort control's caption ("Effort") and its Slider/Buttons switch read as Mac UI text,
+   not tracked monospace caps. */
+html.hs-native .effort-control-title {
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.25 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-native .effort-control .effort-control-view {
+  font: calc(11px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui);
+}
+
+/* Chat rows: Rename / Move / Copy Chat ID live in the native context menu (layout.mjs, `menu.popup`) and
+   double-click renames, so the hover capsules go and titles get the whole row. Group-room rows keep theirs. */
+html.hs-native #hsSidebar .session-option-row:not(.renaming):not(.group-thread) > .session-actions,
+html.hs-native #hsSidebar .session-option-row:not(.renaming):not(.group-thread):is(:hover, :focus-within) > .session-actions {
+  display: none;
+}
+html.hs-native #hsSidebar .session-option-row:not(.renaming):not(.group-thread) {
+  padding-inline-end: 0;
+}
+/* The selected row's trailing check is redundant with the highlight (a dropdown idiom); live badges stay. */
+html.hs-native #hsSidebar .session-option-row.selected:not([data-live-state="running"]) .session-option-meta:not([data-live-state]) {
+  display: none;
+}
+/* The row a context menu was opened on gets a ring while the menu is up (as in Finder). */
+html.hs-native #hsSidebar .session-menu-list .session-option-row.hs-context-target:not(.renaming) {
+  box-shadow: inset 0 0 0 2px rgba(var(--hermes-accent-rgb), 0.85);
+}
+
+/* Composer: the prompt grows with its text, so the drag grip (which floated mid-card above the bottom control
+   row) is not needed. */
+html.hs-native .bottom-dock .composer-resize {
+  display: none;
+}
+html.hs-native .bottom-dock #promptInput {
+  resize: none;
+}
+
+/* Reply meta rail (time · duration · copy · read aloud): always visible on finished replies, in a secondary
+   label colour that clears 4.5:1 (an opacity fade fell below it). While a reply streams its copy button is
+   disabled and there is no time yet, so the rail is hidden rather than showing a lone glyph. */
+html.hs-native .message-row[data-role="assistant"] > .message-rail {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0ms;
+  color: rgba(var(--hermes-fg-rgb), 0.66);
+}
+/* s3-fix2 (matrix-a M4): not in custom themes, whose light mode keeps a dark shell under the transcript (2.0:1 there);
+   they keep the foreground recipe above. */
+html.hs-native[data-hermes-mode="light"]:not([data-hermes-theme^="custom:"]) .message-row[data-role="assistant"] > .message-rail {
+  color: #6e6e73;
+}
+/* s3-fix2 (matrix-a M4/L2): room event lines ("… couldn't reply") in the transcript's own secondary colour; chat-core's
+   ink at 55 % is 1.24:1 on a custom light theme's dark shell and 3.6-3.8:1 in the light themes. */
+html.hs-native .room-event-line {
+  color: rgba(var(--hermes-fg-rgb), 0.72);
+}
+html.hs-native .message-row[data-role="assistant"]:has(.message-action-copy:disabled) > .message-rail {
+  visibility: hidden;
+}
+
+/* ---------- 11. Mac label colours and selection (Capiz, review round) ---------- */
+
+/* Light mode of the default theme: text uses Mac label colours, and Nous Blue stays on accents, controls,
+   links and the user's bubble (the theme sets --hermes-accent, --hermes-primary-* and --hermes-user-*
+   separately). Prose, titles and sidebar rows were pure #0000f2 and read like a page of links. */
+html.hs-native[data-hermes-theme="nous"][data-hermes-mode="light"] {
+  --hermes-fg: #1d1d1f;
+  --hermes-ink: #1d1d1f;
+  --hermes-fg-rgb: 29, 29, 31;
+  --hermes-ink-rgb: 29, 29, 31;
+  --hermes-muted: rgba(0, 0, 0, 0.55);
+}
+/* The selected chat is a plain fill (as in Finder and Mail), without the drawer's inset accent bar; a
+   running chat keeps its tint and badge but loses the bar too. */
+html.hs-native #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming),
+html.hs-native #hsSidebar .session-menu-list .session-option-row[data-live-state="running"]:not(.renaming) {
+  box-shadow: none;
+}
+html.hs-native[data-hermes-mode="light"] #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming) {
+  background: rgba(var(--hermes-accent-rgb), 0.16);
+}
+/* While the window is not key, the selection turns grey. */
+html.hs-native.hs-window-inactive #hsSidebar .session-menu-list .session-option-row.selected:not(.renaming) {
+  background: rgba(var(--hermes-fg-rgb), 0.10);
+}
+html.hs-native #hsSidebar .session-menu-list .session-option-row.hs-context-target:not(.renaming) {
+  box-shadow: inset 0 0 0 2px rgba(var(--hermes-accent-rgb), 0.85);
+}
+/* Group headers and their counts in secondary label colour (the counts measured under 3:1). */
+html.hs-native #hsSidebar .session-group-title { color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); }
+html.hs-native #hsSidebar .session-group-toggle strong { color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); opacity: 1; }
+
+/* ---------- 12. Settings and menus read as Mac preferences (Capiz, review round) ---------- */
+
+/* The sheet's title and the pane title: the id rule in sidepanel.css (display face, tracked caps) beats the
+   generic heading override above, so these name the ids/classes directly. */
+html.hs-native .settings-dialog #settingsTitle,
+html.hs-native .settings-dialog .settings-pane-title {
+  font: 600 calc(20px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Switches (Settings cards and the model menu's runtime toggles): Mac pill switches, accent fill when on,
+   white knob. The YOLO switch keeps its own warning styling. */
+html.hs-native :is(.settings-toggle-card, .runtime-toggle, .assist-setting-row) .settings-switch,
+html.hs-native .toggle-switch {
+  width: 28px;
+  height: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--hermes-fg-rgb), 0.22);
+  transition: background-color 150ms ease;
+}
+html.hs-native :is(.settings-toggle-card, .runtime-toggle, .assist-setting-row) .settings-switch::after,
+html.hs-native .toggle-switch::after {
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.35);
+}
+html.hs-native :is(.settings-toggle-card, .assist-setting-row):has(input:checked) .settings-switch,
+html.hs-native .runtime-toggle[aria-checked="true"] .settings-switch,
+html.hs-native .toggle-switch.on {
+  background: var(--hermes-accent);
+}
+html.hs-native :is(.settings-toggle-card, .assist-setting-row):has(input:checked) .settings-switch::after,
+html.hs-native .runtime-toggle[aria-checked="true"] .settings-switch::after,
+html.hs-native .toggle-switch.on::after {
+  transform: translateX(12px);
+  background: #ffffff;
+}
+/* The move-to-project captions ("Chat", "Move to"): Mac section labels, not tracked caps. */
+html.hs-native .projects-label {
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.25 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(var(--hermes-fg-rgb), 0.62);
+}
+/* The move explainer is information, not a warning: a plain secondary paragraph. */
+html.hs-native .projects-move-explainer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(var(--hermes-fg-rgb), 0.7);
+  font: calc(12px * var(--hermes-text-zoom, 1))/1.45 var(--hermes-font-ui);
+}
+/* The working state before the first words: a small spinner and "Thinking…" in secondary text. */
+html.hs-native .thinking-indicator.hs-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(var(--hermes-fg-rgb), 0.66);
+  font: calc(13px * var(--hermes-text-zoom, 1))/1.4 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+html.hs-native .hs-thinking-spinner {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(var(--hermes-fg-rgb), 0.2);
+  border-top-color: rgba(var(--hermes-fg-rgb), 0.7);
+  animation: hs-thinking-spin 0.9s linear infinite;
+}
+@keyframes hs-thinking-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html.hs-native .hs-thinking-spinner { animation-duration: 2.4s; }
+}
+/* In the steer state the main button already says "Steer", so the duplicate steer icon goes. */
+html.hs-native .bottom-dock:has(#sendButton.hs-main-steer) #steerButton { display: none; }
+/* Text scrolling up under the title bar fades out over 24px (matching the eased fade above the dock)
+   instead of being cut through the middle at the hairline. The hairline itself (the border's 1px) stays. */
+html.hs-native.hs-scrolled .shell > .app-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 1px, rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0.42) 9px, rgba(0, 0, 0, 0.82) 17px, #000 25px);
+  mask-image: linear-gradient(to bottom, #000 0, #000 1px, rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0.42) 9px, rgba(0, 0, 0, 0.82) 17px, #000 25px);
+}
+/* The Settings sheet's thumb rode its rounded right border; move it inside the sheet. */
+html.hs-native .settings-dialog[data-overlay-scroll]::before {
+  transform: translate(-5px, var(--overlay-offset, 0px));
+}
+/* With a live Thinking disclosure above it, the working indicator keeps only its spinner (no second
+   "Thinking…"). */
+html.hs-native .message:has(> .message-reasoning) .hs-thinking-label { display: none; }
+/* The context popover reads as a Mac popover: UI font with tabular figures, a small semibold header,
+   no tracked monospace. */
+html.hs-native .context-popover,
+html.hs-native .context-popover :is(header, span, strong, small, p, div, dt, dd, button) {
+  font-family: var(--hermes-font-ui);
+  letter-spacing: normal;
+}
+html.hs-native .context-popover { font-variant-numeric: tabular-nums; }
+html.hs-native .context-popover header span {
+  font-size: calc(11px * var(--hermes-text-zoom, 1));
+  font-weight: 600;
+  color: rgba(var(--hermes-fg-rgb), 0.66);
+}
+html.hs-native .context-popover .context-usage-card { font-size: calc(11px * var(--hermes-text-zoom, 1)); }
+
+/* Capiz (integ-fix, integ-matrix-b): the rest of the Settings sheet in the Mac UI type, like the Stage 2
+   pages (DESIGN §5.2, no tracked caps or monospace labels): buttons, selects and status lines such as "2 verified
+   agents available." (was uppercase tracked 9.9 px JetBrains Mono). Values that are code (addresses, ids) keep the
+   mono face; they are not buttons. */
+html.hs-native .settings-dialog :is(button, select, .profile-verified-count):not(.context-menu-icon-button) {
+  font-family: var(--hermes-font-ui) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+html.hs-native .settings-dialog :is(.settings-button, .settings-close-icon, .danger-action, .context-menu-editor-add,
+  .context-menu-editor-restore, button.secondary:not(.browser-control-action):not(.tiny)) {
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  font-weight: 500;
+  border-radius: 6px;
+}
+html.hs-native .settings-dialog .profile-verified-count {
+  font-size: calc(11.5px * var(--hermes-text-zoom, 1));
+  font-weight: 400;
+}
+/* The read-only test's capsule in the Settings header (the sheet covers the sidebar's; shell.mjs adds it). */
+html.hs-native .settings-dialog .hs-settings-readonly {
+  display: inline-block;
+  margin-inline-start: 10px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--hs-warn, #c98a1a) 70%, transparent);
+  border-radius: 999px;
+  color: var(--hs-warn-text, var(--hs-warn, #c98a1a));
+  font: 600 calc(10.5px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui);
+  vertical-align: middle;
+}
+/* The sidebar's projects scope line ("Profile bumble on …") in the tuned sidebar secondary colour (classic light 4.42). */
+html.hs-native #hsSidebar .projects-scope { color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); }
+/* Projects pane controls and hints, and the New chat label, in the tuned sidebar colours (contrast.mjs; weak-foreground
+   themes such as Everforest light measured 2.6-3.9:1). */
+html.hs-native #hsSidebar :is(#newProjectButton, #refreshProjectsButton, .projects-state-text),
+html.hs-native.hs-desktop #hsSidebar #sessionMenu > footer button {
+  color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62));
+}
+/* Small buttons with their own tinted fill take the stronger sidebar text colour (4.2:1 with the muted one). */
+html.hs-native #hsSidebar .session-action-button { color: var(--hs-nav-text, rgba(var(--hermes-fg-rgb), 0.86)); }
+html.hs-native #hsSidebar .hs-side-new .hs-side-label { color: var(--hs-nav-text, inherit); }
+
+/* rev-ux-2 (originality, DESIGN §8): the Bot Mode deck and its sheet in Capiz's own look — the UI font in sentence
+   case (no tracked uppercase display type), rounded fields, segments and buttons, Capiz's line glyphs
+   (native/layout.mjs useLineIcons). */
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet),
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet) :is(h1, h2, h3, h4, button, input, label, span, p, small, strong) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet) :is(h1, h2, h3, h4, button, input, label, .bot-mode-verify, .bot-mode-sheet-label) {
+  font-family: var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+html.hs-desktop .bot-mode-panel .bot-mode-head h2,
+html.hs-desktop .bot-mode-sheet .bot-mode-sheet-head h2 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet) input:not([type="checkbox"]):not([type="radio"]),
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet) :is(select, textarea) {
+  border-radius: 8px;
+  font-family: var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+html.hs-desktop :is(.bot-mode-panel, .bot-mode-sheet) :is(.bot-mode-action, .bot-mode-head-action, .bot-mode-sheet-tab) {
+  border-radius: 8px;
+  font-weight: 560;
+}
+html.hs-desktop :is(.bot-mode-view-toggle, .bot-mode-sheet-tabs, .bot-mode-face-switch) {
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+  overflow: hidden;
+}
+html.hs-desktop :is(.bot-mode-view-toggle, .bot-mode-face-switch) > button,
+html.hs-desktop .bot-mode-sheet-tabs > .bot-mode-sheet-tab {
+  border-radius: 7px;
+  border-color: transparent;
+}
+html.hs-desktop .bot-mode-panel .bot-mode-avatar { border-radius: 10px; }
+html.hs-desktop svg.hs-line-icon { fill: none; stroke: currentColor; }
+
+/* Security round (sec-agent-1): rendered markdown (agent replies, SKILL.md, Kanban and Inbox text) can never paint
+   outside its own box: a fixed-position or oversized element from hostile text stays clipped inside the message or
+   viewer instead of covering the page (label-swap clickjacking over real buttons). */
+html.hs-native .message-content,
+html.hs-native .web-message-content,
+html.hs-native .hs-k-md { contain: paint; }
+
+/* ---------- Stage 3 (C1 s3-core1): direct chats and rooms without a mode (DESIGN-3 §5.7, §5.8, R15) ----------
+   html.hs-direct-chats is set by chat-core while hs.studio.flags.directChats is on. With it off, nothing here applies
+   and today's Bot Mode surfaces come back unchanged. No markup is removed: the browser build keeps it. */
+html.hs-native.hs-direct-chats :is(#botModePanel, #botModeSheet, #newGroupModal, #groupSettingsModal, #botModeLeaveDialog,
+  #botModeLoadingOverlay, #botModeButton, #botChatIntro) {
+  display: none !important;
+}
+/* Settings › Agents & rooms: no roster list in Capiz, so roster density goes (DESIGN-3 §6.10). The pets rows (avatar
+   animation, the pet picker note) are gone from the markup (Stage 3 C3, product decision). */
+html.hs-native.hs-direct-chats #settingsPane-agents .bot-mode-density-row:not(.hs-direct-order-row) {
+  display: none;
+}
+html.hs-native.hs-direct-chats #settingsPane-agents .hs-direct-chats-when { margin: 4px 0 10px; }
+
+/* The direct chat start state (DESIGN-3 §5.7): shown while the direct chat has no messages. */
+html.hs-native .hs-direct-start {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(100%, var(--hs-col, 720px));
+  margin: clamp(28px, 9vh, 96px) auto 12px;
+  padding: 0 var(--hs-gutter, 24px);
+  text-align: center;
+  box-sizing: border-box;
+}
+html.hs-native .hs-direct-start[hidden] { display: none; }
+html.hs-native .hs-direct-start-glow {
+  position: absolute;
+  z-index: -1;
+  top: -36px;
+  left: 50%;
+  width: 220px;
+  height: 160px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hs-direct-glow, rgb(var(--hermes-accent-rgb))) 0%, transparent 100%);
+  opacity: var(--hs-glow-alpha, 0.22);
+  filter: blur(18px);
+  pointer-events: none;
+}
+html.hs-native.hs-reduced-transparency .hs-direct-start-glow { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  html.hs-native .hs-direct-start-glow { display: none; }
+}
+html.hs-native .hs-direct-start-avatar { display: grid; place-items: center; margin-bottom: 6px; }
+html.hs-native .hs-direct-start-avatar > .bot-mode-avatar,
+html.hs-native .hs-direct-start-avatar > img { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
+html.hs-native .hs-direct-start-title {
+  margin: 0;
+  font: 700 22px/28px var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hermes-fg);
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+html.hs-native .hs-direct-start-description {
+  margin: 0;
+  max-width: 52ch;
+  font: 400 14px/20px var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  color: var(--hs-text-2, rgba(var(--hermes-fg-rgb), 0.74));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  unicode-bidi: isolate;
+}
+html.hs-native .hs-direct-start-description[hidden] { display: none; }
+html.hs-native .hs-direct-start-callout {
+  margin: 2px 0 0;
+  max-width: 56ch;
+  font: 400 12px/17px var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  color: var(--hs-text-3, rgba(var(--hermes-fg-rgb), 0.62));
+}
+html.hs-native .hs-direct-start-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  font: 400 13px/18px var(--hermes-font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+html.hs-native .hs-direct-start-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font: inherit;
+  /* s3-fix2 (matrix-a M4): the accent tuned to ≥ 4.5:1 on the chat column (contrast.mjs; a custom light theme's accent
+     was 1.96:1 on its dark shell). */
+  color: var(--hs-shell-accent-text, rgb(var(--hermes-accent-rgb)));
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+html.hs-native .hs-direct-start-link:hover { text-decoration: underline; }
+html.hs-native .hs-direct-start-link:focus-visible { outline: 2px solid var(--hs-ring, rgb(var(--hermes-accent-rgb))); outline-offset: 1px; }
+html.hs-native .hs-direct-start-sep { color: var(--hs-text-3, rgba(var(--hermes-fg-rgb), 0.5)); }
+
+/* Opening a direct chat: the transcript crossfades in (160 ms; at once under reduced motion). */
+html.hs-native.hs-direct-chats #messages.hs-direct-fade { animation: hs-direct-fade 160ms var(--hs-ease, ease-out) both; }
+@keyframes hs-direct-fade { from { opacity: 0; } to { opacity: 1; } }
+html.hs-native.hs-reduced-motion #messages.hs-direct-fade { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.hs-native #messages.hs-direct-fade { animation: none; }
+}
+
+/* Reply headers in direct chats and rooms: kit.agentAvatar (a circle) in the 20 px header slot. */
+html.hs-native .message .message-role .room-avatar.hs-reply-avatar,
+html.hs-native .message-row.room-message .room-avatar.hs-reply-avatar {
+  border-radius: 50%;
+  overflow: visible;
+  background: none;
+}
+html.hs-native .room-avatar.hs-reply-avatar > .hs-k-av { width: 20px; height: 20px; }
+
+/* ---------- Stage 3, C3 s3-core3: one scroll region for rooms and chats (W2C-2) ---------- */
+/* native/layout.mjs puts #hsRoomsSlot, #sessionMenuList and #projectsPanel into #hsChatsScroll, so the rooms group and
+   chat-core's list scroll together under Search and Recents | Projects (no two stacked regions cut mid-row). */
+html.hs-desktop #hsSidebar #sessionMenu:has(> #hsChatsScroll) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+html.hs-desktop #hsSidebar #sessionMenu > #hsChatsScroll {
+  grid-row: 3;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 0 6px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* However long the list is, it asks for 120 px (with the padding) and takes what is free. In a low window the page rows
+     above give way first (studio/shell.css). */
+  contain: size;
+  contain-intrinsic-height: 110px;
+}
+html.hs-desktop #hsSidebar #hsChatsScroll > :is(#hsRoomsSlot, #sessionMenuList, #projectsPanel) {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+html.hs-desktop #hsSidebar #hsChatsScroll > #sessionMenuList {
+  padding-top: 2px;
+}
+/* The lowest windows (520 px is the smallest): every part gives a little, so that rows, chats and Settings all stay in view. */
+@media (max-height: 599.98px) {
+  html.hs-desktop .hs-sidebar-inner { gap: 4px; padding-bottom: 6px; }
+  html.hs-desktop .hs-sidebar-brand { min-height: 22px; }
+  html.hs-desktop .hs-sidebar-foot { padding-top: 4px; }
+  html.hs-desktop .hs-sidebar-foot > .hs-side-item { min-height: 22px; }
+  html.hs-desktop #hsSidebar .hs-side-new-wrap > button { min-height: 30px; }
+  html.hs-desktop #hsSidebar #sessionMenu:has(> #hsChatsScroll) > footer { padding-block: 2px 0; }
+  html.hs-desktop #hsSidebar #sessionSearchInput { height: 28px; margin-bottom: 5px; }
+}
+/* The list begins with its heading: the gap that separates two groups isn't needed above the first one. */
+html.hs-desktop #hsSidebar #hsChatsScroll > #sessionMenuList > .session-group-title:first-child {
+  padding-top: 4px;
+}
+html.hs-desktop #hsSidebar #sessionMenu:has(> #hsChatsScroll) > footer {
+  grid-row: 4;
+}
+html.hs-desktop #hsSidebar #hsChatsScroll::-webkit-scrollbar {
+  width: 10px;
+}
+html.hs-desktop #hsSidebar #hsChatsScroll::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: rgba(var(--hermes-fg-rgb), 0.24);
+  background-clip: padding-box;
+}
+html.hs-desktop #hsSidebar #hsChatsScroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--hermes-fg-rgb), 0.38);
+}
+
+/* ---------- s3-fix (s3-rev-orig-1; DESIGN-3 §15 row 36): room replies on the direct-chat reply surface ---------- */
+/* A room reply looks like a direct chat's reply: no speaker tint, no coloured hairline, no edge glow. The speaker's
+   picture sits in a left gutter as a 24 px circle (the agent colour appears only as its 2 px ring), the name reads in
+   the text colour at full strength, and a speaker's consecutive replies share one picture (the run's later bubbles
+   hide the header). Behind the direct-chats flag (rooms in the chat list); with it off, today's Bot Mode rooms
+   are unchanged, and chat-core's group-chat card rules stay for the browser build. */
+html.hs-native.hs-direct-chats[data-hermes-mode] .message-row.room-message > .message.assistant {
+  position: relative;
+  padding: 12px 16px 12px 50px;
+  border-color: var(--hermes-line, rgba(255, 255, 255, 0.15));
+  background: color-mix(in srgb, var(--hermes-card-bg, var(--hermes-paper)) var(--hermes-bubble-assistant-alpha, 100%), transparent);
+  box-shadow: 0 2px 10px rgba(var(--hermes-shadow-rgb, 0, 0, 0), 0.12);
+}
+html.hs-native.hs-direct-chats[data-hermes-mode="dark"] .message-row.room-message > .message.assistant {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 2px 10px rgba(var(--hermes-shadow-rgb, 0, 0, 0), 0.12);
+}
+/* "User bubble only" (Settings › Appearance): replies flow as text, in rooms as in direct chats. */
+html.hs-native.hs-direct-chats[data-hermes-mode][data-message-layout="user-bubble"] .message-row.room-message > .message.assistant {
+  align-self: stretch;
+  width: 100%;
+  padding: 2px 2px 4px 40px;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.hs-native.hs-direct-chats .message-row.room-message .message-role {
+  min-height: 24px;
+  color: var(--hs-text, var(--hermes-ink));
+  opacity: 1;
+}
+/* coordinator fix (rc2-1): in custom themes the room reply names sit on paper next to a dark shell; --hs-text is the
+   shell foreground there (white on paper, 1.13:1). Use the paper ink, which is right in custom light and dark. */
+html.hs-native.hs-direct-chats[data-hermes-theme^="custom:"] .message-row.room-message .message-role {
+  color: var(--hermes-ink);
+}
+html.hs-native.hs-direct-chats .message-row.room-message > .message.assistant > .message-role .room-avatar.hs-reply-avatar {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bot-bar, var(--hs-accent, rgb(var(--hermes-accent-rgb))));
+}
+html.hs-native.hs-direct-chats[data-message-layout="user-bubble"] .message-row.room-message > .message.assistant > .message-role .room-avatar.hs-reply-avatar {
+  top: 2px;
+  left: 4px;
+}
+html.hs-native.hs-direct-chats .message-row.room-message .room-avatar.hs-reply-avatar > .hs-k-av { width: 24px; height: 24px; --hs-k-av: 24px; }
+html.hs-native.hs-direct-chats body.bot-mode-compact .message-row.room-message .room-avatar.hs-reply-avatar { width: 24px; height: 24px; flex-basis: 24px; }
+@media (forced-colors: active) {
+  html.hs-native.hs-direct-chats .message-row.room-message > .message.assistant > .message-role .room-avatar.hs-reply-avatar { box-shadow: none; outline: 2px solid CanvasText; }
+}
+
+/* Welcome screen: the greetings keep to one line in the desktop window (the column below them stays narrow). */
+@media (min-width: 640px) {
+  html.hs-native .onboarding-welcome-greetings { flex-wrap: nowrap; width: max-content; justify-self: center; margin-inline: -60px; white-space: nowrap; }
+}

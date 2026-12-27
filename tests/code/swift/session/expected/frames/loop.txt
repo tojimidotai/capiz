@@ -1,0 +1,12 @@
+1 user      /loop 2 Say something new.
+1 notice    info  Loop mode enabled.
+1 answer    First time. [stop]
+1 user      Say something new.
+1 answer    Second time. [stop]
+1 user      Say something new.
+1 answer    Third time. [stop]
+1 notice    info  Loop limit reached. Loop mode disabled.
+1 result    completed files 0 point true checks  | Third time.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: 2 Say something new., mock-coder, low, plan false, steps 0, last 1 completed files 0

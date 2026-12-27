@@ -1,0 +1,7 @@
+1 user      Run something long.
+1 step      bash stopped | Waiting long | echo begin; sleep 30; echo end | begin⏎
+1 result    stopped files 0 point true checks  | 
+# back: []
+# phases: asleep starting idle saving working stopping wrapping idle
+# copies: before 1, after 1
+# session: Run something long., mock-coder, low, plan false, steps 1, last 1 stopped files 0

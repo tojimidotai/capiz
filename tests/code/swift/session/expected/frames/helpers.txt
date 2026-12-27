@@ -1,0 +1,14 @@
+1 user      Let helpers check the page.
+1 answer    Two helpers look at it. []
+1 step      task done | Starting two helpers | PageReader, SlowOne long
+1 answer    The helpers are working. [stop]
+1 answer    One helper was stopped, the other says the page is fine. [stop]
+1 result    completed files 0 point true checks  | One helper was stopped, the other says the page is fine.
+? approve “Start helpers”, at a step, tool task, detail {⏎  "context" : "# Goal\nCheck the shop page.",⏎  "tasks" : [⏎    {⏎      "agent" : "task"…(404), Approve=allow/Approve task for this session=allow-session/Deny=deny -> answered
+# steer_subagent: true
+# cancel_subagent: true
+# phases: asleep starting idle saving working waiting working wrapping idle
+# copies: before 1, after 1
+# helper SlowOne: stopped Waiting
+# helper PageReader: done The hours are fine too.
+# session: Let helpers check the page., mock-coder, low, plan false, steps 1, last 1 completed files 0

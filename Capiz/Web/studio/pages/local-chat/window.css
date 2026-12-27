@@ -1,0 +1,12 @@
+/* Capiz › Chat: the small window. The body has the class hs-lc, so tokens and resets of page.css reach everything in it. */
+html.hs-studio .hs-lc-window { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; margin: 0; overflow: hidden; background: var(--hermes-app-bg); }
+/* The top strip belongs to the Mac: its buttons and the name of the chat stand there, and nothing in it can be clicked. */
+html.hs-studio .hs-lc-window-head { box-sizing: border-box; display: flex; align-items: center; gap: 4px; min-width: 0; height: 70px; padding: 32px 10px 0 14px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-window .hs-lc-window-passing { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--hs-text-2); font: 500 calc(12.5px * var(--hs-z))/1.35 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-lc-window-head > .hs-lc-grow { flex: 1 1 0; }
+html.hs-studio .hs-lc-window-head > .hs-k-btn { flex: none; color: var(--hs-text-2); }
+html.hs-studio .hs-lc-window-head > .hs-k-btn:hover { color: var(--hs-text); }
+html.hs-studio .hs-lc-window-head > .hs-k-btn[aria-pressed="true"] { background: var(--hs-accent-soft); color: var(--hs-accent-text); }
+html.hs-studio .hs-lc-window-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+html.hs-studio .hs-lc-window-main > .hs-lc-views { min-height: 0; }
+html.hs-studio .hs-lc-window-say { display: grid; place-items: center; align-content: center; gap: 14px; padding: 30px; color: var(--hs-text-2); font: calc(13.5px * var(--hs-z))/1.5 var(--hs-font); text-align: center; }

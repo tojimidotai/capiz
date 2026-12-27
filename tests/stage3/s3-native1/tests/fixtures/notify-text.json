@@ -1,0 +1,363 @@
+{
+ "about": "s3-native1 fixture for NotifyText (EXTRAS E4.3). Same shape proposed for the shared tests/stage3/fixtures/notify-text.json: {cases:[{name, kind, preview, input:{title, subtitle?, body}, expect:{title, subtitle?, body, redactions?}}]}. Invented values only.",
+ "cases": [
+  {
+   "name": "plain reply",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "subtitle": "Plan the trip",
+    "body": "Here is the plan for Friday."
+   },
+   "expect": {
+    "title": "bumble replied",
+    "subtitle": "Plan the trip",
+    "body": "Here is the plan for Friday.",
+    "redactions": 0
+   }
+  },
+  {
+   "name": "bidi and zero-width removed",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble‮ replied​",
+    "body": "in⁦voice⁩ ready‍ now﻿"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "invoice ready now"
+   }
+  },
+  {
+   "name": "tag characters (ASCII smuggling) removed",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "scout replied",
+    "body": "Done.󠁉󠁇󠁎󠁏󠁒󠁅"
+   },
+   "expect": {
+    "title": "scout replied",
+    "body": "Done."
+   }
+  },
+  {
+   "name": "C0 C1 DEL and line separators",
+   "kind": "results",
+   "preview": "short",
+   "input": {
+    "title": "Routine result: digest",
+    "body": "line one\u0007 line two three"
+   },
+   "expect": {
+    "title": "Routine result: digest",
+    "body": "line one line two three"
+   }
+  },
+  {
+   "name": "markdown off",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "# Heading\n**Bold** and _soft_ text with `code` and [a link](https://example.com/x)."
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "Heading Bold and soft text with code and a link."
+   }
+  },
+  {
+   "name": "fenced code and image",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "Run this:\n```sh\nexport TOKEN=abc\n```\n![chart](https://img.example.com/c.png) done"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "Run this: (code) done"
+   }
+  },
+  {
+   "name": "bare url to host",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "See https://user:pw@Docs.Example.org:8443/path?q=1 for more"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "See a link to docs.example.org for more"
+   }
+  },
+  {
+   "name": "openai style key",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "Your key is sk-proj-AbCdEfGhIjKlMnOpQrStUv123456"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "Your key is •••",
+    "redactions": 1
+   }
+  },
+  {
+   "name": "bearer header",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "Authorization: Bearer abcdef0123456789xyzABC"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "Authorization: Bearer •••",
+    "redactions": 1
+   }
+  },
+  {
+   "name": "key value assignment",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "set api_key=hunter2hunter2 then password: \"letmein\""
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "set api_key=••• then password: \"•••\"",
+    "redactions": 2
+   }
+  },
+  {
+   "name": "github and slack tokens",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123 and xoxb-123456789012-abcdef"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "••• and •••",
+    "redactions": 2
+   }
+  },
+  {
+   "name": "aws and google keys",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "AKIAABCDEFGHIJKLMNOP AIzaSyA1234567890abcdefghijklmnopqrstu"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "••• •••",
+    "redactions": 2
+   }
+  },
+  {
+   "name": "jwt",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "token •••",
+    "redactions": 1
+   }
+  },
+  {
+   "name": "hex and base64 runs",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "id 0123456789abcdef0123456789abcdef blob U2VjcmV0U2VjcmV0U2VjcmV0U2VjcmV0U2VjcmV0MTIz"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "id ••• blob •••",
+    "redactions": 2
+   }
+  },
+  {
+   "name": "pem block",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "key:\n-----BEGIN PRIVATE KEY-----\nMIIBVQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\nok"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "key: ••• ok",
+    "redactions": 1
+   }
+  },
+  {
+   "name": "secret split by zero-width",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "sk-ant-​AbCdEfGhIjKlMnOpQrSt9876"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "•••",
+    "redactions": 1
+   }
+  },
+  {
+   "name": "body cap 140 graphemes",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz bbbb"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz…"
+   }
+  },
+  {
+   "name": "title cap 64",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "an agent with a very long display name that keeps going and going replied",
+    "body": "ok"
+   },
+   "expect": {
+    "title": "an agent with a very long display name that keeps going and goi…",
+    "body": "ok"
+   }
+  },
+  {
+   "name": "ZWJ removed (DESIGN-3 14 minimum set): a family emoji falls apart, accepted",
+   "kind": "reply",
+   "preview": "short",
+   "input": {
+    "title": "bumble replied",
+    "body": "👩‍👩‍👧‍👦 family"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "body": "👩👩👧👦 family"
+   }
+  },
+  {
+   "name": "preview chat",
+   "kind": "reply",
+   "preview": "chat",
+   "input": {
+    "title": "bumble replied",
+    "subtitle": "Plan the trip",
+    "body": "Secret plans with sk-AbCdEfGhIjKlMnOpQrSt"
+   },
+   "expect": {
+    "title": "bumble replied",
+    "subtitle": "Plan the trip",
+    "body": "New reply"
+   }
+  },
+  {
+   "name": "preview chat prompt",
+   "kind": "prompt",
+   "preview": "chat",
+   "input": {
+    "title": "bumble needs your OK",
+    "body": "bumble wants to run `curl`"
+   },
+   "expect": {
+    "title": "bumble needs your OK",
+    "body": "Needs your OK"
+   }
+  },
+  {
+   "name": "preview none",
+   "kind": "reply",
+   "preview": "none",
+   "input": {
+    "title": "bumble replied",
+    "subtitle": "Plan the trip",
+    "body": "anything"
+   },
+   "expect": {
+    "title": "Capiz",
+    "subtitle": "",
+    "body": "You have an update"
+   }
+  },
+  {
+   "name": "prompt line passes",
+   "kind": "prompt",
+   "preview": "short",
+   "input": {
+    "title": "bumble needs your OK",
+    "body": "bumble wants to run `curl`"
+   },
+   "expect": {
+    "title": "bumble needs your OK",
+    "body": "bumble wants to run curl"
+   }
+  },
+  {
+   "name": "empty body gets placeholder",
+   "kind": "results",
+   "preview": "short",
+   "input": {
+    "title": "Routine result: digest",
+    "body": "​​"
+   },
+   "expect": {
+    "title": "Routine result: digest",
+    "body": "New result"
+   }
+  }
+ ],
+ "programs": [
+  {
+   "command": "curl -H \"Authorization: Bearer x\" https://example.com",
+   "program": "curl"
+  },
+  {
+   "command": "FOO=bar BAZ=1 /usr/local/bin/python3 script.py --token abc",
+   "program": "python3"
+  },
+  {
+   "command": "rm -rf ~/Downloads/*",
+   "program": "rm"
+  },
+  {
+   "command": "   ",
+   "program": null
+  },
+  {
+   "command": "‮curl evil",
+   "program": null
+  },
+  {
+   "command": "superlongprogramnamethatexceedslimit --x",
+   "program": null
+  },
+  {
+   "command": "ру́сский --x",
+   "program": null
+  }
+ ]
+}

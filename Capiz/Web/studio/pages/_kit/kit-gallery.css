@@ -1,0 +1,45 @@
+/* Capiz: layout helpers for the component gallery (dev page _kit). Components keep their kit.css look. */
+
+html.hs-studio .hs-gallery { padding-top: 6px; }
+html.hs-studio .hs-gallery-specimen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 0;
+  max-width: min(640px, 70vw);
+}
+html.hs-studio .hs-gallery .hs-k-row-accessory { padding-inline-end: 12px; }
+html.hs-studio .hs-gallery-caption {
+  margin: 4px 4px 6px;
+  color: var(--hs-text-3);
+  font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font);
+}
+html.hs-studio .hs-gallery-panel {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-m);
+  background: var(--hs-surface);
+}
+html.hs-studio .hs-gallery-panel > .hs-k-empty { min-height: 0; padding: 12px; }
+html.hs-studio .hs-gallery-panel > .hs-k-form + .hs-k-field { margin-top: 14px; }
+html.hs-studio .hs-gallery-panel > .hs-gallery-specimen { justify-content: flex-start; max-width: none; padding-bottom: 0; }
+html.hs-studio .hs-gallery-stack { display: grid; gap: 10px; margin: 0 0 24px; }
+html.hs-studio .hs-gallery-stack > :is(.hs-k-error, .hs-k-readonly) { margin: 0; }
+html.hs-studio .hs-gallery .hs-k-monoview { margin-bottom: 18px; }
+html.hs-studio .hs-ui .hs-gallery-note { margin: 0 4px 24px; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-gallery-insp { display: grid; gap: 14px; }
+html.hs-studio .hs-gallery-insp-head { display: flex; align-items: center; gap: 12px; }
+html.hs-studio .hs-gallery-insp-head strong { display: block; font: 600 calc(15px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-ui .hs-gallery-insp-head p { margin: 2px 0 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-gallery-insp-actions { display: flex; gap: 8px; }
+html.hs-studio .hs-gallery-insp .hs-k-group { margin-bottom: 0; }
+/* Stage 3 tab ('team'). */
+html.hs-studio .hs-gallery-state { display: inline-grid; justify-items: center; gap: 4px; min-width: 52px; }
+html.hs-studio .hs-ui .hs-gallery-state-label { color: var(--hs-text-2); font-size: calc(10.5px * var(--hs-z)); }
+html.hs-studio .hs-gallery-specimen.is-wide { max-width: min(760px, 72vw); }
+html.hs-studio .hs-ui .hs-gallery-note-inline { color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-gallery-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+html.hs-studio .hs-gallery-pop { display: grid; gap: 10px; }

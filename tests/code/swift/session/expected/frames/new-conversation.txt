@@ -1,0 +1,8 @@
+1 user      Hello
+1 answer    Hello! [stop]
+1 result    completed files 0 point true checks  | Hello!
+0 user      /session delete
+0 notice    info  Session deleted: OMP/2026-12-25T00-30-20-528Z_3f1c0a52-7c1e-4b7e-9d55-0c0de0000001.jsonl. …(214)
+# phases: asleep starting idle saving working wrapping idle saving working wrapping idle
+# copies: before 1, after 1, before 2, after 2, drop 2
+# session: Hello, mock-coder, low, plan false, steps 0, last 1 completed files 0

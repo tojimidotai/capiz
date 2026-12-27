@@ -1,0 +1,9 @@
+1 user      Work on the page.
+1 answer    Table apple boat market shop paper. Open market small open music. Boat river door open tea…(483) [stop]
+1 result    completed files 0 point true checks  | Table apple boat market shop paper. Open market small open music. Boat river door open tea…(483)
+# aside: not_now 
+# aside: It is a page for a shop. It shows the opening hours and has a few notes about colours, nothing more yet. done
+# aside: Shop shop green stone garden. Paper road done
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: Work on the page., mock-coder, low, plan false, steps 0, last 1 completed files 0

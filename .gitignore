@@ -1,0 +1,43 @@
+# caches, builds and local app data never go into the repository (no trailing slash: links with these names count too)
+.cache
+build
+data
+*.app
+*.log
+*.db
+*.sqlite*
+.DS_Store
+__pycache__/
+*.pyc
+node_modules
+# the app's own files, should its data folder be somewhere else in here
+storage-local.json
+attachments
+captures.noindex
+.devharness
+web-rules
+readonly-guard-rules
+auth.json
+*.sock
+*.app.tmp
+*.zip
+*.dmg
+# private notes and settings
+analysis
+.hermes
+.claude
+.vscode
+xcuserdata
+.env
+.env.*
+.envrc
+*EXPOSURE*.md
+# keys
+*.key
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+id_rsa*
+id_ed25519*
+secrets.*

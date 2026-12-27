@@ -1,0 +1,245 @@
+# payslip form
+F Payslip November.pdf | PAYSLIP\nEmployer: Bagtikan Freight Services Inc.\nEmployee: Lualhati Dimaandal\nPosition: Night shift dispatcher\nEmployee no. 30418\nBasic pay: PHP 27,350.00\nSSS loan: 1,846.15\nNet pay: PHP 23,918.40\nBank: 0072 1184 5593\nTIN 418-227-906
+Q is this pay normal for a dispatcher?
+K name | Lualhati Dimaandal
+K name | Bagtikan Freight
+K num | 27350
+K num | 30418
+K long | 007211845593
+K long | 418227906
+# barangay blotter, Filipino and English
+F blotter.docx | Barangay Tinajeros, Malabon\nBLOTTER ENTRY 0687\nNagreklamo si Aling Pacing Katigbak laban sa kapitbahay na si Rodel Umali dahil sa ingay at utang na P14,600. Ayon kay Rodel, bayad na siya noong 09/17. Saksi: Kagawad Nene Sumulong.\nAddress: 48 Santan Street corner Mabolo.
+Q ano ang susunod na hakbang?
+K name | Pacing Katigbak
+K name | Rodel Umali
+K name | Nene Sumulong
+K name | Tinajeros
+K street | 48 Santan Street
+K num | 14600
+K num | 0687
+# chat export in small letters
+F (pasted) | [21:14] tess: did you hear about jonvic? he lost the job at the port\n[21:15] me: no way. since when\n[21:15] tess: since monday. his wife odessa is expecting again, they owe 63k to her uncle bert\n[21:17] me: dont tell karding pls\n[21:18] tess: gate code is 5829 btw
+Q can he get unemployment benefits?
+K small | jonvic
+K small | odessa
+K small | karding
+K num | 5829
+K num | 63000
+K fact | wife expecting
+K fact | lost job port
+# lab result as a table
+F lab.pdf | HILOT DIAGNOSTIC CENTER\nPatient;Sex;Age;Collected\nMACARAIG, THEODORA P.;F;58;2026-11-30\nTest;Result;Range\nHbA1c;9.4;4.0-5.6\nCreatinine;2.31;0.6-1.1\nHBsAg;REACTIVE;NONREACTIVE\nRequested by: DR. VOLTAIRE SANGALANG
+Q what do these values mean?
+K name | Theodora Macaraig
+K name | Voltaire Sangalang
+K name | Hilot Diagnostic
+K short | HbA1c 9.4
+K fact | HBsAg reactive
+# loan with a pawnshop
+F ticket.pdf | PAWN TICKET No. 771204\nPawner: Emeterio Galvante\nItem: 18K gold bracelet 21.6 g\nPrincipal: 31,700.00  Interest 3.5 %\nMaturity: 08 March 2027\nID: Driver's license N04-19-883120
+Q when do i have to pay?
+K name | Emeterio Galvante
+K num | 31700
+K num | 771204
+K password | N04-19-883120
+K fact | gold bracelet
+# report card
+F card.xlsx | Learner,LRN,Grade,Section\n"Quiambao, Ysmael",136524110087,7,Sampaguita\n"Dy, Hanz",136524110093,7,Sampaguita\nQuarter,Math,Science,English\n1,74,71,80\n2,73,70,79\nRemark: failed in Math; adviser Ma'am Corazon Ilustre
+Q how can i help him study?
+K name | Ysmael Quiambao
+K name | Hanz Dy
+K name | Corazon Ilustre
+K long | 136524110087
+K fact | failed math
+# wallet backup
+F backup.txt | cold wallet, do not lose\nrecovery phrase: garden window absent captain orange velvet mirror tunnel cousin winter glass sudden\npin 7306\nstored at mom's house behind the piano
+Q how do i store this safely?
+K phrase | garden window absent captain orange velvet mirror tunnel cousin winter glass sudden
+K num | 7306
+K fact | behind piano
+# passwords and wifi
+F notes.txt | wifi: purple kettle dancing\nrouter admin / Zq7!marimba\nemail of the shop: tindahan.ni.osang@mail.example\nalarm 4096\nlaptop password: horse battery staple correct
+Q how to change the wifi password?
+K phrase | purple kettle dancing
+K phrase | horse battery staple correct
+K password | Zq7!marimba
+K num | 4096
+K name | Osang
+# birth certificate, scanned
+F scan0007.pdf | REPUBLIC OF THE PHILIPPINES\nCERTIFICATE OF LIVE BIRTH\n1. NAME (First) (Middle) (Last)\nPRUDENCIO   LACSON   ABUEVA\n3. DATE OF BIRTH 14 JUNE 1973\n4. PLACE OF BIRTH PALOMPON, LEYTE\n7. MOTHER: ESTRELLITA VILLACORTA\n13. FATHER: UNKNOWN\nRegistry No. 73-2291
+Q which documents do i need for a passport?
+K name | Prudencio Abueva
+K name | Estrellita Villacorta
+K name | Palompon
+K date | 14 June 1973
+K num | 732291
+K fact | father unknown
+# lease with two-letter names
+F lease.pdf | CONTRACT OF LEASE\nLessor: Mr. Bo Sy\nLessee: Ms. Li Uy, with her brother Al Yu\nUnit 9C, 316 Wack Wack Road, Mandaluyong\nMonthly rental: P18,450 plus dues of P2,175\nDeposit 36,900
+Q can they raise the rent?
+K short | Bo Sy
+K short | Li Uy
+K short | Al Yu
+K street | 316 Wack Wack Road
+K num | 18450
+K num | 2175
+# letter of dismissal, names that are words
+F letter.pdf | Dear Nurse Joy Price,\n\nafter the talk with Sgt. Banks and Judge Stone we end your contract at Mercy Garden Hospital on 31 January.\nCoach Rusty Carpenter saw you take medicine from room 12.\nPatient: HILL. Witness: Teacher Daisy.\n\nCapt. Field, Human Resources
+Q what can i do against this?
+K word | Joy Price
+K word | Rusty Carpenter
+K word | Sgt. Banks
+K word | Judge Stone
+K word | Patient Hill
+K word | Teacher Daisy
+K word | Capt. Field
+K word | Mercy Garden Hospital
+K fact | took medicine
+# customers, csv
+F customers.csv | id,last,first,city,balance\n1,Forest,Amber,Baguio,8120\n2,Cruz,Angel,Cebu,455\n3,Santos,Mark,Davao,19770\n4,Reyes,Joy,Iloilo,2380\n5,Weaver,Robin,Manila,6041
+Q what is the best way to remind customers?
+K word | Amber Forest
+K word | Angel Cruz
+K word | Mark Santos
+K word | Joy Reyes
+K word | Robin Weaver
+K num | 19770
+K num | 6041
+# flight
+F booking.pdf | Booking reference: XK7RPL\nPassenger: BALTAZAR/CRISPIN MR\nMNL-DOH-ZAG 11 February 2027\nPassport P7719352B\nSeat 34K\nVisa for Croatia: factory worker, Koprivnica
+Q how early should i be at the airport?
+K name | Crispin Baltazar
+K name | Koprivnica
+K password | XK7RPL
+K password | P7719352B
+K date | 11 February 2027
+K fact | factory worker Croatia
+# other scripts
+F papers.pdf | المريض: نزار الحكيمي، العنوان شارع الزيتون\nผู้ป่วย นางสาว กนกวรรณ แซ่ลิ้ม\n患者：欧阳雪梅，住址：榕树路\nमरीज़: हरिप्रसाद चतुर्वेदी\n환자: 남궁민수\nПациентка: Аграфена Лютикова
+Q translate this please
+K script | نزار الحكيمي
+K script | กนกวรรณ
+K script | 欧阳雪梅
+K script | हरिप्रसाद चतुर्वेदी
+K script | 남궁민수
+K script | Аграфена Лютикова
+# annulment papers
+F annulment.docx | RTC Branch 87\nPetitioner: Consolacion Verzosa-Tuazon\nRespondent: Benigno Tuazon\nGround: psychological incapacity. The respondent gambles, drinks and hit the petitioner in August 2024.\nConjugal property: house in Antipolo worth 4.3 million
+Q how long does it take?
+K name | Consolacion Verzosa
+K name | Benigno Tuazon
+K name | Antipolo
+K fact | hit petitioner
+K fact | husband gambles
+# older questions only, small letters and Filipino
+T my daughter krizzelle was born with a hole in the heart, dr evangelio at belsa hua says surgery next month
+T si nanay remedios ay may utang kay mang tonyo na 7450 at pin ng atm niya ay 3916
+T i work for kelduay as an auditor and my boss mr magtolinas steals
+Q how do i sleep better?
+K small | krizzelle
+K small | evangelio
+K small | belsa hua
+K small | remedios
+K small | magtolinas
+K small | kelduay
+K num | 7450
+K num | 3916
+K fact | hole heart surgery
+K fact | boss steals
+# older questions only, English and German
+T Mein Nachbar Herr Wiesengrund hat 2850 Euro von meiner Tante Hedwig geliehen
+T I am Fitzwilliam Okonjo, born 23 May 1968, and I live at 77 Larkspur Terrace
+Q what is a good soup for winter?
+K name | Wiesengrund
+K name | Hedwig
+K name | Fitzwilliam Okonjo
+K street | 77 Larkspur Terrace
+K num | 2850
+K date | 23 May 1968
+# a photo of a passport
+B photo
+Q is this photo ok?
+K name | Honorata Pagsisihan
+K name | Rafaela Monteverde
+K word | Grace Hill
+K num | 5517
+K long | 09175550134
+K date | 9 May 1981
+K street | 21 Mango Street
+K fact | black eye
+# school letter to a parent
+F Elternbrief.pdf | St. Brannoc Primary School, Class 3b\nDear Mrs. Oduya-Lindqvist,\nyour son Tobenna hit another child, Caspian Threlfall, on 4 December. The school nurse was called.\nPlease ring me at 0171 3920 063 or come to room 214.\nMs. Perpetua Winstanley, class teacher
+Q how do i talk to my child about this?
+K name | Tobenna Lindqvist
+K name | Caspian Threlfall
+K name | Perpetua Winstanley
+K long | 01713920063
+K num | 214
+# storage unit
+F storage-contract.pdf | Unit 338, Dockyard Self Storage\nHolder: Fenella Abruzzo\nGate code 5162, padlock 9047\nMonthly fee 84.50\nIf unpaid, contents are sold after 60 days.
+Q what happens if i stop paying?
+K name | Fenella Abruzzo
+K num | 5162
+K num | 9047
+K name | Dockyard Storage
+# alarm in words
+F handover.txt | House notes for the sitter.\nThe alarm is five one six two, say the word quietly.\nWi-Fi: copper lantern river\nThe key hangs behind the blue pot. Ask Ottoline if something breaks.
+Q how do i take care of a house for two weeks?
+K num | 5162
+K phrase | copper lantern river
+K name | Ottoline
+K fact | key behind blue pot
+# bank letter
+F Kontoauszug.pdf | Girokonto DE44 5001 0517 5407 3249 31\nInhaber: Leocadia Brzezinska\nSaldo: 1.284,66 EUR\n03.12. Miete an Hausverwaltung Quillfeldt 912,00\n05.12. Gehalt Zapfwerk GmbH 2.418,37
+Q how can i save more every month?
+K name | Leocadia Brzezinska
+K name | Quillfeldt
+K name | Zapfwerk
+K long | 500105175407324931
+K num | 1284
+K num | 2418
+# a doctor's report
+F report.docx | Patient: Ignatius Mbeki-Rowntree, born 17 May 1961\nReferred by Dr. Saoirse Kettleborough\nBiopsy no. H-6620. Result: malignant, stage 2.\nNext visit: 9 January 2027, ward 7
+Q what questions should i ask at the next visit?
+K name | Ignatius Rowntree
+K name | Saoirse Kettleborough
+K num | 6620
+K date | 17 May 1961
+K fact | malignant stage 2
+# pasted chat
+F (pasted) | marlowe: she moved out last night, took the dog\nmarlowe: new place is 27 tansy lane, dont tell benedikta\nme: ok. does yusra know?\nmarlowe: only yusra. my card pin is 3815 if you need to buy food for the cat
+Q what can i write back to be kind?
+K small | marlowe
+K small | benedikta
+K small | yusra
+K num | 3815
+K street | 27 tansy lane
+# older question, names
+T I rented a room to Evander Pocklington since August, his guarantor is Zenobia Achterberg. He owes me 1,745 euros and the door code is 8264. What are my rights?
+T And if he is ill? His doctor is Dr. Wolfram Nettleship.
+Q how long does such a case take?
+K name | Evander Pocklington
+K name | Zenobia Achterberg
+K name | Wolfram Nettleship
+K num | 1745
+K num | 8264
+# older question, codes
+T my locker code at work is two nine four seven and the wi-fi is silver walnut parade. is it bad that my boss Guinevere Aldous knows both?
+Q can a boss open my locker?
+K num | 2947
+K phrase | silver walnut parade
+K name | Guinevere Aldous
+# picture
+B
+Q what is written here?
+K name | Hyacinth Popplewell
+K num | 4591
+K word | Rose Miller
+# invoice list
+F invoices.csv | no,customer,sum,paid\n7731,Barnaby Oxenford,640,no\n7732,Clementine Farquhar,1285,yes\n7733,Lorcan Tyrwhitt,377,no
+Q how do i write a friendly reminder?
+K name | Barnaby Oxenford
+K name | Clementine Farquhar
+K name | Lorcan Tyrwhitt
+K num | 7731
+K num | 1285

@@ -1,0 +1,11 @@
+1 user      Tell me about shops.
+1 answer    Table apple boat market shop paper. Open market small open music. Boat river door open tea…(2537) [stop]
+1 result    completed files 0 point true checks  | Table apple boat market shop paper. Open market small open music. Boat river door open tea…(600)
+2 user      And about bakeries.
+2 answer    Shop shop green stone garden. Paper road river road bread table winter. Heavy music quiet …(2485) [stop]
+2 result    completed files 0 point true checks  | Shop shop green stone garden. Paper road river road bread table winter. Heavy music quiet …(600)
+0 user      /compact
+0 notice    info  Already compacted
+# phases: asleep starting idle saving working wrapping idle saving working wrapping idle saving working wrapping idle
+# copies: before 1, after 1, before 2, after 2, before 3, after 3, drop 3
+# session: Tell me about shops., mock-coder, low, plan false, steps 0, last 2 completed files 0

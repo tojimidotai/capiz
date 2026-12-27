@@ -1,0 +1,9 @@
+1 user      Run the slow command.
+1 step      bash done | Slow command | echo begin; sleep 2; echo late > late.txt; echo end | begin⏎end⏎⏎⏎[took 2.03s]
+1 user      Use green.
+1 answer    Good, green it is. The command goes on in the background. [stop]
+1 answer    The slow command is done now. [stop]
+1 result    completed files 0 point true checks  | The slow command is done now.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: Run the slow command., mock-coder, low, plan false, steps 1, last 1 completed files 0

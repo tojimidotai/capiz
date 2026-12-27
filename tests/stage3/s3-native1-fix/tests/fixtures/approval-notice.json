@@ -1,0 +1,126 @@
+{
+ "about": "s3-native1-fix M1: approval notices through the native backstop (strict text, then redaction and caps). Invented values only.",
+ "cases": [
+  {
+   "name": "ghp_ token in an approval body",
+   "title": "Waiting for your approval",
+   "body": "curl -H 'X-Api-Key: 7Hq2LmN9pR4sT8vW1yZ3bC6dF0gJ5kM' ghp_9fK2mQ7xL4vR8tY1wN6bC3hJ5dS0gAzE",
+   "expectBody": "curl -H 'X-Api-Key: •••' •••",
+   "minRedactions": 2
+  },
+  {
+   "name": "sk-ant- key",
+   "title": "Waiting for your approval",
+   "body": "export ANTHROPIC=sk-ant-api03-AbCdEfGhIjKlMnOpQrSt && run",
+   "mustNot": [
+    "sk-ant-api03-AbCdEfGhIjKlMnOpQrSt"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "40-hex run",
+   "title": "Waiting for your approval",
+   "body": "git push https://x:0123456789abcdef0123456789abcdef01234567@example.org",
+   "mustNot": [
+    "0123456789abcdef0123456789abcdef01234567"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "aws_secret_access_key=",
+   "title": "Waiting for your approval",
+   "body": "aws_secret_access_key=wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY aws s3 ls",
+   "mustNot": [
+    "wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "quoted password",
+   "title": "Waiting for your approval",
+   "body": "mysql --password=\"hunter2-Secret\" -e 'select 1'",
+   "mustNot": [
+    "hunter2-Secret"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "Bearer token",
+   "title": "Waiting for your approval",
+   "body": "curl -H 'Authorization: Bearer abcDEF123456ghiJKL789' https://example.org",
+   "mustNot": [
+    "abcDEF123456ghiJKL789"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "secret in the title",
+   "title": "Run with ghp_9fK2mQ7xL4vR8tY1wN6bC3hJ5dS0gAzE?",
+   "body": "ls",
+   "mustNot": [
+    "ghp_9fK2mQ7xL4vR8tY1wN6bC3hJ5dS0gAzE"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "plain ASCII unchanged",
+   "title": "Waiting for your approval",
+   "body": "ls -la ~/Documents",
+   "expectTitle": "Waiting for your approval",
+   "expectBody": "ls -la ~/Documents",
+   "minRedactions": 0,
+   "maxRedactions": 0
+  },
+  {
+   "name": "strict marks kept",
+   "title": "Waiting for your approval",
+   "body": "Write to file: /tmp/аpp‮yp.sh",
+   "mustHave": [
+    "⟦U+0430⟧",
+    "⟦U+202E⟧"
+   ],
+   "minRedactions": 0
+  },
+  {
+   "name": "long body capped at 140",
+   "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+   "body": "echo word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+   "minRedactions": 0
+  },
+  {
+   "name": "docker login -p after a site marker",
+   "title": "Waiting for your approval",
+   "body": "docker login -p S3cretPassw0rd1234 reg.io",
+   "mustNot": [
+    "S3cretPassw0rd1234"
+   ],
+   "mustHave": [
+    "⟦Hermes may have hidden text here⟧"
+   ],
+   "minRedactions": 1
+  },
+  {
+   "name": "--password value next to a site marker",
+   "title": "Waiting for your approval",
+   "body": "tool --password hunter2Secret --x",
+   "expectBody": "tool --password ⟦Hermes may have hidden text here⟧••• --x",
+   "minRedactions": 1
+  },
+  {
+   "name": "marker never swallowed by key=value",
+   "title": "Waiting for your approval",
+   "body": "mysql --password=\"hunter2-Secret\" -e 'select 1'",
+   "expectBody": "mysql --password=⟦Hermes may have hidden text here⟧\"•••\" -e 'select 1'",
+   "minRedactions": 1
+  },
+  {
+   "name": "Azure account key after a site marker",
+   "title": "Waiting for your approval",
+   "body": "az storage --account-key Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA== x",
+   "mustNot": [
+    "Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA"
+   ],
+   "minRedactions": 1
+  }
+ ]
+}

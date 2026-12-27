@@ -1,0 +1,115 @@
+/* Capiz › Code: the start page and set-up (B3). Loaded after page.css, which has the tokens, the resets and the shared parts.
+   Class names start with hs-code-start-; every rule starts with html.hs-studio. The choice of a model uses the tiles of
+   asks.css (hs-code-ask-options). */
+
+html.hs-studio .hs-code .hs-code-start-view { gap: 0; padding-bottom: 18px; }
+
+/* Greeting */
+html.hs-studio .hs-code .hs-code-start-title { font: 700 calc(30px * var(--hs-z))/1.2 var(--hs-font); letter-spacing: -0.022em; text-wrap: balance; }
+html.hs-studio .hs-code .hs-code-start-note { max-width: 100ch; margin-top: 8px; color: var(--hs-text-2); font: calc(14px * var(--hs-z))/1.5 var(--hs-font); text-wrap: pretty; }
+html.hs-studio .hs-code-start-row { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 30px 0 10px; }
+html.hs-studio .hs-code-start-hello[hidden] + .hs-code-start-setup + .hs-code-start-row { margin-top: 26px; }
+html.hs-studio .hs-code .hs-code-start-row > .hs-code-caption { align-self: flex-end; padding-bottom: 3px; }
+/* No project yet: one sentence and the button, together. */
+html.hs-studio .hs-code-start-row.is-first { flex-wrap: wrap; justify-content: flex-start; margin-top: 22px; }
+html.hs-studio .hs-code-start-row.is-first > :is(.hs-code-caption, .hs-code-grow) { display: none; }
+html.hs-studio .hs-code .hs-code-start-row.is-first > .hs-code-start-empty { flex: 1 0 100%; margin-bottom: 6px; }
+html.hs-studio .hs-code-start-row.is-first > .hs-code-start-gear { order: 1; }
+html.hs-studio .hs-code .hs-code-start-empty { color: var(--hs-text-2); line-height: 1.5; }
+
+/* Projects as cards */
+html.hs-studio .hs-code-start-projects { display: grid; gap: 12px; }
+html.hs-studio .hs-code-start-projects > .hs-k-search { width: 240px; max-width: 100%; }
+html.hs-studio .hs-code-start-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html.hs-studio .hs-code-start-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-l); background: var(--hs-surface); box-shadow: var(--hs-shadow-1); transition: border-color var(--hs-dur-2), box-shadow var(--hs-dur-2), transform var(--hs-dur-2) var(--hs-ease); }
+html.hs-studio .hs-code-start-card:hover { border-color: rgba(var(--hermes-accent-rgb), 0.55); box-shadow: var(--hs-shadow-2); transform: translateY(-2px); }
+html.hs-studio .hs-code-start-card.is-picked { border-color: var(--hs-accent); box-shadow: 0 0 0 1px var(--hs-accent), var(--hs-shadow-2); }
+html.hs-studio .hs-code-start-cover { height: 100px; overflow: hidden; border-bottom: 1px solid var(--hs-sep); background: var(--code-deep); }
+html.hs-studio .hs-code-start-cover svg { display: block; width: 100%; height: 100%; }
+html.hs-studio .hs-code-start-cover path { fill: none; stroke: rgba(var(--hermes-fg-rgb), 0.17); stroke-width: 1; stroke-linecap: round; }
+html.hs-studio .hs-code-start-cover path.is-high { stroke: rgba(var(--hermes-accent-rgb), 0.5); }
+html.hs-studio .hs-code-start-cover path.is-lit { stroke: url("#hsCodeInk"); stroke-width: 1.8; }
+html.hs-studio .hs-code-start-card.is-missing .hs-code-start-cover { opacity: 0.45; }
+/* The whole card is the button; the menu button lies above it. */
+html.hs-studio .hs-code .hs-code-start-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; flex: 1 1 auto; align-content: start; width: 100%; padding: 10px 13px 12px; }
+html.hs-studio .hs-code .hs-code-start-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+html.hs-studio .hs-code .hs-code-start-card > .hs-code-start-open:focus-visible { outline: none; }
+html.hs-studio .hs-code .hs-code-start-card > .hs-code-start-open:focus-visible::after { border-radius: calc(var(--hs-radius-l) - 1px); box-shadow: inset 0 0 0 2px var(--hs-focus); }
+html.hs-studio .hs-code-start-open > b { overflow: hidden; color: var(--hs-text); font: 600 calc(13px * var(--hs-z))/1.4 var(--hs-font); text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-start-open > time { color: var(--hs-text-3); font: calc(12px * var(--hs-z))/1.5 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-code-start-open > :is(span, small) { grid-column: 1 / -1; overflow: hidden; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-start-open > small { color: var(--hs-text-3); }
+html.hs-studio .hs-code-start-open > span.is-warn { color: var(--hs-warn-text); }
+html.hs-studio .hs-code .hs-code-start-options { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--hs-border); border-radius: 7px; background: var(--hs-surface-raised); color: var(--hs-text-2); opacity: 0; transition: opacity var(--hs-dur-1); }
+html.hs-studio .hs-code :is(.hs-code-start-card, .hs-code-start-line):is(:hover, :focus-within) .hs-code-start-options { opacity: 1; }
+html.hs-studio .hs-code .hs-code-start-options:is(:hover, :focus-visible) { border-color: var(--hs-border); background: var(--hs-surface-raised); color: var(--hs-text); opacity: 1; }
+html.hs-studio .hs-code-start-card > .hs-code-start-mark { position: absolute; top: 8px; left: 8px; display: inline-flex; height: 24px; padding: 0 9px 0 8px; border: 1px solid var(--hs-border); border-radius: 12px; background: var(--hs-surface-raised); pointer-events: none; }
+
+/* Projects as lines */
+html.hs-studio .hs-code-start-lines { overflow: hidden; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-l); background: var(--hs-surface); }
+html.hs-studio .hs-code-start-line { position: relative; display: flex; align-items: center; min-height: 38px; padding-inline-start: 13px; content-visibility: auto; contain-intrinsic-size: auto 38px; }
+html.hs-studio .hs-code-start-line + .hs-code-start-line { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code-start-line:hover { background: var(--hs-hover); }
+html.hs-studio .hs-code-start-line.is-picked { background: var(--hs-accent-soft); }
+html.hs-studio .hs-code-start-line > .hs-k-icon { color: var(--hs-text-3); }
+html.hs-studio .hs-code .hs-code-start-line > .hs-code-start-open { grid-template-columns: minmax(80px, auto) minmax(0, 1fr) auto auto; align-items: baseline; align-self: center; gap: 0 12px; padding: 8px 12px 8px 10px; }
+html.hs-studio .hs-code .hs-code-start-line > .hs-code-start-open:focus-visible { outline: none; }
+html.hs-studio .hs-code .hs-code-start-line > .hs-code-start-open:focus-visible::after { box-shadow: inset 0 0 0 2px var(--hs-focus); }
+html.hs-studio .hs-code-start-line > .hs-code-start-open > b { grid-area: 1 / 1; }
+html.hs-studio .hs-code-start-line > .hs-code-start-open > span { grid-area: 1 / 2; color: var(--hs-text-3); }
+html.hs-studio .hs-code-start-line > .hs-code-start-open > small { grid-area: 1 / 3; }
+html.hs-studio .hs-code-start-line > .hs-code-start-open > time { grid-area: 1 / 4; }
+html.hs-studio .hs-code-start-line > .hs-code-start-mark { order: 1; padding-inline-end: 12px; }
+html.hs-studio .hs-code .hs-code-start-line > .hs-code-start-options { position: relative; top: auto; right: auto; order: 2; flex: none; margin-inline-end: 6px; border-color: transparent; background: none; }
+html.hs-studio .hs-code-start-more-row { display: flex; justify-content: center; margin-top: -4px; }
+
+/* Ideas above the composer */
+html.hs-studio .hs-code-start-ideas { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 13px; }
+
+/* Set-up */
+html.hs-studio .hs-code-start-setup { margin-top: 26px; }
+html.hs-studio .hs-code-start-hello[hidden] + .hs-code-start-setup { margin-top: 0; }
+html.hs-studio .hs-code .hs-code-start-setup h2:focus:not(:focus-visible) { outline: none; }
+/* The moving piece of the line ends before the next one begins (rounding showed one point of it there). */
+html.hs-studio .hs-code-start-setup .hs-code-line::after { width: calc(var(--piece) - 2px); }
+html.hs-studio .hs-code-start-shared { display: grid; justify-items: start; gap: 10px; }
+html.hs-studio .hs-code-start-instead { margin: -4px 0 -6px -6px; }
+html.hs-studio .hs-code-start-steps { border-top: 1px solid var(--hs-sep); }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-start-text { max-width: 74ch; line-height: 1.5; text-wrap: pretty; }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-start-small { margin: 0; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-start-problem { display: flex; margin: 0; gap: 7px; color: var(--hs-warn-text); line-height: 1.45; }
+html.hs-studio .hs-code-start-problem > .hs-k-icon { margin-top: 2px; }
+html.hs-studio .hs-code-start-load { display: grid; gap: 7px; max-width: 460px; }
+html.hs-studio .hs-code-start-load .hs-k-meter { width: 100%; }
+html.hs-studio .hs-code-start-got { color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-start-key { max-width: 460px; }
+html.hs-studio .hs-code .hs-code-start-find { display: grid; max-width: 74ch; margin: 0; padding-inline-start: 20px; gap: 5px; list-style: decimal; line-height: 1.5; }
+html.hs-studio .hs-code-start-port { display: grid; grid-template-columns: minmax(0, 180px) auto; align-items: end; justify-content: start; gap: 0 8px; }
+html.hs-studio .hs-code-start-port > .hs-k-field { display: contents; }
+html.hs-studio .hs-code-start-port .hs-k-field-label { grid-column: 1 / -1; margin-bottom: 5px; }
+html.hs-studio .hs-code-start-port .hs-k-input { grid-area: 2 / 1; }
+html.hs-studio .hs-code-start-port > .hs-k-btn { grid-area: 2 / 2; }
+html.hs-studio .hs-code-start-port :is(.hs-k-field-help, .hs-k-field-error) { grid-column: 1 / -1; margin-top: 5px; }
+
+/* The sheet "Set-up" */
+html.hs-studio .hs-code-start-tools { gap: 0; margin: 0; }
+html.hs-studio .hs-code-start-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding: 12px 0; }
+html.hs-studio .hs-code-start-tool + .hs-code-start-tool { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code-pop .hs-code-start-tool h3 { margin: 0 0 2px; font: 600 calc(13px * var(--hs-z))/1.5 var(--hs-font); }
+html.hs-studio .hs-code-start-tool-side { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+html.hs-studio .hs-code-start-tool-below { display: grid; grid-column: 1 / -1; justify-items: start; gap: 10px; padding-top: 10px; }
+html.hs-studio .hs-code-start-tool-below > .hs-k-field { width: 100%; max-width: 420px; }
+
+@container hs-code-talk (max-width: 760px) {
+  /* The name needs the whole line; the time goes beside the place. */
+  html.hs-studio .hs-code-start-card > .hs-code-start-open > b { grid-area: 1 / 1 / 2 / -1; }
+  html.hs-studio .hs-code-start-card > .hs-code-start-open > span:not(.hs-code-unseen) { grid-area: 2 / 1; }
+  html.hs-studio .hs-code-start-card > .hs-code-start-open > time { grid-area: 2 / 2; }
+}
+@container hs-code-talk (max-width: 600px) {
+  html.hs-studio .hs-code-start-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container hs-code-talk (max-width: 520px) {
+  html.hs-studio .hs-code .hs-code-start-title { font-size: calc(25px * var(--hs-z)); }
+  html.hs-studio .hs-code-start-line > .hs-code-start-open > span:not(.is-warn) { visibility: hidden; }
+}

@@ -1,0 +1,52 @@
+/* Capiz › Chat: what stands in the side panel. Its frame, width and divider are in page.css. */
+html.hs-studio .hs-lc-side { container: hs-lc-side / inline-size; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-width: 0; height: 100%; min-height: 0; }
+html.hs-studio .hs-lc-side > header { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 8px 0 12px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-side > header h2 { display: flex; align-items: center; flex: 1 1 auto; gap: 7px; min-width: 0; outline: none; font: 600 calc(13px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-lc-side-name { display: inline-flex; align-items: center; gap: 7px; min-width: 0; height: 28px; margin-inline-start: -7px; padding: 0 7px; border-radius: var(--hs-radius-s); }
+html.hs-studio .hs-lc-side .hs-lc-side-name:is(:hover, :focus-visible) { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-lc-side > header h2 .hs-k-icon { flex: none; color: var(--hs-text-2); }
+html.hs-studio .hs-lc-side > header h2 span:not(.hs-k-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-lc-side > header > .hs-k-btn { flex: none; }
+html.hs-studio .hs-lc-side > :is(header, .hs-lc-side-line, footer) .hs-k-btn.is-plain:not([aria-pressed="true"]) { color: var(--hs-text-2); }
+html.hs-studio .hs-lc-side-steps { display: flex; align-items: center; flex: none; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1 var(--hs-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.hs-studio .hs-lc-side-steps > label { display: inline-flex; align-items: center; gap: 4px; }
+html.hs-studio .hs-lc-side .hs-lc-side-steps input { width: calc(30px * var(--hs-z)); height: 22px; border: 1px solid var(--hs-border); border-radius: 5px; background: var(--hermes-input-bg, var(--hs-surface)); color: var(--hs-text); text-align: center; }
+html.hs-studio .hs-lc-side .hs-lc-side-steps input:focus { outline: 2px solid var(--hs-focus); outline-offset: 0; }
+
+html.hs-studio .hs-lc-side-line { display: flex; align-items: center; gap: 4px; min-height: 34px; padding: 2px 8px 2px 14px; }
+html.hs-studio .hs-lc-side-caption { flex: 1 1 auto; min-width: 0; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-lc-side-line > .hs-k-btn { flex: none; }
+html.hs-studio .hs-lc-side-line > .hs-k-btn[aria-pressed="true"] { background: var(--hs-accent-soft); color: var(--hs-accent-text); }
+
+html.hs-studio .hs-lc-side-body { display: flex; min-width: 0; min-height: 0; background: var(--hs-surface-sunken); border-block: 1px solid var(--hs-sep); }
+/* A page in its large size fills the box: then the tabs stand beside it and not behind it. */
+html.hs-studio .hs-lc-side-scroll:has(> .is-large) + .hs-lc-side-tabs { margin-inline-start: 0; }
+html.hs-studio .hs-lc-side-scroll { flex: 1 1 auto; box-sizing: border-box; min-width: 0; padding: 14px; overflow: auto; overscroll-behavior: contain; }
+html.hs-studio .hs-lc-side .hs-lc-side-scroll:focus-visible { outline-offset: -3px; }
+/* The page keeps its own white in the dark too: it is the person's paper. */
+html.hs-studio .hs-lc-side-paper { position: relative; width: 100%; overflow: hidden; border-radius: 3px; background: #fff; box-shadow: 0 0 0 0.5px var(--hs-border), var(--hs-shadow-1); }
+html.hs-studio .hs-lc-side-paper.is-large { width: 190%; }
+html.hs-studio .hs-lc-side-paper > img { display: block; width: 100%; height: 100%; }
+html.hs-studio .hs-lc-side-spot { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--hs-accent) 34%, transparent); mix-blend-mode: multiply; }
+html.hs-studio .hs-lc-side-text { color: var(--hs-text); font: calc(13.5px * var(--hs-z))/1.6 var(--hs-font); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-lc-side-text mark { padding: 1px 0; border-radius: 3px; background: color-mix(in srgb, var(--hs-accent) 30%, transparent); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html.hs-studio .hs-lc-side-source { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-lc-side-source h3 { font: 600 calc(15px * var(--hs-z))/1.4 var(--hs-font); overflow-wrap: anywhere; }
+html.hs-studio .hs-lc-side-address { margin-top: 3px; color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.4 var(--hs-font); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-lc-side-note { max-width: 340px; margin-block: 10px; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.5 var(--hs-font); }
+html.hs-studio .hs-lc-side-empty { display: grid; justify-items: center; align-content: center; min-height: 100%; color: var(--hs-text-2); text-align: center; }
+/* Something is on its way. It shows only after a moment, so that quick pages do not blink. */
+html.hs-studio .hs-lc-side-wait { height: 120px; border-radius: 4px; background: var(--hs-hover); opacity: 0; animation: hs-lc-side-wait 1.6s 0.25s ease-in-out infinite; }
+html.hs-studio .hs-lc-side-wait.is-paper { height: auto; aspect-ratio: 1100 / 1424; }
+@keyframes hs-lc-side-wait { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
+
+/* Index tabs for the pages that an answer used. */
+html.hs-studio .hs-lc-side-tabs { display: flex; flex: none; flex-direction: column; gap: 5px; width: 40px; padding: 16px 0; margin-inline-start: -14px; overflow: hidden auto; scrollbar-width: none; }
+html.hs-studio .hs-lc-side .hs-lc-side-tabs > button { flex: none; min-width: 28px; width: fit-content; height: 22px; padding: 0 7px; border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--hs-accent) 22%, var(--hs-surface)); color: var(--hs-text); font: 600 calc(11px * var(--hs-z))/1 var(--hs-font); font-variant-numeric: tabular-nums; text-align: center; }
+html.hs-studio .hs-lc-side .hs-lc-side-tabs > button:hover { background: color-mix(in srgb, var(--hs-accent) 36%, var(--hs-surface)); }
+html.hs-studio .hs-lc-side .hs-lc-side-tabs > button[aria-current] { min-width: 34px; background: var(--hs-primary-bg); color: var(--hs-primary-fg); }
+
+html.hs-studio .hs-lc-side > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding: 8px 10px; }
+@container hs-lc-side (max-width: 330px) {
+  html.hs-studio .hs-lc-side-line { flex-wrap: wrap; }
+}

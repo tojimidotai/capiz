@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>Capiz</string>
+  <key>CFBundleIdentifier</key><string>app.capiz.mac</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Capiz</string>
+  <key>CFBundleDisplayName</key><string>Capiz</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.4.0</string>
+  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>LSArchitecturePriority</key><array><string>arm64</string></array>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSQuitAlwaysKeepsWindows</key><false/>
+  <key>NSMicrophoneUsageDescription</key><string>Capiz uses the microphone for voice input and dictation when you turn them on.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Capiz uses speech recognition to turn your voice into chat messages.</string>
+  <key>HSDataDirectory</key><string>__HS_DATA_DIR__</string>
+  <key>NSHumanReadableCopyright</key><string>Capiz — an unofficial community client for Hermes Agent. Includes code from Hermes Browser Extension © 2026 Jon Komet (MIT).</string>
+</dict>
+</plist>

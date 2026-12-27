@@ -1,0 +1,197 @@
+# P:plant
+F IMG_4471.jpg |
+B
+Q What plant is this and why are the leaves yellow?
+S monstera deliciosa yellow leaves causes
+S monstera yellow leaves overwatering
+S why are monstera leaves turning yellow
+R plants.example | Yellow leaves on a Monstera | Most of the time it got too much water. Between two waterings the soil should dry.
+R garden.example | Why the leaves of a Monstera turn yellow | Overwatering, too little light, pests, or they are just old.
+A It is a **Monstera deliciosa**. Yellow lower leaves mostly mean too much water [w1].
+Q how often should I water it
+S monstera watering schedule
+S how often to water monstera deliciosa
+S monstera watering frequency winter
+R plants.example | How to care for a Monstera | It wants water every 1 to 2 weeks.
+A Every one to two weeks, when the top of the soil is dry [w3].
+Q does it need a bigger pot
+S when to repot monstera
+S monstera root bound signs repotting
+S monstera deliciosa pot size
+R houseplants.example | When to repot a Monstera | When roots grow out of the holes, it is time.
+A If roots come out at the bottom, yes [w4].
+Q is it poisonous for cats
+S monstera toxic to cats
+S is monstera deliciosa poisonous for cats ASPCA
+S monstera cat ate leaf symptoms
+Q what fertilizer
+S best fertilizer for monstera
+S monstera fertilizer NPK ratio
+S houseplant fertilizer monstera liquid
+# P:shoe
+F Picture.png |
+B
+Q what shoes are these and how much are they
+S Adidas Samba OG white black gum price
+S Adidas Samba OG price
+S Adidas Samba OG B75806
+R shoes.example | Samba OG | $100. In white, with core black and gum.
+R sneakers.example | Samba OG by adidas Originals | $100.
+A **Adidas Samba OG** in white and black, $100 [w1].
+Q do they run small
+S Adidas Samba OG sizing
+S do Adidas Sambas run small or large
+S Samba OG fit true to size
+R forum.example | Samba sizing | Take half a size less.
+A They run a little large: take half a size less [w3].
+Q similar but cheaper
+S shoes similar to Adidas Samba cheaper
+S Adidas Samba alternatives under $70
+S Puma Palermo Onitsuka Tiger Samba alternative
+R fashion.example | Alternatives to the Samba | Puma Palermo, Gola Elan and Onitsuka Tiger Mexico 66.
+A Puma Palermo ($90), Gola Elan ($75) or Adidas VL Court ($65) [w4].
+Q how do i clean the suede
+S how to clean suede sneakers
+S clean suede Adidas Samba toe
+S suede cleaner brush sneakers
+# P:building
+F church.heic |
+B
+Q Where was this photo taken?
+S Miagao Church Iloilo facade
+S baroque church Philippines yellow stone relief palm tree
+S Miag-ao Church UNESCO
+R heritage.example | Baroque churches in the Philippines | There are four of them: in Manila, Santa Maria, Paoay and Miagao.
+R encyclopedia.example | Miagao Church | The parish church of Santo Tomás de Villanueva in Iloilo. It was built from 1787 to 1797.
+A It looks like **Miagao Church** in Iloilo, built from 1787 to 1797 [w2].
+Q how do i get there from iloilo city
+S Iloilo City to Miagao jeepney
+S how to get to Miagao Church from Iloilo City
+S Miagao Church directions bus terminal Mohon
+R islands.example | How to get to Miagao Church | Take a jeepney at Mohon Terminal. It needs about one hour.
+A By jeepney from Mohon Terminal, about an hour [w3].
+Q what else is there around
+S things to do in Miagao Iloilo
+S tourist spots near Miagao Church
+S Iloilo south tourist spots Garin Farm
+R trips.example | In the province of Iloilo | Things to see are Garin Farm, Molo Church and Isla Gigantes.
+A Garin Farm in San Joaquin and the beach of Miagao [w4].
+Q are mass times on sunday
+S Miagao Church mass schedule Sunday
+S Miagao Church Sunday mass time
+S Santo Tomas de Villanueva Parish Miagao mass schedule
+# P:bug
+F IMG_0098.jpg |
+B
+Q what kind of bug is this? found it in my bed
+S bed bug identification
+S bed bug vs carpet beetle
+S small brown bug in bed identification
+R homepests.example | Are there bed bugs? | Look for rusty stains on the sheets, for eggs and for live bugs.
+R beetles.example | Carpet beetles or bed bugs? | The carpet beetle is round and it has wings.
+A Most likely a **carpet beetle**, not a bed bug: it is round and has a pattern on its back [w2].
+Q how do i get rid of them
+S how to get rid of carpet beetles
+S carpet beetle treatment home vacuum
+S get rid of carpet beetles in bedroom
+R cleaning.example | What helps against carpet beetles | Vacuum, wash at 60 degrees, and use diatomaceous earth.
+A Vacuum well, wash everything at 60 °C, throw out old wool [w3].
+Q are they dangerous for a baby
+S carpet beetles harmful to babies
+S carpet beetle larvae rash baby
+S are carpet beetles dangerous to humans
+Q does the grey powder thing work, what was it called
+S diatomaceous earth carpet beetles effective
+S does diatomaceous earth kill carpet beetles
+S diatomaceous earth safe around babies
+# P:rash plant
+F IMG_2210.HEIC
+B
+Q what tree is this? it is in our garden
+S mango tree leaves identification
+S tree with long dark green leaves Philippines
+R trees.example | Is it a mango tree? | The leaves are long, leathery and dark green, 15 to 35 cm. When they are new they are orange pink. The bark is dark grey with cracks.
+R garden.example | How to grow a mango tree | It likes full sun and warm weather. A young tree gets water twice a week. From a seed it takes five to eight years until it bears fruit.
+R trees.example | Mango | The mango tree, Mangifera indica, grows in warm countries and comes from the region between India and Myanmar. Its fruit is sweet and has one large stone.
+R plants.example | Mango (Mangifera indica) | Always green, with a round crown, and up to 30 m high. Flowers in winter, fruit in spring and summer.
+P garden.example | A mango tree gets big in a few years and may live for more than a hundred. It wants eight hours of sun a day and soil in which no water stands. Water it deeply for two years, and after that only when the ground is dry. The time to prune is after the harvest: then light gets into the crown again. Mealybugs, scale and fruit flies are the pests to look for. Black spots on fruit, flowers and leaves are mostly anthracnose, which is a fungus. Three times a year it can have a fertilizer for fruit trees. If that has too much nitrogen, there will be many leaves and no fruit.
+A It looks like a **mango tree** (Mangifera indica): long, leathery leaves and a dark, cracked bark [w1].
+Q why does it have no fruit
+S why mango tree not bearing fruit
+S mango tree no fruit reasons
+S how to make mango tree flower potassium nitrate
+R fruit.example | A mango tree without fruit, 7 reasons | It is too young. It had too much nitrogen, or too much water before flowering. It had no cold or dry season. Or the pruning was wrong.
+R farmers.example | How farmers make a mango flower | They spray potassium nitrate on the leaves. After one to two weeks the flowers come: that is called induction.
+A Mostly it is too young, or it gets too much nitrogen and water [w5].
+Q how do i prune it
+S how to prune a mango tree
+S mango tree pruning time of year
+S pruning mango tree Philippines
+R videos.example | Pruning a mango tree | Take out the center branch and keep three or four main branches.
+A After the harvest: cut the middle branch and keep three or four strong ones [w7].
+Q there are black spots on the leaves too
+S mango leaves black spots anthracnose treatment
+S black spots on mango leaves
+S mango anthracnose fungicide copper
+R farmers.example | Anthracnose on a mango | While it flowers, spray copper every two weeks. Cut off dead branches.
+A That is mostly **anthracnose**, a fungus [w3][w8].
+Q is the fruit ok to eat then
+S is it safe to eat mango with anthracnose
+S mango black spots safe to eat
+S can you eat mango with black spots
+# P:error on screen
+F Screenshot 2026-12-20.png
+B
+Q what does this error mean
+S Mac disk not ejected properly
+S "Disk Not Ejected Properly" macOS fix
+R machelp.example | "Disk not ejected properly" on a Mac | Eject the disk in the Finder before you pull the plug. If you see it after sleep, look at the cable and the hub.
+R macnews.example | The disk is gone after sleep | When the Mac sleeps, it loses the external SSD. Another cable helped some people. Others turned off "Put hard disks to sleep when possible".
+R forum.example | Disk not ejected, every morning | It was the dock. The hub needed new firmware.
+A The Mac lost its connection to the external disk, mostly while it slept [w1].
+Q how do i stop it from happening
+S stop Mac external drive ejecting during sleep
+S macOS disk not ejected properly sleep setting
+S prevent hard disk sleep Mac settings
+R macanswers.example | When the Mac keeps ejecting drives | In System Settings, under Battery or Energy, turn off "Put hard disks to sleep". The apps Jettison and Amphetamine can do it too.
+A System Settings, Energy: turn off **Put hard disks to sleep when possible** [w4].
+Q could the drive be broken
+S check external drive health Mac Disk Utility
+S how to check if external SSD is failing Mac
+S Disk Utility First Aid external drive
+R machelp.example | How to repair a disk with Disk Utility | Choose First Aid. If the errors stay, make a backup of the storage device and erase it.
+A Run **First Aid** in Disk Utility [w5].
+Q what is a good replacement
+S best external SSD for Mac 2026
+S Samsung T7 vs SanDisk Extreme portable SSD
+S best portable SSD 2TB
+Q and how do i copy everything over
+S how to clone external drive Mac
+S copy external hard drive to another Mac
+S Carbon Copy Cloner external drive clone
+# P:furniture
+F kitchen.jpg
+B
+Q what style is this kitchen?
+S modern farmhouse kitchen style
+S kitchen styles shaker cabinets subway tile
+R kitchens.example | Farmhouse kitchens in photos | With white shaker cabinets, open shelves, an apron sink and warm wood.
+R homes.example | Which kitchen styles are there? | Modern, traditional, farmhouse, industrial and Scandinavian, and how to tell them apart.
+R design.example | The shaker kitchen | Its doors are simple: a flat panel with a frame around it. Old and new houses can have one.
+A **Modern farmhouse**: shaker cabinets, subway tiles and wood [w1].
+Q what would something like that cost
+S farmhouse kitchen remodel cost 2026
+S average kitchen remodel cost
+S shaker cabinets cost per linear foot
+R kitchens.example | The cost of a kitchen remodel | On average $27,000. A small one starts at $10,000, a large one is more than $60,000. A third of it goes into the cabinets.
+A About **$27,000** on average, a third of it for the cabinets [w4].
+Q where can i get cheap cabinets
+S cheap shaker kitchen cabinets
+S IKEA kitchen cabinets price
+S affordable kitchen cabinets online
+R furniture.example | SEKTION, a kitchen system | Cabinets, doors and drawers that you plan online.
+A **IKEA** SEKTION, or ready to assemble cabinets from an online shop [w5].
+Q which paint color for the walls
+S best wall color for white kitchen cabinets
+S farmhouse kitchen paint colors
+S Benjamin Moore white dove kitchen walls

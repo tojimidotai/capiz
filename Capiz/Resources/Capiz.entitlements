@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Capiz (security round): Hardened Runtime is on (codesign -o runtime). The only exception Capiz needs is
+       the microphone for voice input and GPT-Live (without it TCC silently denies getUserMedia). Never add
+       allow-dyld-environment-variables, disable-library-validation, allow-unsigned-executable-memory, allow-jit or
+       get-task-allow: WKWebView runs its JIT in WebKit's own processes. -->
+  <key>com.apple.security.device.audio-input</key><true/>
+</dict>
+</plist>

@@ -1,0 +1,99 @@
+{
+  "Omlx": [
+    {"state": "ready", "port": 8000, "models": [{"id": "Sample-35B-A3B-Quality-oQ4-mtp", "name": "Sample-35B-A3B-Quality-oQ4-mtp", "loaded": true, "loading": false, "sees": true, "context": 1048576, "thinking": ["off", "low", "high", "xhigh"]}]},
+    {"state": "searching", "models": []},
+    {"state": "off", "models": [], "error": "omlx_off"},
+    {"state": "missing", "models": [], "port": 8000, "error": "omlx_other"},
+    {"state": "needs-key", "models": [], "port": 8000, "error": "needs_key"},
+    {"state": "bad-key", "models": [], "port": 8000, "error": "bad_key"},
+    {"state": "loading", "models": [], "port": 8000, "error": "busy"},
+    {"state": "missing", "models": [], "own": true},
+    {"state": "off", "models": [], "error": "omlx_off", "own": true},
+    {"state": "ready", "port": 51234, "models": [{"id": "sample-e4b-it-4bit", "name": "Sample E4B", "loaded": false, "loading": false, "sees": true, "context": 131072, "thinking": ["off", "medium"]}], "own": true},
+    {"state": "ready", "port": 11434, "models": [{"id": "llama3.2:3b", "name": "llama3.2:3b", "loaded": false, "loading": false, "sees": false, "context": 4096, "thinking": ["off"]}], "other": {"name": "Ollama", "kind": "ollama"}},
+    {"state": "missing", "models": [], "port": 1234, "error": "omlx_other", "other": {"name": "LM Studio", "kind": "lmstudio"}}
+  ],
+  "Prefs": [
+    {"model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "textSize": 15, "language": "en-US", "voice": "", "rate": 0.5},
+    {"model": "", "thinking": "low", "textSize": 15, "language": "", "voice": "", "rate": 1}
+  ],
+  "Chat": [
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": false, "created": 1798150000000, "updated": 1798156800000, "phase": "idle", "unread": false, "files": 1, "pictures": 0, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-9", "title": "", "pinned": false, "empty": true, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": false, "created": 1798150000000, "updated": 1798156800000, "phase": "idle", "unread": false, "files": 0, "pictures": 0, "memory": null},
+    {"id": "c-7e44b0c1", "title": "", "pinned": false, "empty": true, "temporary": true, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": false, "created": 1798150000000, "updated": 1798156800000, "phase": "idle", "unread": false, "files": 0, "pictures": 0, "memory": null},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "starting", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "reading", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "thinking", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "writing", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "searching", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "opening", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}},
+    {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": true, "created": 1798150000000, "updated": 1798156800000, "phase": "stopping", "unread": true, "files": 1, "pictures": 2, "memory": {"used": 17200, "max": 131072}}
+  ],
+  "Snapshot": [
+    {"chat": "=Chat", "messages": ["=Question", "=Answer"], "files": ["=File"], "sources": ["=Source"], "live": "=Live", "firstKept": null, "fill": [{"kind": "file", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "size": 14100}, {"kind": "talk", "size": 1900}, {"kind": "fixed", "size": 1200}], "draft": ""},
+    {"chat": "=Chat/1", "messages": [], "files": [], "sources": [], "live": "=Live/1", "firstKept": null, "fill": [{"kind": "fixed", "size": 1200}], "draft": "half a thought"},
+    {"chat": "=Chat", "messages": ["=Question", "=Answer"], "files": ["=File"], "sources": ["=Source"], "live": "=Live", "firstKept": "m-30", "fill": [{"kind": "file", "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "size": 14100}, {"kind": "talk", "size": 1900}, {"kind": "fixed", "size": 1200}], "draft": ""}
+  ],
+  "Question": [
+    {"id": "m-30", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 1, "to": 24, "of": 24}], "pasted": [], "ver": {"at": 2, "of": 2, "ids": ["m-12", "m-30"]}},
+    {"id": "m-1", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [], "pasted": [], "ver": {"at": 1, "of": 1, "ids": ["m-1"]}},
+    {"id": "m-40", "role": "user", "at": 1798156700000, "text": "What will this cost me?", "files": [{"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "from": 0, "to": 0, "of": 0, "cut": true}], "pasted": [], "ver": {"at": 1, "of": 1, "ids": ["m-40"]}},
+    {"id": "m-41", "role": "user", "at": 1798156700000, "text": "What does this mean?\nDear Ms Example,\nyour visit is on Monday.", "files": [], "pasted": ["Dear Ms Example,\nyour visit is on Monday."], "ver": {"at": 1, "of": 1, "ids": ["m-41"]}}
+  ],
+  "Answer": [
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "done", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "", "thinking": "", "thinkMs": 0, "ms": 0, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "steps": [], "given": [], "sources": [], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "error", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}, "error": "model_error", "detail": "Splash error: {'message': 'engine failed'}"},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "", "thinking": "", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "error", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}, "error": "not_loaded"},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "length", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "shorter", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "stopped", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "simpler", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "cut", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "more", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "closed", "steps": ["=Step"], "given": [{"n": 1, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "Studio lease 2027.pdf", "pages": 24, "from": 1, "to": 24}], "sources": [3], "how": "less", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}},
+    {"id": "m-31", "role": "model", "at": 1798156702000, "text": "The rent is $2,450 a month [d1 p3].", "thinking": "The person asks about costs.", "thinkMs": 12000, "ms": 15400, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "end": "done", "steps": ["=Step", "=PageStep", "=Step/2"], "given": [{"n": 2, "file": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "name": "notes.txt", "pages": 0, "from": 0, "to": 0, "cut": true}], "sources": [3], "how": "same", "ver": {"at": 1, "of": 1, "ids": ["m-31"]}}
+  ],
+  "Step": [
+    {"id": "s-1", "kind": "search", "words": "New York security deposit limit", "state": "done", "found": [3, 4, 5]},
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "running"},
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "refused"},
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "failed", "error": "web_busy"}
+  ],
+  "PageStep": [
+    {"id": "s-2", "kind": "page", "n": 3, "state": "failed", "error": "page_none"},
+    {"id": "s-2", "kind": "page", "n": 3, "state": "running"},
+    {"id": "s-2", "kind": "page", "n": 3, "state": "done"}
+  ],
+  "Source": [
+    {"n": 3, "url": "https://www.nyc.gov/site/hpd/index.page", "site": "nyc.gov", "title": "Security deposits", "snippet": "Limited to one month's rent.", "read": true, "by": "search", "pictures": [{"k": 1, "alt": "The kitchen", "w": 1200, "h": 800}, {"k": 2, "alt": "", "w": 640, "h": 960}]},
+    {"n": 4, "url": "https://www.nysenate.gov/deposit", "site": "nysenate.gov", "title": "Deposits", "snippet": "How to get your deposit back.", "read": false, "by": "owner"},
+    {"n": 5, "url": "https://www.nyc.gov/long", "site": "nyc.gov", "title": "All rules", "snippet": "", "read": true, "by": "search", "cut": true}
+  ],
+  "File": [
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 1, "name": "Studio lease 2027.pdf", "kind": "pdf", "size": 412300, "state": "ready", "pages": 24, "done": 24, "noText": 0, "fits": 24, "sent": true, "kept": true, "out": false},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 1, "name": "Studio lease 2027.pdf", "kind": "pdf", "size": 412300, "state": "reading", "pages": 0, "done": 0, "noText": 0, "fits": 0, "sent": false, "kept": true, "out": false},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 1, "name": "Studio lease 2027.pdf", "kind": "pdf", "size": 412300, "state": "reading", "pages": 24, "done": 24, "noText": 24, "fits": 24, "sent": false, "kept": true, "out": false, "preparing": true},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 1, "name": "Studio lease 2027.pdf", "kind": "pdf", "size": 412300, "state": "failed", "pages": 0, "done": 0, "noText": 0, "fits": 0, "sent": false, "kept": true, "out": false, "error": "file_locked"},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 1, "name": "Studio lease 2027.pdf", "kind": "pdf", "size": 412300, "state": "ready", "pages": 24, "done": 24, "noText": 0, "fits": 24, "sent": true, "kept": false, "out": true},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 2, "name": "kitchen.jpg", "kind": "picture", "size": 412300, "state": "ready", "pages": 0, "done": 1, "noText": 0, "fits": 1, "sent": true, "kept": true, "out": false},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 3, "name": "letter.docx", "kind": "document", "size": 412300, "state": "ready", "pages": 0, "done": 1, "noText": 0, "fits": 1, "sent": true, "kept": true, "out": false},
+    {"id": "6b0e4f0e-8f63-4d3b-9a55-0c5b6f2b7d10", "chat": "c-5d1e0a7b", "n": 4, "name": "notes.txt", "kind": "text", "size": 412300, "state": "ready", "pages": 0, "done": 1, "noText": 0, "fits": 0, "sent": true, "kept": true, "out": false}
+  ],
+  "Live": [
+    {"chat": "c-5d1e0a7b", "phase": "reading", "since": 1798156702000, "message": "m-31", "read": {"done": 4096, "total": 17200}, "quiet": false},
+    {"chat": "c-9", "phase": "idle", "since": 1798156702000, "message": null, "read": null, "quiet": false},
+    {"chat": "c-5d1e0a7b", "phase": "searching", "since": 1798156702000, "message": "m-31", "read": null, "quiet": false},
+    {"chat": "c-5d1e0a7b", "phase": "starting", "since": 1798156702000, "message": "m-31", "read": null, "quiet": true},
+    {"chat": "c-5d1e0a7b", "phase": "waiting", "since": 1798156702000, "message": "m-31", "read": null, "quiet": false}
+  ],
+  "Hit": [
+    {"chat": "c-5d1e0a7b", "title": "Rental contract for the studio", "message": "m-31", "role": "model", "at": 1798156702000, "before": "The ", "match": "deposit", "after": " is three months' rent.", "seen": true},
+    {"chat": "c-5d1e0a7b", "title": "Rental contract for the studio", "message": "m-31", "role": "user", "at": 1798156702000, "before": "", "match": "deposit", "after": "", "seen": false}
+  ],
+  "Voice": [
+    {"can": "yes", "listening": null, "language": "en-US", "languages": [{"id": "en-US", "state": "ready"}, {"id": "de-DE", "state": "load"}], "reading": null, "voices": [{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US", "good": false}]},
+    {"can": "yes", "listening": "c-5d1e0a7b", "language": "en-US", "languages": [], "reading": null, "voices": []},
+    {"can": "yes", "listening": null, "language": "en-US", "languages": [{"id": "en-US", "state": "ready"}, {"id": "de-DE", "state": "load"}], "reading": {"chat": "c-5d1e0a7b", "message": "m-31"}, "voices": [{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US", "good": false}]},
+    {"can": "load", "listening": null, "language": "en-US", "languages": [{"id": "en-US", "state": "ready"}, {"id": "de-DE", "state": "load"}], "reading": null, "voices": [{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US", "good": false}]},
+    {"can": "no", "listening": null, "language": "en-US", "languages": [{"id": "en-US", "state": "ready"}, {"id": "de-DE", "state": "load"}], "reading": null, "voices": [{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US", "good": false}]},
+    {"can": "denied", "listening": null, "language": "en-US", "languages": [{"id": "en-US", "state": "ready"}, {"id": "de-DE", "state": "load"}], "reading": null, "voices": [{"id": "com.apple.voice.compact.en-US.Samantha", "name": "Samantha", "language": "en-US", "good": false}]}
+  ]
+}

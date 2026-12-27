@@ -1,0 +1,14 @@
+1 user      Add an about page and change the hours to 8 to 6.
+1 step      write done | Creating the about page | about.html long
+1 step      edit refused | Changing the hours | index.html long
+1 answer    Then I leave the hours as they are. []
+1 step      bash done | Counting lines | wc -l index.html | 4 index.html⏎
+1 step      bash done | Counting lines again | wc -l about.html | 1 about.html⏎
+1 answer    I made about.html. The opening hours stay as they were. [stop]
+1 result    completed files 1 point true checks page:ok,errors:look,tests:skipped | I made about.html. The opening hours stay as they were.
+? approve “Write a file”, at a step, tool write, detail File: about.html⏎⏎<h1>About</h1>⏎, Approve=allow/Approve write for this session=allow-session/Deny=deny -> answered
+? approve “Change a file”, at a step, tool edit, diff index.html: @@:find⏎9 to 5⏎@@:rep⏎8 to 6, Approve=allow/Approve edit for this session=allow-session/Deny=deny -> answered
+? approve “Run a command”, at a step, tool bash, command wc -l index.html in ., Approve=allow/Approve bash for this session=allow-session/Deny=deny -> answered
+# phases: asleep starting idle saving working waiting working waiting working waiting working wrapping idle
+# copies: before 1, after 1
+# session: Add an about page and change the hours to 8 to 6., mock-coder, low, plan false, steps 4, last 1 completed files 1

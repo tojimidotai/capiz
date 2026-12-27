@@ -1,0 +1,684 @@
+/* Capiz, Stage 3 (K1 s3-composer): the composer view (DESIGN-3 §7). Every rule sits under html.hs-composer-v2,
+   which native/composer.mjs sets only while hs.studio.flags.composerV2 is on, so with the flag off today's composer is
+   unchanged. Signal colours come from studio/contrast.mjs tokens (--hs-signal, --hs-on-signal, --hs-ring); no relative
+   colour syntax. Chat-core's old controls stay in the DOM (the view clicks them) and are hidden here. */
+
+/* ---------- the form: a transparent stack (notice stack, then the card) ---------- */
+
+html.hs-composer-v2.hs-desktop .bottom-dock #composer,
+html.hs-composer-v2.hs-desktop .bottom-dock #composer:focus-within {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+/* Kept in the DOM for chat-core (and clicked by the view), never shown in this layout. */
+html.hs-composer-v2 #composer > .composer-actions,
+html.hs-composer-v2 #composer > .composer-header,
+html.hs-composer-v2 #composer > #statusStackToggle,
+html.hs-composer-v2 #composer #attachMenuButton,
+html.hs-composer-v2 #composer #attachMenu,
+html.hs-composer-v2 #composer #inlineSendButton,
+html.hs-composer-v2 #composer #stopButton,
+html.hs-composer-v2 #composer #queueButton,
+html.hs-composer-v2 #composer #steerButton,
+html.hs-composer-v2 #composer #wakeButton,
+html.hs-composer-v2 #composer #liveVoiceButton,
+html.hs-composer-v2 #composer #dropOverlay,
+html.hs-composer-v2 #composer .composer-resize,
+html.hs-composer-v2 #skillMenu,
+html.hs-composer-v2 #quickMoreMenu,
+html.hs-composer-v2 #profileSwitchMenu,
+html.hs-composer-v2 .voice-wingbeat {
+  display: none !important;
+}
+
+/* ---------- notice stack (§7.2): approval/clarify first, at most two, "and n more" ---------- */
+
+html.hs-composer-v2 .hs-cmp-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.hs-composer-v2 .hs-cmp-notices > :is(section, div)[hidden],
+html.hs-composer-v2 .hs-cmp-notices > .hs-cmp-collapsed {
+  display: none !important;
+}
+html.hs-composer-v2 .hs-cmp-notices > :is(#agentPromptCard, #queueNotice, #gatewayQueueNotice, #runControlRecovery, #foreignChatNotice) {
+  margin: 0;
+  border-radius: 10px;
+}
+/* The amber rule on the approval card is drawn by the stack (the card's own file is not touched). */
+html.hs-composer-v2 .hs-cmp-notices > #agentPromptCard:not([hidden]) {
+  box-shadow: inset 3px 0 0 var(--hs-warn), 0 6px 18px rgba(var(--hermes-shadow-rgb), 0.18);
+}
+html.hs-composer-v2 .hs-cmp-notices-more {
+  align-self: center;
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 1px solid var(--hs-border);
+  border-radius: 11px;
+  background: var(--hermes-input-bg, var(--hermes-paper));
+  color: var(--hs-text-2);
+  font: 500 calc(11.5px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-notices-more:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 2px; }
+
+/* ---------- the card (§7.2) ---------- */
+
+html.hs-composer-v2 .hs-cmp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1.5px solid var(--hs-border);
+  border-radius: 14px;
+  background: var(--hermes-input-bg, var(--hermes-paper));
+  box-shadow: var(--hs-shadow-1), 0 10px 30px rgba(var(--hermes-shadow-rgb), 0.18);
+  transition: box-shadow 140ms ease, border-color 140ms ease;
+}
+/* Focus: a signal-gradient edge (background-clip) plus a soft accent ring. */
+html.hs-composer-v2 .hs-cmp-card:focus-within {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--hermes-input-bg, var(--hermes-paper)), var(--hermes-input-bg, var(--hermes-paper))) padding-box,
+    var(--hs-signal) border-box;
+  box-shadow: 0 0 0 3px rgba(var(--hermes-accent-rgb), 0.14), 0 10px 30px rgba(var(--hermes-shadow-rgb), 0.2);
+}
+html.hs-composer-v2.hs-reduced-transparency .hs-cmp-card:focus-within {
+  border-color: var(--hs-focus);
+  background: var(--hermes-input-bg, var(--hermes-paper));
+}
+
+/* ---------- To bar (§7.2, §7.6) ---------- */
+
+html.hs-composer-v2 .hs-cmp-tobar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 10px 0 12px;
+  min-width: 0;
+}
+html.hs-composer-v2 .hs-cmp-to-caption {
+  flex: 0 0 auto;
+  color: var(--hs-text-3);
+  font: 500 calc(11px * var(--hermes-text-zoom, 1))/calc(14px * var(--hermes-text-zoom, 1)) var(--hermes-font-ui);
+}
+html.hs-composer-v2 .hs-cmp-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 42%;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 6px 0 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hermes-fg);
+  font: 600 calc(12.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-to:hover { background: var(--hs-hover); }
+html.hs-composer-v2 .hs-cmp-to:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 1px; }
+html.hs-composer-v2 .hs-cmp-to-avatar { display: inline-flex; flex: 0 0 auto; }
+html.hs-composer-v2 .hs-cmp-to-avatar[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-to-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-composer-v2 .hs-cmp-caret { display: inline-flex; flex: 0 0 auto; color: var(--hs-text-3); }
+html.hs-composer-v2 .hs-cmp-caret[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-dot { flex: 0 0 auto; color: var(--hs-text-3); }
+html.hs-composer-v2 .hs-cmp-flex { flex: 1 1 auto; min-width: 4px; }
+html.hs-composer-v2 .hs-cmp-thread {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 34%;
+  height: 22px;
+  padding: 0 2px 0 8px;
+  border-radius: 11px;
+  background: rgba(var(--hermes-accent-rgb), 0.14);
+  color: var(--hermes-fg);
+  font: 500 calc(11.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+}
+html.hs-composer-v2 .hs-cmp-thread[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-thread-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+html.hs-composer-v2 .hs-cmp-thread-close {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--hs-text-2);
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-thread-close:is(:hover, :focus-visible) { background: var(--hs-hover); color: var(--hermes-fg); }
+
+/* The model part: chat-core's own #modelMenuButton, moved into the To bar and restyled. */
+html.hs-composer-v2 .hs-cmp-tobar #modelMenuButton {
+  position: static;
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  max-width: 38%;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--hs-text-2);
+  font: 500 calc(12px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+}
+html.hs-composer-v2 .hs-cmp-tobar #modelMenuButton .model-button-copy { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+html.hs-composer-v2 .hs-cmp-tobar #modelMenuButton:is(:hover, [aria-expanded="true"]) { background: var(--hs-hover); color: var(--hermes-fg); border: 0; }
+html.hs-composer-v2 .hs-cmp-tobar #modelMenuButton:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 1px; }
+html.hs-composer-v2.hs-cmp-room .hs-cmp-tobar #modelMenuButton,
+html.hs-composer-v2.hs-cmp-room .hs-cmp-tobar #contextBarButton,
+html.hs-composer-v2.hs-cmp-room .hs-cmp-dot { display: none; }
+
+/* Status capsule: Read-only test / Hermes isn't answering. */
+html.hs-composer-v2 .hs-cmp-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: rgba(var(--hermes-fg-rgb), 0.08);
+  color: var(--hs-text-2);
+  font: 500 calc(11px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  white-space: nowrap;
+}
+html.hs-composer-v2 .hs-cmp-status[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-status[data-kind="offline"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hs-danger);
+}
+
+/* The context meter: chat-core's #contextBarButton as a 44 × 4 bar plus a tabular percentage (§7.6). */
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton {
+  position: static;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hs-text-2);
+  font: 500 calc(11px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton::before { display: none; }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton:is(:hover, [aria-expanded="true"]) { background: var(--hs-hover); color: var(--hermes-fg); }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 1px; }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton .context-track {
+  display: block;
+  position: relative;
+  width: 44px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(var(--hermes-fg-rgb), 0.12);
+}
+html.hs-composer-v2 .hs-cmp-tobar #contextMeterFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  width: calc(var(--context-pct, 0) * 1%);
+  border-radius: 2px;
+  background: var(--hs-accent);
+  transition: width 200ms ease;
+}
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton[data-hs-tone="warn"] #contextMeterFill { background: var(--hs-warn); }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton[data-hs-tone="danger"] #contextMeterFill { background: var(--hs-danger); }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton #contextCompactLabel { display: none; }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton.hs-cmp-meter-novalue #contextPercentLabel { display: none; }
+html.hs-composer-v2 .hs-cmp-tobar #contextBarButton.hs-cmp-meter-hidden { display: none; }
+
+html.hs-composer-v2 .hs-cmp-hair {
+  height: 1px;
+  margin: 0 12px;
+  background: var(--hs-sep);
+}
+
+/* ---------- shelf (§7.2): chat-core's #attachmentList as 44 px tiles ---------- */
+
+html.hs-composer-v2 .hs-cmp-card #attachmentList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 94px;
+  margin: 0;
+  padding: 8px 12px 0;
+  overflow: hidden auto;
+}
+html.hs-composer-v2 .hs-cmp-card #attachmentList[hidden] { display: none; }
+html.hs-composer-v2.hs-cmp-narrow .hs-cmp-card #attachmentList {
+  flex-wrap: nowrap;
+  max-height: none;
+  overflow: auto hidden;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill {
+  position: relative;
+  flex: 0 0 auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  max-width: 240px;
+  height: 44px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--hs-border);
+  border-radius: 10px;
+  background: rgba(var(--hermes-fg-rgb), 0.05);
+  color: var(--hermes-fg);
+  font: 500 calc(12px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui);
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 2px; }
+html.hs-composer-v2 .hs-cmp-card .attachment-pill > strong { color: var(--hs-text-2); font-weight: 600; }
+html.hs-composer-v2 .hs-cmp-card .attachment-pill .attachment-open {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill > span { unicode-bidi: isolate; }
+/* Pictures: a 44 × 44 thumbnail; the name stays for VoiceOver. */
+html.hs-composer-v2 .hs-cmp-card .attachment-pill.image {
+  display: block;
+  width: 44px;
+  padding: 0;
+  overflow: hidden;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill.image .attachment-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 9px;
+  object-fit: cover;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill.image > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* ✕ on hover and focus. */
+html.hs-composer-v2 .hs-cmp-card .attachment-pill > button:last-of-type {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(var(--hermes-fg-rgb), 0.12);
+  color: var(--hermes-fg);
+  font: 600 12px/1 var(--hermes-font-ui);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill.image > button:last-of-type {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+}
+html.hs-composer-v2 .hs-cmp-card .attachment-pill:is(:hover, :focus, :focus-within) > button:last-of-type { opacity: 1; }
+html.hs-composer-v2 .hs-cmp-card .attachment-excerpt-notice { flex: 0 0 100%; }
+
+/* With chat-core's tile data (C2), the shelf is kit tiles; the old pills stay in the DOM, hidden (excerpt notes stay). */
+html.hs-composer-v2 .hs-cmp-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 94px;
+  padding: 8px 12px 0;
+  overflow: hidden auto;
+}
+html.hs-composer-v2 .hs-cmp-shelf[hidden] { display: none; }
+html.hs-composer-v2.hs-cmp-narrow .hs-cmp-shelf { flex-wrap: nowrap; max-height: none; overflow: auto hidden; }
+html.hs-composer-v2 .hs-cmp-tile { display: flex; flex: 0 0 auto; max-width: 260px; }
+html.hs-composer-v2 .hs-cmp-tile > .hs-k-att { max-width: 100%; height: 44px; }
+html.hs-composer-v2 .hs-cmp-card.hs-cmp-own-tiles #attachmentList .attachment-pill { display: none; }
+html.hs-composer-v2 .hs-cmp-card.hs-cmp-own-tiles #attachmentList:not(:has(.attachment-excerpt-notice)) { display: none; }
+
+/* ---------- text (§7.2): chat-core's #composerDropZone and #promptInput, autogrowing 1 (2 at ≥ 1280) to 12 lines ---------- */
+
+html.hs-composer-v2 .hs-cmp-card #composerDropZone { position: relative; padding: 0; }
+html.hs-composer-v2 .hs-cmp-card #composerDropZone::before { display: none; }
+html.hs-composer-v2.hs-desktop .bottom-dock .hs-cmp-card #promptInput,
+html.hs-composer-v2.hs-desktop .bottom-dock .hs-cmp-card #promptInput:focus {
+  display: block;
+  width: 100%;
+  min-height: calc(20px * var(--hermes-text-zoom, 1) + 16px);
+  max-height: calc(240px * var(--hermes-text-zoom, 1) + 16px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+  color: var(--hermes-fg);
+  font: 400 calc(13.5px * var(--hermes-text-zoom, 1))/calc(20px * var(--hermes-text-zoom, 1)) var(--hermes-font-ui);
+}
+@media (min-width: 1280px) {
+  html.hs-composer-v2.hs-desktop .bottom-dock .hs-cmp-card #promptInput {
+    min-height: calc(40px * var(--hermes-text-zoom, 1) + 16px);
+  }
+}
+html.hs-composer-v2 .hs-cmp-card #promptInput::placeholder { color: var(--hs-text-3); }
+
+/* ---------- action row (§7.2, §7.3) ---------- */
+
+html.hs-composer-v2 .hs-cmp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px 6px;
+}
+html.hs-composer-v2 :is(.hs-cmp-round, .hs-cmp-actions #voiceButton) {
+  position: static;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hs-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hs-text-2);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+html.hs-composer-v2 :is(.hs-cmp-round, .hs-cmp-actions #voiceButton)[hidden] { display: none; }
+html.hs-composer-v2 :is(.hs-cmp-round, .hs-cmp-actions #voiceButton):hover:not(:disabled) { background: var(--hs-hover); color: var(--hermes-fg); }
+html.hs-composer-v2 :is(.hs-cmp-round, .hs-cmp-actions #voiceButton):focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 2px; }
+html.hs-composer-v2 .hs-cmp-actions #voiceButton:disabled { opacity: 0.45; cursor: default; }
+html.hs-composer-v2 .hs-cmp-actions #voiceButton svg { width: 14px; height: 14px; }
+html.hs-composer-v2 .hs-cmp-actions #hsComposerStop { color: var(--hs-danger); }
+html.hs-composer-v2:is(.hs-cmp-listening, .hs-cmp-writing) .hs-cmp-actions #voiceButton { display: none; }
+
+/* Mic capsule while listening: "● 0:07  Done" with a soft halo (steady under reduced motion). */
+html.hs-composer-v2 .hs-cmp-actions #voiceActivity {
+  flex: 0 0 auto;
+  gap: 6px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 4px 0 10px;
+  border: 1px solid rgba(var(--hermes-accent-rgb), 0.5);
+  border-radius: 14px;
+  background: rgba(var(--hermes-accent-rgb), 0.12);
+  color: var(--hermes-fg);
+  box-shadow: 0 0 0 4px rgba(var(--hermes-accent-rgb), 0.12);
+  animation: hs-cmp-halo 1.6s ease-in-out infinite;
+}
+html.hs-composer-v2 .hs-cmp-actions #voiceActivity.transcribing { display: none; }
+html.hs-composer-v2 .hs-cmp-actions #voiceActivity :is(#voiceActivityLabel, .voice-activity-bars) { display: none; }
+html.hs-composer-v2 .hs-cmp-actions #voiceActivity .voice-activity-dot { background: var(--hs-danger); }
+html.hs-composer-v2 .hs-cmp-actions #voiceActivityTimer { opacity: 1; font: 600 calc(11.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui); font-variant-numeric: tabular-nums; }
+@keyframes hs-cmp-halo {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(var(--hermes-accent-rgb), 0.10); }
+  50% { box-shadow: 0 0 0 7px rgba(var(--hermes-accent-rgb), 0.16); }
+}
+html.hs-composer-v2 .hs-cmp-voice-done {
+  height: 24px;
+  min-height: 24px;
+  margin: 0 0 0 -2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hs-signal);
+  color: var(--hs-on-signal);
+  font: 600 calc(12px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  cursor: pointer;
+}
+html.hs-composer-v2 .hs-cmp-voice-done[hidden],
+html.hs-composer-v2 .hs-cmp-voice-writing[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-voice-done:focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 2px; }
+html.hs-composer-v2 .hs-cmp-voice-writing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: rgba(var(--hermes-fg-rgb), 0.06);
+  color: var(--hs-text-2);
+  font: 500 calc(12px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+}
+
+/* The action control: a 32 px circle when Return sends, a labelled 32 px pill otherwise, a split pill while a reply runs. */
+html.hs-composer-v2 .hs-cmp-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border-radius: 16px;
+}
+html.hs-composer-v2 .hs-cmp-action[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-action-main,
+html.hs-composer-v2 .hs-cmp-action-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  border: 0;
+  background: var(--hs-signal);
+  color: var(--hs-on-signal);
+  font: 600 calc(12.5px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 120ms ease, opacity 120ms ease;
+}
+html.hs-composer-v2 .hs-cmp-action-main { min-width: 32px; padding: 0 12px 0 10px; border-radius: 16px; }
+html.hs-composer-v2 .hs-cmp-action[data-kind="circle"] .hs-cmp-action-main { width: 32px; padding: 0; }
+html.hs-composer-v2 .hs-cmp-action[data-kind="split"] .hs-cmp-action-main { border-radius: 16px 0 0 16px; }
+html.hs-composer-v2 .hs-cmp-action-more {
+  width: 24px;
+  padding: 0 4px 0 2px;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 0 16px 16px 0;
+}
+html.hs-composer-v2 .hs-cmp-action-more[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-action[data-fill="signal-dim"] .hs-cmp-action-main { opacity: 0.35; }
+html.hs-composer-v2 .hs-cmp-action[data-fill="secondary"] :is(.hs-cmp-action-main, .hs-cmp-action-more) {
+  background: rgba(var(--hermes-fg-rgb), 0.08);
+  color: var(--hermes-fg);
+  box-shadow: inset 0 0 0 1px var(--hs-border);
+}
+html.hs-composer-v2 .hs-cmp-action[data-fill="secondary"][data-state="room_answering"] .hs-cmp-action-glyph,
+html.hs-composer-v2 .hs-cmp-action[data-fill="secondary"][data-state="running_empty"] .hs-cmp-action-glyph { color: var(--hs-danger); }
+html.hs-composer-v2 :is(.hs-cmp-action-main, .hs-cmp-action-more):hover:not(:disabled) { filter: brightness(1.08); }
+html.hs-composer-v2 :is(.hs-cmp-action-main, .hs-cmp-action-more):focus-visible { outline: 2px solid var(--hs-ring); outline-offset: 2px; }
+html.hs-composer-v2 :is(.hs-cmp-action-main, .hs-cmp-action-more):disabled { cursor: default; }
+html.hs-composer-v2 .hs-cmp-action:not([data-fill="signal-dim"]) .hs-cmp-action-main:disabled { opacity: 0.55; }
+html.hs-composer-v2 .hs-cmp-action-glyph { display: inline-flex; }
+html.hs-composer-v2 .hs-cmp-action-label[hidden],
+html.hs-composer-v2 .hs-cmp-action-key[hidden] { display: none; }
+html.hs-composer-v2 .hs-cmp-action-key {
+  padding: 0 0 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 calc(11px * var(--hermes-text-zoom, 1))/1 var(--hermes-font-ui);
+  opacity: 0.78;
+}
+
+/* ---------- strip (§7.2): frosted only while the transcript scrolls under it ---------- */
+
+html.hs-composer-v2.hs-desktop.hs-cmp-under .shell > .bottom-dock::before {
+  background: color-mix(in srgb, var(--hermes-app-bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+  mask-image: linear-gradient(to top, #000 55%, transparent);
+}
+html.hs-composer-v2.hs-desktop.hs-reduced-transparency .shell > .bottom-dock::before {
+  background: var(--hermes-app-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- drop card (§7.8) ---------- */
+
+.hs-cmp-drop {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+}
+.hs-cmp-drop[hidden] { display: none; }
+.hs-cmp-drop-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--hermes-shadow-rgb, 0, 0, 0), 0.2);
+}
+.hs-cmp-drop-card {
+  position: absolute;
+  top: 42%;
+  left: calc(var(--hs-cmp-col-left, 50%) + var(--hs-cmp-col-width, 0px) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(440px, calc(var(--hs-cmp-col-width, 440px) - 32px));
+  padding: 14px 20px 14px 16px;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed rgba(var(--hermes-accent-rgb), 0.85);
+  border-radius: 14px;
+  background: var(--hermes-input-bg, var(--hermes-paper));
+  color: var(--hermes-fg);
+  box-shadow: 0 18px 50px rgba(var(--hermes-shadow-rgb), 0.34), 0 2px 8px rgba(var(--hermes-shadow-rgb), 0.18);
+}
+.hs-cmp-drop[data-refused="true"] .hs-cmp-drop-card { border-color: var(--hs-danger); }
+.hs-cmp-drop-glyph { display: inline-flex; color: var(--hs-accent-text, var(--hermes-accent)); }
+.hs-cmp-drop[data-refused="true"] .hs-cmp-drop-glyph { color: var(--hs-danger); }
+.hs-cmp-drop-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hs-cmp-drop-title { font: 600 calc(13.5px * var(--hermes-text-zoom, 1))/1.25 var(--hermes-font-ui); }
+.hs-cmp-drop-sub { color: var(--hs-text-2); font: 400 calc(11.5px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui); overflow-wrap: anywhere; }
+.hs-cmp-drop-sub[hidden] { display: none; }
+
+/* ---------- Add a Link popover (§7.4) ---------- */
+
+.hs-cmp-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.hs-cmp-link-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 calc(13px * var(--hermes-text-zoom, 1))/1.2 var(--hermes-font-ui); }
+.hs-cmp-link-insecure {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hs-warn) 22%, transparent);
+  color: var(--hermes-fg);
+  font: 600 calc(11px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui);
+}
+.hs-cmp-link-insecure[hidden] { display: none; }
+.hs-cmp-link .hs-cmp-link-field {
+  width: 100%;
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font: 400 calc(13px * var(--hermes-text-zoom, 1))/1.3 var(--hermes-font-ui);
+}
+.hs-cmp-link-note {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--hs-text-2);
+  font: 400 calc(11.5px * var(--hermes-text-zoom, 1))/1.35 var(--hermes-font-ui);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.hs-cmp-link-note.is-error { color: var(--hs-danger); }
+.hs-cmp-link-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- narrow column (§7.10) ---------- */
+
+html.hs-composer-v2.hs-cmp-narrow .hs-cmp-to { max-width: 46%; }
+html.hs-composer-v2.hs-cmp-narrow .hs-cmp-tobar #modelMenuButton { max-width: 34%; }
+
+/* ---------- reduced motion / transparency, forced colours ---------- */
+
+html.hs-composer-v2.hs-reduced-motion :is(.hs-cmp-card, .hs-cmp-action-main, .hs-cmp-action-more, .hs-cmp-round, .attachment-pill > button, #contextMeterFill) {
+  transition: none !important;
+}
+html.hs-composer-v2.hs-reduced-motion .hs-cmp-actions #voiceActivity {
+  animation: none;
+  box-shadow: 0 0 0 4px rgba(var(--hermes-accent-rgb), 0.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.hs-composer-v2 .hs-cmp-actions #voiceActivity { animation: none; }
+}
+@media (forced-colors: active) {
+  html.hs-composer-v2 .hs-cmp-card { border: 1px solid CanvasText; }
+  html.hs-composer-v2 .hs-cmp-card:focus-within { border: 2px solid Highlight; background: Canvas; }
+  html.hs-composer-v2 :is(.hs-cmp-action-main, .hs-cmp-action-more, .hs-cmp-voice-done) {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    forced-color-adjust: none;
+  }
+  html.hs-composer-v2 .hs-cmp-card .attachment-pill > button:last-of-type { opacity: 1; }
+  html.hs-composer-v2 .hs-cmp-tobar #contextMeterFill { background: Highlight; }
+  .hs-cmp-drop-card { border-color: Highlight; }
+}

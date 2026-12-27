@@ -1,0 +1,8 @@
+1 user      What is on this picture? +1 images
+1 answer    I see a small red square. [stop]
+1 result    completed files 0 point true checks  | I see a small red square.
+# pictures for omp: 1
+# model: not_now Model not found: omlx/gone
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: What is on this picture?, mock-eyes, xhigh, plan false, steps 0, last 1 completed files 0

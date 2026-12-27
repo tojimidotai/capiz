@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Capiz</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<style>
+  :root { color-scheme: dark; font: 13px -apple-system, system-ui, sans-serif; }
+  body { margin: 0; color: #e8e6f0; background: transparent; }
+  .side { position: fixed; inset: 0 auto 0 0; width: 260px; padding-top: var(--hs-titlebar-height, 52px); }
+  .main { position: fixed; inset: 0 0 0 260px; background: #121218; padding: calc(var(--hs-titlebar-height, 52px) + 12px) 24px 24px; overflow: auto; }
+  pre { white-space: pre-wrap; background: #1b1b24; padding: 12px; border-radius: 10px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<div class="side"><p style="padding:12px;opacity:.7">Sidebar (vibrancy)</p></div>
+<div class="main">
+  <h1>Capiz — shell check</h1>
+  <pre id="out">running checks…</pre>
+</div>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  const log = (k, v) => {
+    const line = `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`;
+    out.textContent += `\n${line}`;
+    HSNative.call('log', { message: line });
+  };
+  out.textContent = '';
+  try {
+    log('app.info', await HSNative.call('app.info'));
+    const d = await HSNative.call('gateway.discover');
+    log('gateway.discover', Object.assign({}, d, { apiKey: d.apiKey ? '(present, hidden)' : null }));
+    const r = await fetch(`${d.baseUrl}/health`);
+    log('fetch /health via proxy', `${r.status} ${await r.text()}`);
+    if (d.apiKey) {
+      const m = await fetch(`${d.baseUrl}/v1/models`, { headers: { Authorization: `Bearer ${d.apiKey}` } });
+      const j = await m.json().catch(() => null);
+      log('fetch /v1/models via proxy', `${m.status} ${j && j.data ? j.data.map(x => x.id).join(', ') : ''}`);
+    }
+    await chrome_storage_check();
+    let idb = 'n/a';
+    try { await new Promise((res, rej) => { const r = indexedDB.open('hs-probe', 1); r.onsuccess = () => { r.result.close(); res(); }; r.onerror = () => rej(r.error); }); idb = 'ok'; } catch (e) { idb = 'error ' + e; }
+    let subtle = 'n/a';
+    try { const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt']); subtle = k ? 'ok' : 'no key'; } catch (e) { subtle = 'error ' + e; }
+    log('secure context', { isSecureContext: self.isSecureContext, randomUUID: typeof crypto.randomUUID === 'function' ? crypto.randomUUID().length : 'missing',
+      subtle, locks: !!(navigator.locks && navigator.locks.request), clipboard: !!navigator.clipboard, getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+      indexedDB: idb, ua: navigator.userAgent });
+    // Desktop-style path: control-socket discovery + per-request tickets (read-only calls only).
+    const idn = await HSNative.call('gateway.identify', { refresh: true });
+    log('gateway.identify', idn);
+    if (idn.ok) {
+      const pr = await fetch(`${idn.apiOrigin}/api/profiles`);
+      const pj = await pr.json().catch(() => null);
+      log('GET /api/profiles (ticket)', `${pr.status} ${pj && pj.profiles ? pj.profiles.map(p => p.name).join(', ') : JSON.stringify(pj).slice(0, 200)}`);
+      const sr = await fetch(`${idn.apiOrigin}/api/profiles/sessions/sidebar?profile=default&recents_profile=default`);
+      log('GET sessions/sidebar (ticket)', `${sr.status} ${(await sr.text()).slice(0, 160)}`);
+      await new Promise((resolve) => {
+        const ws = new WebSocket(`${idn.apiOrigin.replace(/^http/, 'ws')}/api/ws`);
+        const t = setTimeout(() => { log('ws', 'timeout'); try { ws.close(); } catch (_) {} resolve(); }, 8000);
+        let nextId = 1;
+        ws.onmessage = (ev) => {
+          let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+          if (msg.method === 'event' && msg.params && msg.params.type === 'gateway.ready') {
+            log('ws gateway.ready', Object.keys(msg.params.payload || {}));
+            ws.send(JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'profiles.list', params: {} }));
+          } else if (msg.id === 1) {
+            log('ws profiles.list', msg.error ? msg.error : (msg.result && msg.result.profiles || []).map(p => p.name || p));
+            clearTimeout(t); ws.close(); resolve();
+          }
+        };
+        ws.onclose = (e) => { log('ws close', { code: e.code, reason: e.reason }); clearTimeout(t); resolve(); };
+        ws.onerror = () => log('ws', 'error event');
+      });
+    }
+  } catch (e) { log('error', String(e && e.stack || e)); }
+  async function chrome_storage_check() {
+    await HSNative.storage.local.set({ 'hs.selftest': { at: Date.now() } });
+    log('storage roundtrip', await HSNative.storage.local.get('hs.selftest'));
+  }
+})();
+</script>
+</body>
+</html>

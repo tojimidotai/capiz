@@ -1,0 +1,125 @@
+/* Capiz › Code: the composer (B2). Loaded after page.css, which has the tokens, the resets and the shared parts.
+   1 card · 2 head · 3 line and chips · 4 field and buttons · 5 the list behind "/" · 6 menus · 7 widths
+   Class names start with hs-code-comp-; every rule starts with html.hs-studio. */
+
+/* ---------- 1. The card: as in Chats ---------- */
+html.hs-studio .hs-code-comp { position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: var(--comp-card, 0); border: 1.5px solid var(--hs-border); border-radius: var(--code-r-card); background: var(--code-field); box-shadow: var(--hs-shadow-1), 0 10px 30px rgba(var(--hermes-shadow-rgb), 0.18); }
+html.hs-studio .hs-code-comp:focus-within { border-color: transparent; background: linear-gradient(var(--code-field), var(--code-field)) padding-box, var(--code-signal) border-box; box-shadow: 0 0 0 3px rgba(var(--hermes-accent-rgb), 0.14), 0 10px 30px rgba(var(--hermes-shadow-rgb), 0.2); }
+/* A file or a text is held over it. */
+html.hs-studio .hs-code .hs-code-comp.is-drop-target { border-color: var(--hs-accent); background: linear-gradient(var(--hs-accent-soft), var(--hs-accent-soft)), var(--code-field); }
+
+/* ---------- 2. Head: where, with what, and how it goes ---------- */
+html.hs-studio .hs-code-comp-top { display: flex; align-items: center; gap: 6px; min-height: 33px; margin: 0 12px; padding: 2px 0 0 1px; border-bottom: 1px solid var(--hs-sep); color: var(--hs-text-3); font: 500 calc(11px * var(--hs-z))/1 var(--hs-font); }
+html.hs-studio .hs-code-comp-top > .hs-code-pick { flex: 0 1 auto; min-width: 44px; }
+html.hs-studio .hs-code-comp-top > .hs-code-grow { flex: 1 1 0; }
+html.hs-studio .hs-code-comp-status { display: flex; flex: 0 1 auto; min-width: 8px; }
+html.hs-studio .hs-code-comp-status > .hs-code-status { display: block; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+html.hs-studio .hs-code-comp-status > .hs-code-status::before { display: inline-block; margin-inline-end: 6px; }
+
+/* ---------- 3. What has to be known, what goes along ---------- */
+html.hs-studio .hs-code-comp-strip { display: grid; flex: none; gap: 6px; padding: 8px 12px 0; }
+html.hs-studio .hs-code-comp-line { --tone: var(--hs-accent); --tone-text: var(--hs-accent-text); display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 30px; padding: 3px 6px 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tone) 11%, transparent); color: var(--hs-text); font-size: calc(12px * var(--hs-z)); line-height: 1.4; }
+html.hs-studio .hs-code-comp-line.is-warn { --tone: var(--hs-warn); --tone-text: var(--hs-warn-text); }
+html.hs-studio .hs-code-comp-line.is-danger { --tone: var(--hs-danger); --tone-text: var(--hs-danger-text); }
+html.hs-studio .hs-code-comp-line > :is(.hs-k-icon, .hs-k-spinner) { flex: none; color: var(--tone-text); }
+html.hs-studio .hs-code-comp-line > p { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-comp-line > .hs-k-btn { flex: none; margin: -1px 0; color: var(--hs-text); font-weight: 600; }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-comp-x { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px; color: var(--hs-text-2); }
+html.hs-studio :is(.hs-code, .hs-code-pop) .hs-code-comp-x:hover { background: var(--hs-hover); color: var(--hs-text); }
+
+html.hs-studio .hs-code-comp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+html.hs-studio .hs-code-comp-chip { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 24px; box-sizing: border-box; padding: 0 3px 0 8px; border-radius: 7px; background: var(--hs-accent-soft); color: var(--hs-text); font-size: calc(12px * var(--hs-z)); white-space: nowrap; }
+html.hs-studio .hs-code-comp-chip:not(:has(> button:last-child)) { padding-inline-end: 9px; }
+html.hs-studio .hs-code-comp-chip > .hs-k-icon { flex: none; color: var(--hs-accent-text); }
+html.hs-studio .hs-code-comp-chip > img { flex: none; width: 18px; height: 18px; margin-inline-start: -4px; border-radius: 4px; object-fit: cover; }
+html.hs-studio .hs-code-comp-chip > b { flex: 0 1 auto; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+html.hs-studio .hs-code-comp-chip > span:not(.hs-k-icon) { flex: 0 1 auto; overflow: hidden; color: var(--hs-text-2); text-overflow: ellipsis; }
+html.hs-studio .hs-code-comp-chip.is-warn { background: color-mix(in srgb, var(--hs-warn) 20%, transparent); }
+html.hs-studio .hs-code-comp-chip.is-quoted { border-radius: 12px; }
+html.hs-studio .hs-code .hs-code-comp-chip > .hs-code-pick { flex: none; height: 18px; padding: 0 5px; color: var(--hs-text); }
+
+/* ---------- 4. Field and buttons ---------- */
+html.hs-studio .hs-code .hs-code-comp-field { display: block; box-sizing: border-box; width: 100%; height: clamp(56px, var(--comp-text, 56px), min(220px, 34vh)); padding: 8px 14px; overflow-y: auto; outline: none; resize: none; color: var(--hs-text); font: 400 calc(13.5px * var(--hs-z))/calc(20px * var(--hs-z)) var(--hs-font); cursor: text; -webkit-user-select: text; user-select: text; }
+html.hs-studio .hs-code .hs-code-comp-field:focus-visible { outline: none; }
+html.hs-studio .hs-code .hs-code-comp-field::placeholder { color: var(--hs-text-3); opacity: 1; }
+html.hs-studio .hs-code-comp.is-sending .hs-code-comp-field { color: var(--hs-text-3); }
+
+html.hs-studio .hs-code-comp-row { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 8px 6px; }
+html.hs-studio .hs-code-comp-row > .hs-code-grow { flex: 1 1 0; }
+html.hs-studio .hs-code-comp-row > .hs-code-pick { flex: 0 1 auto; }
+html.hs-studio .hs-code-comp-row > .hs-code-comp-short { flex: none; }
+html.hs-studio .hs-code .hs-code-comp-short[aria-pressed="true"] { color: color-mix(in srgb, var(--hs-accent-text) 75%, var(--hs-text)); }
+html.hs-studio .hs-code .hs-code-comp-stop { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 28px; padding: 0 12px 0 10px; border: 1px solid var(--hs-border); border-radius: 14px; background: var(--hs-surface-raised); color: var(--hs-danger-text); font: 500 calc(12.5px * var(--hs-z))/1 var(--hs-font); white-space: nowrap; }
+html.hs-studio .hs-code .hs-code-comp-stop:hover:not(:disabled) { border-color: color-mix(in srgb, var(--hs-danger) 45%, var(--hs-border)); background: color-mix(in srgb, var(--hs-danger) 12%, var(--hs-surface-raised)); color: var(--hs-danger-text); }
+html.hs-studio .hs-code .hs-code-comp-send { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 16px; background: var(--code-signal); color: var(--hs-on-signal); }
+html.hs-studio .hs-code .hs-code-comp-send:is(:hover, :focus-visible, :active) { background: var(--code-signal); color: var(--hs-on-signal); }
+html.hs-studio .hs-code .hs-code-comp-send:hover:not(:disabled) { filter: brightness(1.08); }
+html.hs-studio .hs-code .hs-code-comp-send:disabled { opacity: 0.35; }
+html.hs-studio .hs-code .hs-code-comp-send[aria-busy="true"] { opacity: 1; }
+html.hs-studio .hs-code-comp-send > .hs-k-spinner { border-color: color-mix(in srgb, var(--hs-on-signal) 35%, transparent); border-top-color: var(--hs-on-signal); }
+
+/* ---------- 5. The list behind "/" ---------- */
+html.hs-studio .hs-code-comp-slash { position: absolute; bottom: calc(100% + 7px); left: -1px; z-index: 6; box-sizing: border-box; grid-template-rows: minmax(0, 1fr) auto; width: min(340px, 100%); max-height: min(440px, var(--comp-room, 440px)); margin: 0; padding: 5px; border: 1px solid var(--hs-border); border-radius: 10px; background: var(--hs-surface-raised); box-shadow: var(--hs-shadow-3, var(--hs-shadow-2)); }
+html.hs-studio .hs-code-comp-slash-list { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row { min-height: 28px; }
+html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row:hover:not([aria-selected="true"]) { background: none; }
+html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row[aria-selected="true"] { background: var(--hs-current); color: var(--hs-text); }
+html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row[aria-selected="true"] > .hs-code-menu-hint { color: var(--hs-text); }
+html.hs-studio .hs-code-comp-slash .hs-code-menu-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-comp-slash .hs-code-menu-hint { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-comp-slash-note { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 4px 9px; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.4; }
+html.hs-studio .hs-code-comp-slash-note > .hs-k-icon { flex: none; color: var(--hs-warn-text); }
+html.hs-studio .hs-code-comp-slash-note > .hs-k-btn { flex: none; margin-inline-start: auto; }
+
+/* ---------- 6. Menus: what they have besides rows ---------- */
+/* Paragraphs inside a kit popover don't get the page's reset. */
+html.hs-studio .hs-code-comp-menu p { margin: 0; }
+html.hs-studio .hs-code-pop.hs-code-comp-menu { margin: 0; }
+/* A row that can't be used now stays readable: its words say why. */
+html.hs-studio .hs-code-pop:is(.hs-code-comp-menu, .hs-code-comp-slash) .hs-code-menu-row:disabled { background: none; color: var(--hs-text-3); opacity: 1; }
+html.hs-studio .hs-code-pop:is(.hs-code-comp-menu, .hs-code-comp-slash) .hs-code-menu-row:disabled :is(small, .hs-k-icon) { color: var(--hs-text-3); }
+html.hs-studio .hs-code-comp-many { max-height: min(290px, 38vh); overflow: hidden auto; overscroll-behavior: contain; }
+html.hs-studio .hs-code-comp-think { display: grid; gap: 6px; padding: 2px 6px 4px; }
+html.hs-studio .hs-code-comp-think > .hs-k-seg { display: flex; flex-wrap: wrap; }
+html.hs-studio .hs-code-comp-think .hs-k-seg-item { flex: 1 1 auto; min-width: 0; padding: 0 7px; }
+html.hs-studio .hs-code-pop .hs-code-comp-think > p { padding: 0 3px; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-code-comp-room { display: grid; justify-items: start; gap: 6px; padding: 5px 9px 4px; }
+html.hs-studio .hs-code-pop .hs-code-comp-room > p { display: flex; justify-content: space-between; gap: 10px; width: 100%; font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-code-comp-room > p > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-comp-room > .hs-k-btn { margin: 0 0 0 -9px; color: var(--hs-accent-text); }
+html.hs-studio .hs-code-comp-bar { position: relative; width: 100%; height: 6px; overflow: hidden; border-radius: 3px; background: rgba(var(--hermes-fg-rgb), 0.12); }
+html.hs-studio .hs-code-comp-bar > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--room, 0) * 1%); border-radius: inherit; background: var(--hs-accent); }
+
+/* ---------- 7. Widths ---------- */
+/* The side panel is open: the least important words go first. */
+@container hs-code-talk (max-width: 640px) {
+  html.hs-studio .hs-code-comp-when > :is(.hs-code-pick-label, .hs-k-icon:last-child) { display: none; }
+  html.hs-studio .hs-code-comp-top > .hs-code-pick > .hs-code-pick-extra { display: none; }
+}
+@container hs-code-talk (max-width: 600px) {
+  html.hs-studio .hs-code-comp.is-steering .hs-code-comp-short > .hs-code-pick-label { display: none; }
+}
+@container hs-code-talk (max-width: 500px) {
+  html.hs-studio .hs-code-comp-short > .hs-code-pick-label { display: none; }
+}
+@container hs-code-talk (max-width: 540px) {
+  html.hs-studio .hs-code-comp-chip > span:not(.hs-k-icon) { display: none; }
+}
+@container hs-code-talk (max-width: 470px) {
+  html.hs-studio :is(.hs-code-comp-in, .hs-code-comp-dot) { display: none; }
+  html.hs-studio .hs-code-comp-in + .hs-code-pick { margin-inline-start: -6px; }
+  html.hs-studio .hs-code-comp-top > .hs-code-pick > .hs-k-icon:last-child { display: none; }
+  html.hs-studio .hs-code .hs-code-comp-stop { width: 28px; padding: 0; }
+  html.hs-studio .hs-code-comp-stop > span:not(.hs-k-icon) { display: none; }
+  /* The button goes under the text. */
+  html.hs-studio .hs-code-comp-line:has(> .hs-k-btn) { flex-wrap: wrap; row-gap: 2px; padding-block: 5px; }
+  html.hs-studio .hs-code-comp-line > p { flex: 1 1 calc(100% - 60px); }
+  html.hs-studio .hs-code-comp-line > .hs-k-btn { order: 1; margin-inline-start: 13px; }
+}
+/* The narrowest the conversation gets: the dot alone tells how it goes (its words are the title), "/" can still be typed. */
+@container hs-code-talk (max-width: 370px) {
+  html.hs-studio .hs-code-comp-status { flex: none; width: 8px; }
+  html.hs-studio .hs-code-comp-status > .hs-code-status { text-overflow: clip; }
+  html.hs-studio .hs-code-comp.is-steering .hs-code-comp-row > .hs-code-round + .hs-code-round,
+  html.hs-studio .hs-code-comp-mode > .hs-k-icon:last-child { display: none; }
+}

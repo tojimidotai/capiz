@@ -1,0 +1,63 @@
+{
+  "noend": {
+    "about": "Text, then the stream ends properly but without a finish line and without an error",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}]}]
+  },
+  "cut": {
+    "about": "Text, then the connection breaks",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is"}, {"drop": 1}]}]
+  },
+  "cut-line": {
+    "about": "The connection breaks in the middle of a line",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent is"}, {"raw": "data: {\"id\":\"chatcmpl-ab12cd34\",\"choi"}, {"drop": 1}]}]
+  },
+  "cut-letter": {
+    "about": "The connection breaks in the middle of a letter: the last word is 'Größe', its line ends after the first byte of 'ö'",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent is"}, {"raw": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Grö", "short": 1}, {"drop": 1}]}]
+  },
+  "cut-early": {
+    "about": "The connection breaks before the first line",
+    "turns": [{"say": [{"raw": ""}, {"drop": 1}]}]
+  },
+  "nodone": {
+    "about": "A finish line, but no [DONE] and no usage: a whole answer",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "4"}, {"finish": "stop"}]}]
+  },
+  "length-think": {
+    "about": "The limit is reached while it still thinks",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "On and on", "in": 3}, {"finish": "length"}, {"usage": [5210, 16384, 4096]}, {"done": 1}]}]
+  },
+  "length-text": {
+    "about": "The limit is reached in the answer; the second request goes on",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"think": "Hm."}, {"text": "The rent is $2,450 a"}, {"finish": "length"}, {"usage": [5210, 16384, 4096]}, {"done": 1}]},
+      {"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": " month."}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  },
+  "length-call": {
+    "about": "The limit is reached after a tool call: it must not run",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"call": [{"name": "web_search", "arguments": "{\"query\": \"tide table\"}"}]}, {"finish": "length"}, {"usage": [5210, 16384, 4096]}, {"done": 1}]}]
+  },
+  "cancelled": {
+    "about": "The finish word is one that nobody expects",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent"}, {"finish": "cancelled"}, {"done": 1}]}]
+  },
+  "hang": {
+    "about": "Some text, then silence until the client goes away",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"text": "The rent is"}, {"hang": 1}]}]
+  },
+  "hang-early": {
+    "about": "Silence from the first keep-alive on",
+    "turns": [{"say": [{"keep": 1}, {"hang": 1}]}]
+  },
+  "flood": {
+    "about": "Text without end",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"flood": "text"}]}]
+  },
+  "flood-think": {
+    "about": "Thinking without end",
+    "turns": [{"say": [{"role": 1}, {"progress": [5210, 4096, 4096, 5210]}, {"flood": "think"}]}]
+  },
+  "rubbish": {
+    "about": "Lines that are no JSON, unknown fields, wrong types; the answer in between counts",
+    "turns": [{"say": [{"keep": 1}, {"raw": "data: {broken\n\n"}, {"raw": "event: ping\nid: 7\n\n"}, {"raw": "data: []\n\ndata: {\"choices\":{}}\n\ndata: {\"choices\":[{\"delta\":{\"content\":5}}]}\n\ndata: {\"choices\":[{\"delta\":null}]}\n\n"}, {"raw": "data:{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"4\"}}]}\r\n\r\n"}, {"finish": "stop"}, {"usage": [5210, 42, 4096]}, {"done": 1}]}]
+  }
+}

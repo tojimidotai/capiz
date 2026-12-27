@@ -1,0 +1,52 @@
+# Chat
+
+[Back to the README](../README.md)
+
+Chat talks to a model that runs on this Mac. It has its own history and is separate from Hermes and its agents.
+
+## Start
+
+1. Choose **Chat** at the top of the sidebar.
+2. The first time, click to set it up. Capiz downloads oMLX, the program that runs models, and a model that fits your Mac. You see the size
+   before you click, and you can stop and go on later. If you already use the oMLX app, Capiz can use that one instead. It then asks for
+   oMLX's key (a kind of password, found in oMLX's settings). Chat and Code share all of this. If you have Ollama or LM Studio, choose
+   **Use another engine** there: then neither oMLX nor a model has to be downloaded.
+3. Ask, or drop a file into the window.
+
+## What it can do
+
+- **Rich answers:** tables, flowcharts, sequence and state diagrams, mind maps, timelines, Gantt plans, pie, bar and line charts, small drawings,
+  code with a copy button, colored words and tip boxes. Capiz draws them itself and loads nothing from the internet for that.
+- **Files:** PDFs, Word documents (.docx), rich text (.rtf), saved web pages (.html), text and code files, and pictures, up to 10 files for one
+  question, at most 6 of them pictures. A separate helper without network access reads them. Scanned PDF pages are read too: the first 20 by themselves, more when
+  you click. For pictures you need a model that can see. Excel, PowerPoint and older Word files (.doc) can't be read yet. Save them
+  as PDF first.
+- **Web search:** off until you turn it on in a chat. The answer shows what was searched and names its sources.
+- **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits it too.
+  Copies of files you add stay on this Mac until then. After a crash they are removed at the next start.
+- **Voice:** speak your question and have answers read aloud. Speech is turned into text on this Mac. For some languages macOS first
+  downloads a language file from Apple. What you say is not sent.
+- **More:** change a question and keep both versions, search all chats, save an answer as a file, open a chat in its own window.
+
+## What can leave this Mac
+
+Without web search, your questions and files go only to oMLX on this Mac, or to the
+[other engine](engines-and-models.md#another-inference-engine) that you chose. With web search on:
+
+- The model chooses the search words. oMLX sends them to one or more search services. With your own oMLX app you choose
+  these in its settings. The oMLX that Capiz downloads uses oMLX's standard choice.
+- Capiz opens some of the pages the search finds, and web addresses you write in your question, with their pictures.
+- Capiz does not ask before each search. It checks the words first and holds a search back if it seems to contain something private
+  from your files, pictures or earlier questions, such as names, numbers or passwords.
+- This check is good, but not perfect. A dishonest web page can try to trick the model into searching for private things, and some
+  hidden forms can get through. For very private files, leave web search off.
+- It also holds back some harmless searches, more often when a file or picture is in the chat. If you want certain words to be
+  searched, write them in your question. Then Capiz lets them through.
+- Capiz opens only public web pages. It refuses addresses on this Mac and in your home network.
+
+## Limits
+
+Local models make mistakes, so check what matters. A model remembers only so much: in a long chat it no longer reads
+the oldest part, and Capiz marks that place. From a document it gets only the text, not the pictures or charts in it. If a file is
+too long, it gets only the part that fits, and Capiz shows which pages. The oMLX that Capiz downloads keeps parts of a chat in memory only,
+and they are gone when Capiz quits. Your own oMLX app or another engine may keep parts of a chat, also of a temporary one, in its cache on this Mac.

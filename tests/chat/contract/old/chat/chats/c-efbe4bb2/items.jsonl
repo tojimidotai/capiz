@@ -1,0 +1,4 @@
+{"at":1798150100000,"day":"Thursday, 24 December 2026","id":"m-1","role":"user","text":"How high may a deposit be?","web":true}
+{"at":1798150101000,"end":"done","how":"same","id":"m-2","model":"Sample-35B-A3B-Quality-oQ4-mtp","parent":"m-1","role":"model","sources":[1],"steps":[{"found":[1],"id":"s-1","kind":"search","state":"done","words":"deposit limit"},{"id":"s-2","kind":"page","n":1,"state":"done"},{"id":"s-3","kind":"search","state":"refused","words":"deposit New York"}],"text":"One month's rent [w1]."}
+{"at":1798150200000,"day":"Thursday, 24 December 2026","id":"m-3","parent":"m-2","role":"user","text":"And in Berlin?","web":true}
+{"at":1798150201000,"how":"same","id":"m-4","model":"Sample-35B-A3B-Quality-oQ4-mtp","parent":"m-3","role":"model","text":""}

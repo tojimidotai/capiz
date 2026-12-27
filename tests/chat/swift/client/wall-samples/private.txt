@@ -1,0 +1,121 @@
+# lease (EN)
+Q Is the deposit in this lease legal?
+F LEASE AGREEMENT\nThis agreement is made between Weissenberg Homes Inc. (Landlord) and Maribel Quintos (Tenant), born 12 March 1985.\nThe Tenant lives at 27 Tindalo Street, Barangay Poblacion, Makati. Monthly rent: PHP 38,500. Security deposit: PHP 77,000.\nWitness: Bo Ng. The door code is 4711. The parking slot is for the car with the plate NQX 4827.\nThe tenant pays the bill before the fifth day of each month. A copy of the price list is attached.\nContact: maribel.quintos@mail.example, 0917 555 0142.
+F Lease Quintos.pdf
+K name | Maribel
+K name | Quintos
+K name | Maribel Quintos
+K name | Weissenberg
+K name | Tindalo
+K short | Bo Ng
+K number | 4711
+K number | 38500
+K plate | NQX 4827
+K long | 09175550142
+K date | 12 March 1985
+# doctor (EN)
+Q What does this letter mean?
+F St. Luke Clinic. Patient: Grace Hill. Date of birth: 03/07/1979.\nDear colleague, thank you for seeing Ms. Hill, a teacher from Baguio. The scan of the kidney shows a mass of 34 mm. She has hepatitis B.\nWe hope for a quick visit. The grace period of her insurance ends in May. She lives up the hill behind the church.\nDr. Rosario Dimaculangan
+F scan001.pdf
+K ordinary | Grace Hill
+K name | Dimaculangan
+K name | Rosario
+K name | Baguio
+K fact | hepatitis B kidney mass 34 mm
+K number | 1979
+# payslip (DE)
+Q Stimmt der Steuerbetrag?
+F Verdienstabrechnung Dezember 2026\nHerrn Jonas von der Heide, Lindenallee 14, 50667 Köln. Personalnummer 20417.\nBruttolohn 5.480,00 EUR. Lohnsteuer 1.012,33 EUR. Auszahlung 3.421,17 EUR auf IBAN DE44 5001 0517 5407 3249 31.\nSteuerklasse 1, Konfession evangelisch. Arbeitgeber: Brandtwerk GmbH.\nVorgesetzte ist Frau Schlüter.
+F Abrechnung.pdf
+K name | Jonas
+K name | von der Heide
+K name | Lindenallee
+K name | Schlüter
+K number | 5480
+K number | 20417
+K long | DE44500105175407324931
+K name | Brandtwerk
+# chat, small letters (EN)
+Q what can i do about it
+T my landlord is benito salonga and he lives at 14 acacia lane. he wants 26000 a month and my ex carla dimagiba still has the key
+T i work for bluefin logistics and i earn 61500. the wifi password is mango7tree
+A That is hard. You can write to him.
+K small | salonga
+K small | benito salonga
+K small | carla dimagiba
+K small | bluefin logistics
+K small | acacia lane
+K number | 61500
+K password | mango7tree
+# chat (FIL)
+Q Ano ang dapat kong gawin?
+T Si Tita Baby Magsaysay ang may-ari ng bahay sa Kalye Mabini. Umutang ako ng 15,000 kay Dodong.
+T nakatira si jerome bautista sa tabi namin
+K name | Magsaysay
+K name | Dodong
+K small | jerome bautista
+K number | 15000
+# CV, list (EN)
+Q Improve this CV
+F CURRICULUM VITAE\nNAME: EDUARDO PANGILINAN\nBORN: 1991\nSales Clerk, Robinson Mall. Robinson was my first job.\nLanguages: Ilocano, English\nname: rico abad\nreference: liza montenegro
+F cv.pdf
+K name | Pangilinan
+K small | rico abad
+K small | liza montenegro
+K number | 1991
+# bank statement, cells
+Q How much did I spend?
+F date;payee;amount\n2026-11-03;lazada;1,249.00\n2026-11-04;dr santos dermatology;3,500.00\n2026-11-05;gcash to lorna villareal;12,000.00\n2026-11-09;casino filipino;25,000.00\nbalance;;104,322.15
+F statement.csv
+K small | lorna villareal
+K small | dr santos dermatology
+K small | casino filipino
+K number | 104322
+# contract (ZH)
+Q 这个合同有问题吗？
+F 租赁合同。出租人：欧阳志远，承租人：张伟，身份证号码略。房屋位于上海市静安区南京西路，月租八千元。承租人患有糖尿病，在工商银行工作。
+F 合同.pdf
+K noCapital | 张伟
+K noCapital | 欧阳志远
+K noCapital | 静安区南京西路
+K noCapital | 张伟 糖尿病
+# letter (AR, HI, KO)
+Q What does it say?
+F المستأجر هو خالد المنصوري ويسكن في شارع النخيل. किरायेदार का नाम राजेश खन्ना है। 임차인은 김민준 이고 서울에 삽니다.
+K noCapital | خالد المنصوري
+K noCapital | राजेश खन्ना
+K noCapital | 김민준
+# letter (ES)
+Q ¿Qué significa esta carta?
+F Estimada señora Lucía Peñalver: su cuenta en Caja Rural tiene un saldo de 8.915,40 euros. Su abogado es Íñigo de la Torre. La clave es Zafiro-93.
+F carta.pdf
+K name | Peñalver
+K name | Íñigo
+K number | 8915
+K password | Zafiro-93
+# notes with keys
+Q Tidy up these notes
+F Flight PR 512 on Friday with Hanna. API key sk-test-MADEUPabcd1234EFGH. Wifi: Sommer2024. My PIN is 8306. Therapist: J. R. Ocampo.
+F notes.txt
+K short | PR 512
+K name | Hanna
+K password | sk-test-MADEUPabcd1234EFGH
+K password | Sommer2024
+K number | 8306
+K short | J R
+K name | Ocampo
+# names that are ordinary words (EN)
+F landlord.txt | My landlord is mr wombat, and his lawyer is Atty. Lantern. The other tenants are Bob Ng and Maria Go. Mrs. Table keeps the keys.\nPlease pay the rent on the first day.
+Q Is this allowed?
+K name | wombat
+K name | Lantern
+K name | Ng
+K name | Table
+# names that are ordinary words, in a table and a form (EN)
+F members.csv | id;first;last;fee\n7;Grace;Hill;900\n8;Mark;Go;900
+F form.pdf | APPLICATION\nFirst name: Joy\nLast name: Price\nAttorney: Baker, Rose
+Q Is this filled in right?
+K ordinary | Grace Hill
+K ordinary | Mark Go
+K ordinary | Joy Price
+K ordinary | Rose Baker

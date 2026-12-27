@@ -1,0 +1,9 @@
+1 user      Try some things.
+1 step      bash failed | Trying a command | echo working; ls no-such-file; exit 3 | working⏎ls: cannot access 'no-such-file': No such file or di…(108)
+1 step      edit failed | Changing a line | index.html long | Operation 1 did not match index.html. Failed fragment: "not …(401)
+1 step      make_coffee failed | Use the tool make_coffee | - long | Tool make_coffee not found
+1 answer    Nothing worked, sorry. [stop]
+1 result    completed files 0 point true checks  | Nothing worked, sorry.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: Try some things., mock-coder, low, plan false, steps 3, last 1 completed files 0

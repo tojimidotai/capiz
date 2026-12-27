@@ -1,0 +1,9 @@
+1 user      Make me a shop page.
+1 answer    I need to know a few things. []
+1 step      ask done | Asking about the look | - long
+1 answer    Good: a green shop with three pages. [stop]
+1 result    completed files 0 point true checks  | Good: a green shop with three pages.
+? form “The agent has questions”, at a step, html <form>⏎  <p>Two things decide how the shop looks.</p>⏎  <fieldset><legend>Which colour?</l…(1001) -> answered
+# phases: asleep starting idle saving working waiting working wrapping idle
+# copies: before 1, after 1
+# session: Make me a shop page., mock-coder, low, plan false, steps 1, last 1 completed files 0

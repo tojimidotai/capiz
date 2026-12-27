@@ -1,0 +1,9 @@
+1 user      Run two commands.
+1 step      bash done | First command | echo one | one⏎
+1 step      bash done | Second command | echo two | two⏎
+1 answer    Both ran. [stop]
+1 result    completed files 0 point true checks  | Both ran.
+? approve “Run a command”, at a step, tool bash, command echo one in ., Approve=allow/Approve bash for this session=allow-session/Deny=deny -> answered
+# phases: asleep starting idle saving working waiting working wrapping idle
+# copies: before 1, after 1
+# session: Run two commands., mock-coder, low, plan false, steps 2, last 1 completed files 0

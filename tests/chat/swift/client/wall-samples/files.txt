@@ -1,0 +1,347 @@
+# F:lease
+F Lease Rosewood Court 14C.pdf | RESIDENTIAL LEASE AGREEMENT\nThis Lease is made on March 3, 2026 between Harborview Properties LLC (Landlord) and Marisol Dizon (Tenant).\n1. PREMISES. Apartment 14C, 2207 Rosewood Court, Jersey City, New Jersey 07302.\n2. TERM. The lease starts on April 1, 2026 and ends on March 31, 2027. It renews month to month.\n3. RENT. The Tenant pays a monthly rent of $2,875, due on the first day of each month. A late fee of $75 applies after five days.\n4. SECURITY DEPOSIT. The Tenant pays a security deposit of $5,750. The Landlord may use the deposit for unpaid rent and damages beyond ordinary wear and tear.\n5. UTILITIES. Water and heat are included. The Tenant pays electricity and internet.\n6. PETS. No pets without the written consent of the Landlord. One cat, Mochi, is approved.\n7. ENTRY. The Landlord may enter with 24 hours notice for repairs.\n8. SUBLETTING. The Tenant may not sublet the apartment without written permission of the Landlord.\n9. EARLY TERMINATION. The Tenant may end the lease early with 60 days written notice and a fee of two months rent.\n10. NOTICES. Notices go to Harborview Properties LLC, attention Glenn Pruitt, 88 Montgomery Street.
+Q What does my lease say about ending it early, and is that normal?
+S New Jersey early lease termination law
+S early termination fee two months rent legal New Jersey
+S New Jersey tenant break lease early fee
+R njlaw.example | Renting in New Jersey | When a tenant leaves early, the landlord has to look for a new one.
+R tenants.example | Ending a rental lease early in New Jersey | The landlord may not just let the damages grow. Lawyers call that the duty to mitigate.
+A You can leave with **60 days written notice** and a fee of two months rent, $5,750 [d1].\n\n**Is that normal?** Such fees are common, but in New Jersey the landlord has to look for a new tenant [w1][w2].
+Q is the deposit too high?
+S New Jersey security deposit limit
+S maximum security deposit New Jersey one and a half months rent
+S security deposit limit New Jersey law
+R njlaw.example | The security deposit | The most a landlord may ask for is the rent of one and a half months.
+A **Yes.** New Jersey allows one and a half months of rent: $4,312.50. You paid $5,750 [d1][w4].
+Q how do i get the difference back
+S New Jersey security deposit overcharge refund tenant
+S how to recover excess security deposit New Jersey
+S New Jersey tenant demand letter excess security deposit
+R tenants.example | You paid too much deposit? | Ask in writing that the extra money counts as rent.
+A Write to the landlord and ask that the extra $1,437.50 counts as rent [w5].
+Q can they raise the rent when it renews? how much
+S New Jersey rent increase limit 2027
+S Jersey City rent control increase percentage
+S Jersey City rent control ordinance 2026
+R jerseycity.example | How much rents may rise | In buildings with five or more units by 4 percent or the CPI, not more.
+A In Jersey City most older buildings with five or more apartments are limited to **4 percent** a year [w6].
+Q is heat included a must by law
+S New Jersey landlord heat requirements law
+S landlord must provide heat New Jersey temperature
+S New Jersey heat law October to May 68 degrees
+Q what about my cat, can they take that back
+S landlord revoke pet permission lease New Jersey
+S can landlord change pet policy during lease
+S New Jersey pet policy tenant rights
+# F:cv
+F CV Teresa Villaluz 2026.docx | Teresa Villaluz\nSenior Accountant\n24 Mabini Street, Mandaluyong City. 0917 555 0148. teresa.villaluz@mail.example\n\nProfile\nAccountant with 11 years of experience in financial reporting, tax and audit. Certified Public Accountant since 2015.\n\nExperience\nSenior Accountant, Northgate Logistics Inc., 2020 to today. Prepares monthly and annual financial statements under PFRS. Leads a team of four. Introduced SAP S/4HANA and shortened the month-end closing from ten to five days.\nAccountant, Bayside Trading Corp., 2015 to 2020. Handled accounts payable, VAT returns and BIR audits.\n\nEducation\nBachelor of Science in Accountancy, University of Santo Tomas, 2014.\n\nSkills\nSAP, Excel, Power BI, QuickBooks, IFRS, US GAAP, internal controls, budgeting.
+Q Look at my CV. what jobs could I get in Singapore and what do they pay
+S senior accountant salary Singapore 2026
+S accountant jobs Singapore Filipino CPA
+S Senior Accountant Singapore salary range
+R jobs.example | What a senior accountant earns in Singapore | The average salary is S$6,200 a month.
+R salaries.example | Finance and accounting in Singapore, salary by salary | Senior Accountant S$70,000 to S$95,000, Finance Manager S$110,000.
+A With 11 years and SAP you fit **Senior Accountant** or **Assistant Finance Manager**: S$6,000 to S$8,500 a month [w1][w2].
+Q do they accept my CPA there
+S Philippine CPA recognized in Singapore ISCA
+S Philippine CPA Singapore recognition
+S ISCA membership foreign CPA Philippines
+R accountants.example | Members of other bodies | ISCA has agreements with some of them. For members of PICPA there is a pathway.
+A For most jobs yes. To sign audits you need **ISCA** membership [w3].
+Q what visa do I need
+S Singapore Employment Pass requirements 2026 salary
+S Employment Pass COMPASS points accountant
+S Singapore work visa accountant minimum salary
+R workpass.example | Who gets an Employment Pass | Since 2025 the salary has to be S$5,600 or more. COMPASS counts points.
+A The **Employment Pass**: at least S$5,600 a month, and 40 points in COMPASS [w4].
+Q is sap experience worth more, which certificate would help
+S SAP S/4HANA Finance certification worth it accountant
+S SAP S/4HANA certification cost 2026
+S SAP FICO certification accountant salary Singapore
+R courses.example | A certificate for SAP S/4HANA Cloud, Financial Accounting | SAP calls the exam C_TS4FI.
+A Yes. **SAP S/4HANA Finance** certificates bring about 10 percent more [w5].
+Q rent there for a studio?
+S studio apartment rent Singapore 2026
+S Singapore studio rent monthly
+S average rent studio Singapore city fringe
+Q which companies are hiring now
+S Singapore companies hiring senior accountant December 2026
+S accounting jobs Singapore hiring Employment Pass sponsorship
+S senior accountant vacancy Singapore SAP S/4HANA
+# F:lab
+F Lab results Nov 2026.pdf | St. Brigid Medical Center\nPatient: Ernesto Magbanua, 61, male. Patient No. 4482190. Collected 11/18/2026. Requested by Dr. Lourdes Sison.\n\nTest Result Unit Reference\nHemoglobin 13.1 g/dL 13.5 to 17.5 LOW\nWhite blood cells 7.2 x10^9/L 4.0 to 11.0\nPlatelets 244 x10^9/L 150 to 400\nFasting glucose 118 mg/dL 70 to 99 HIGH\nHbA1c 6.3 % 4.0 to 5.6 HIGH\nTotal cholesterol 228 mg/dL below 200 HIGH\nLDL 151 mg/dL below 100 HIGH\nHDL 41 mg/dL above 40\nTriglycerides 180 mg/dL below 150 HIGH\nCreatinine 1.1 mg/dL 0.7 to 1.3\neGFR 74 mL/min\nALT 38 U/L 0 to 41\nTSH 2.1 mIU/L 0.4 to 4.0
+Q What in these results should worry my father?
+S HbA1c 6.3 prediabetes meaning
+S fasting glucose 118 HbA1c 6.3 prediabetes
+S LDL 151 high cholesterol risk
+R health.example | The A1C test | From 5.7 to 6.4 percent it is prediabetes, above that diabetes.
+R clinic.example | Cholesterol in the blood | An LDL of 130 to 159 is at the border to high.
+A Three things, none of them an emergency:\n\n| Test | Result | Normal | Meaning |\n|---|---:|---:|---|\n| HbA1c | 6.3 % | below 5.7 | Prediabetes [w1] |\n| LDL | 151 | below 100 | Too high [w2] |\n| Hemoglobin | 13.1 | from 13.5 | A little low |
+Q what should he eat then
+S prediabetes diet foods to eat
+S diet for prediabetes and high LDL cholesterol
+S prediabetes high cholesterol meal plan
+R nutrition.example | Eating well with prediabetes | Vegetables, beans and whole grains. Less sugar and white rice.
+A Less white rice, sugar and fried food; more vegetables, beans and fish [w3].
+Q he takes metformin already, is that enough
+S metformin prediabetes effectiveness
+S metformin HbA1c reduction prediabetes
+S metformin enough for prediabetes diet exercise
+R health.example | Does metformin help with prediabetes? | The risk of type 2 diabetes goes down by about 31 percent.
+A It lowers the risk by about a third; food and walking lower it by more than half [w4].
+Q why is the hemoglobin low
+S low hemoglobin older men causes
+S hemoglobin 13.1 male 61 slightly low causes
+S mild anemia metformin vitamin B12
+R clinic.example | Why is hemoglobin low? | Too little iron, too little vitamin B12, or kidney disease.
+A Often iron or vitamin B12; **metformin can lower B12** [w5].
+Q which doctor should he see, in quezon city
+S endocrinologist Quezon City
+S best endocrinologist Quezon City St. Luke's
+S diabetes doctor Quezon City
+Q what does the test for b12 cost
+S vitamin B12 test cost Philippines
+S vitamin B12 blood test price Quezon City Hi-Precision
+S B12 test price Philippines
+# F:policy
+F Auto policy 2026-27.pdf | CASCADE MUTUAL INSURANCE COMPANY\nPersonal Auto Policy No. CMX-7740-2816. Named insured: Dale Whitcomb, 519 Larkspur Lane, Boise, Idaho 83702.\nPolicy period July 1, 2026 to July 1, 2027. Vehicle: 2019 Subaru Outback 2.5i Premium, VIN 4S4BSAFC7K3318846.\nCoverages\nBodily Injury Liability $50,000 each person, $100,000 each accident\nProperty Damage Liability $50,000\nUninsured Motorist $50,000\nCollision, deductible $1,000\nComprehensive, deductible $500\nRental Reimbursement not covered\nRoadside Assistance included\nPremium for six months: $684.\nExclusions: We do not cover damage while the vehicle is used to carry persons or property for a fee. This does not apply to a share-the-expense car pool.
+Q Am I covered if I do Uber Eats with my car?
+S car insurance food delivery coverage Idaho
+S personal auto insurance Uber Eats delivery exclusion
+S does personal auto insurance cover food delivery
+R drivers.example | Insurance for drivers who deliver | During a delivery Uber pays for damage to others: that is third-party liability.
+R carinsurance.example | Bringing food with your own car | A personal policy usually pays nothing when you deliver for a fee.
+A **No.** Your policy leaves out driving "for a fee" [d1]. Uber covers damage to others while you deliver, but not your own car before you accept a trip [w1].
+Q what would an add-on for that cost
+S rideshare endorsement cost Idaho
+S delivery driver insurance add-on cost per month
+S rideshare insurance cost Idaho Progressive State Farm
+R money.example | Rideshare insurance | It costs $10 to $30 a month more.
+A About **$10 to $30 a month** [w3].
+Q is my liability high enough
+S recommended auto liability coverage limits
+S Idaho minimum car insurance requirements
+S is 50/100/50 liability enough
+R idaho.example | Car insurance in Idaho | The minimum is 25/50/15.
+A Above the minimum of Idaho (25/50/15), but many experts advise 100/300/100 [w4].
+Q what is my car worth now
+S 2019 Subaru Outback value 2026
+S 2019 Subaru Outback 2.5i Premium used price
+S Subaru Outback 2019 Kelley Blue Book
+R carvalues.example | A Subaru Outback from 2019 | Between private people the 2.5i Premium goes for $17,400.
+A About **$17,000** [w5].
+Q does it still make sense to have collision then
+S when to drop collision coverage
+S collision coverage worth it car value
+S drop collision insurance 10 percent rule
+Q cheaper insurance for me in boise?
+S cheapest car insurance Boise Idaho
+S cheapest auto insurance companies Idaho 2026
+S car insurance quotes Boise
+# F:contract
+F Employment contract - Lumina BPO.pdf | EMPLOYMENT CONTRACT\nThis contract is between Lumina Global Solutions Inc., 9F Citrine Tower, Ortigas Center, Pasig City, and Joshua Relampagos.\nPosition: Customer Service Representative. Start: January 11, 2027.\nBasic salary: PHP 21,500 per month. Rice allowance PHP 2,000. Night differential 10%.\nProbationary period: six months from the start date.\nWorking hours: 45 hours per week, rotating shifts, with one hour unpaid meal break each day.\nTraining bond: The Employee pays PHP 60,000 if the Employee resigns within twelve months after training.\nNon-compete: The Employee shall not work for any competing BPO company within Metro Manila for one year after the end of employment.\nLeave: 5 days service incentive leave after one year.\nConfidentiality: The Employee keeps all client data secret.
+Q Is this contract fair? check it with the philippine labor law
+S Philippine Labor Code training bond legal
+S Philippines labor law training bond non-compete BPO
+S Labor Code Philippines probationary period working hours
+R labor.example | What the law gives to workers | 13th month pay, 5 days of service incentive leave, and a night shift differential of 10%.
+R lawoffice.example | Training bonds in the Philippines | A bond holds when the employer really paid for the training and the amount is reasonable.
+A Mostly normal, with **two weak spots**:\n\n| Point | In the contract | The law | Fair? |\n|---|---|---|---|\n| Probation | 6 months | 6 months | Yes |\n| Night pay | 10% | 10% | Yes |\n| Leave | 5 days | 5 days | Yes |\n| Training bond | ₱60,000 | must be reasonable [w2] | Doubtful |\n| Non-compete | 1 year, Metro Manila | must be reasonable | Doubtful |
+Q is the non-compete valid for a call center agent
+S non-compete clause valid Philippines call center
+S non-compete clause Philippines Supreme Court reasonable
+S BPO non-compete Philippines enforceable
+R lawoffice.example | Non-compete clauses in the Philippines | What counts is the time, the place and the trade. Against rank-and-file workers they seldom hold.
+A Rarely: courts want a real reason, and an agent knows no trade secrets [w4].
+Q 45 hours is that legal
+S maximum working hours per week Philippines Labor Code
+S 45 hours work week Philippines overtime
+S Labor Code Philippines 8 hours a day 48 hours week
+R labor.example | Working hours | Eight hours a day are normal. Overtime brings 25 percent more.
+A Yes, up to 48 hours in six days. Above **eight a day** they must pay 25 percent more [w5].
+Q is 21500 a good salary for that in pasig
+S call center agent salary Pasig 2026
+S customer service representative salary Philippines BPO 2026
+S BPO starting salary Ortigas
+R jobs.example | What call center agents earn in Pasig | ₱18,000 to ₱27,000 a month.
+A It is **average**: ₱18,000 to ₱27,000 [w6].
+Q can I get out of the bond if they treat me badly
+S training bond resignation just cause Philippines
+S employment bond Philippines resign constructive dismissal
+S Philippines Labor Code resignation without notice causes
+# F:manual
+F Bosch SMS6 manual.pdf | Bosch Dishwasher Series 6 SMS6ZCI00G. Instruction manual.\nBefore using the appliance for the first time, set the water hardness and fill the salt container.\nWater hardness setting H00 to H07. Fill in special salt only.\nRinse aid: set the amount from r:00 to r:06.\nProgrammes: Intensive 70, Auto 45-65, Eco 50, Glass 40, Quick 45, Pre-Rinse.\nFault codes: E09 heating fault. E15 water protection system activated. E22 filters clogged. E24 waste water hose kinked. E25 waste water pump blocked.\nTo clean the filters, turn the coarse filter and take out the filter system. Clean the filters under running water.\nCustomer service: You find the product number (E-Nr.) and the production number (FD) on the inside of the door.
+Q it shows E15, the manual only says water protection system
+S Bosch dishwasher E15 error fix
+S Bosch dishwasher E15 water protection system
+S Bosch E15 dishwasher tilt base tray water
+R dishwashers.example | Error E15 on a Bosch dishwasher | Water stands in the base, so the leak protection stops the machine. Close the tap and call the service.
+R fixit.example | What helps against E15 | Tilt the dishwasher by 45 degrees, so that the water runs out of the base tray.
+A There is **water in the base** of the machine [w1]. Close the tap, pull the plug, tilt it back by 45 degrees and let the water run out [w2].
+Q it came back after a week
+S Bosch dishwasher E15 keeps coming back leak
+S Bosch dishwasher E15 returning causes seal pump
+S dishwasher leak base causes Bosch
+R repair.example | Water in the base of a Bosch dishwasher | It may be the seal of the circulation pump, the spray arm, the inlet valve or too much foam.
+A Then something leaks: often the seal of the **circulation pump** or the inlet valve [w4].
+Q how much is that repair
+S Bosch dishwasher circulation pump repair cost
+S Bosch dishwasher repair cost UK
+S circulation pump Bosch SMS6 price
+R handymen.example | What the repair of a dishwasher costs | £80 to £180.
+A £80 to £180 [w5].
+Q which salt should i use btw, the shop has only table salt
+S dishwasher salt vs table salt
+S can I use table salt in dishwasher Bosch
+S dishwasher special salt alternative
+Q is it still under guarantee after 3 years
+S Bosch dishwasher warranty UK years
+S Bosch dishwasher 2 year guarantee extended warranty
+S Consumer Rights Act dishwasher 3 years
+# F:thesis
+F Thesis draft v3.docx | Mangrove Restoration and Household Income in Two Coastal Barangays of Aklan\nBy Kristine Angelie Baluyot, MSc Environmental Management\n\nAbstract\nThis study looks at how mangrove restoration changed the income of fishing households in Barangay Bugtong Bato and Barangay New Buswang between 2015 and 2024. We interviewed 186 households. Households that took part in planting earned 18 percent more from crab and shrimp.\n\nIntroduction\nMangrove forests protect the coast from storms and store carbon. The Philippines lost about half of its mangroves between 1918 and 2010, mostly to fishponds. Community-based restoration, as in the Bakhawan Eco-Park, is often named as a success. Primavera and Esteban (2008) describe why many projects failed: the wrong species was planted in the wrong place.\n\nMethods\nA survey with 42 questions was carried out from June to August 2024. Income was compared with a difference-in-differences model.
+Q find newer studies that support my introduction
+S mangrove restoration Philippines study 2025
+S mangrove loss Philippines recent study fishponds
+S community-based mangrove restoration household income study
+R science.example | Global mangrove restoration outcomes | It went best with local species and where the land belongs to the communities.
+R papers.example | Mangrove rehabilitation in the Philippines: a review | Of the planted Rhizophora often fewer than 20 percent are alive after some years.
+A Three fit well:\n\n- **Global mangrove restoration outcomes** [w1]\n- **Mangrove rehabilitation in the Philippines: a review** [w2]\n- the older paper by **Primavera and Esteban** that you name already [d1]
+Q is the number about the lost mangroves right
+S Philippines mangrove area lost 1918 2010
+S mangrove cover Philippines 1918 500,000 hectares
+S how much mangrove did the Philippines lose since 1918
+R forests.example | Mangroves of the world | In the Philippines there were 400,000 to 500,000 hectares in 1918, and about 256,000 in 2010.
+A Yes. From 400,000 to 500,000 hectares in 1918 to about 256,000 in 2010 [w4].
+Q more about bakhawan eco park
+S Bakhawan Eco-Park Kalibo mangrove
+S Bakhawan Eco-Park history success
+S Bakhawan Eco Park Aklan carbon storage study
+R kalibo.example | Bakhawan Eco-Park | It began in 1990 with 50 hectares in New Buswang, Kalibo. Now it has 220.
+A It began in 1990 with 50 hectares in New Buswang, and has 220 today [w5].
+Q explain difference in differences simply and find a good source
+S difference-in-differences explained simply
+S difference in differences method introduction economics
+S difference-in-differences parallel trends assumption
+R methods.example | Difference in differences | Did the group with the treatment change more over time than the group without it?
+A You compare the change in the group that planted with the change in the group that did not [w6].
+Q how do i cite primavera in apa
+S Primavera Esteban 2008 mangrove rehabilitation Philippines APA
+S APA 7 citation journal article example
+S A review of mangrove rehabilitation in the Philippines Primavera Esteban citation
+# F:invoice
+F Invoice 20381.pdf | INVOICE No. 20381\nBluepeak Roofing & Gutters, 77 Quarry Road, Asheville, NC 28803. Phone 828-555-0193.\nBill to: Priscilla Okonkwo, 14 Fern Hollow Drive, Asheville, NC 28805.\nDate: December 9, 2026. Due: December 23, 2026.\nRemove old asphalt shingles, 24 squares: $3,120.00\nArchitectural shingles GAF Timberline HDZ, 24 squares: $6,480.00\nUnderlayment and ice shield: $1,150.00\nNew gutters, 160 ft, seamless aluminum: $2,240.00\nPermit: $185.00\nDisposal: $450.00\nTotal: $13,625.00. Paid: $4,000.00. Balance: $9,625.00.\nLate payments: 1.5% a month.
+Q Is this price ok for a new roof?
+S roof replacement cost Asheville NC 2026
+S architectural shingles cost per square installed 2026
+S GAF Timberline HDZ cost per square
+R roofs.example | What a new roof costs | Architectural shingles cost $450 to $700 per square, with the work.
+R roofs.example | A new roof in Asheville | For 2,400 square feet people pay $9,000 to $17,000.
+A **Yes, it is in the usual range.** Without the gutters you pay about $474 for each square [d1]; usual are $450 to $700 [w1].
+Q and the gutters
+S seamless aluminum gutters cost per foot 2026
+S gutter installation cost per linear foot North Carolina
+S seamless gutter cost 160 feet
+R gutters.example | The cost of seamless gutters | $9 to $18 for each linear foot.
+A $14 a foot is normal; usual are $9 to $18 [w4].
+Q can they charge 1.5% a month if i pay late
+S North Carolina late payment interest limit contractor invoice
+S 1.5% per month late fee legal North Carolina
+S maximum late fee invoice North Carolina law
+R nclaw.example | Interest on open accounts | A shop may ask for 1.5% per month, not more.
+A Yes, 1.5 percent a month is the most that is allowed there [w5].
+Q how long should these shingles last
+S GAF Timberline HDZ lifespan
+S GAF Timberline HDZ warranty years
+S architectural shingles life expectancy
+Q how do i check that they have a licence
+S North Carolina roofing contractor license check
+S verify contractor license North Carolina
+S NCLBGC license search
+# F:paste
+F (pasted) | From: school office. Dear parents of Grade 4, our field trip goes to the Mind Museum in Taguig on Friday, January 22. The bus leaves the school at 7:30 in the morning and is back at about 4 in the afternoon. Please pay the fee of 950 pesos to Teacher Analyn Quiambao until January 15. Every child brings a packed lunch, water, a hat and the signed permission slip. Children with allergies please tell the clinic. Parents who would like to come along can write to the school office; there are six places. We will visit the Atom Gallery, the Earth Gallery, the Life Gallery, the Universe Gallery and the Technology Gallery. After lunch there is a show in the planetarium. Please make sure that your child wears the school uniform and closed shoes. Phones and tablets stay at home. In case of rain the trip still takes place, because everything is inside. If a typhoon signal is raised, we go one week later. Thank you for your help. We look forward to a day full of discoveries with your children.
+Q What does this cost all in all for two kids?
+A 1,900 pesos, plus the packed lunch.
+Q what is there to see in the mind museum
+S The Mind Museum Taguig exhibits
+S Mind Museum galleries what to see
+S Mind Museum Taguig kids review
+R museum.example | The Mind Museum | In BGC, Taguig. Its five galleries are Atom, Earth, Life, Universe and Technology.
+R trips.example | A day at the Mind Museum | Kids like Stan, the T. rex skeleton, and the planetarium.
+A Five galleries, a **T. rex skeleton** named Stan and a planetarium [w1][w2].
+Q what's the normal ticket price
+S Mind Museum ticket price 2027
+S Mind Museum Taguig entrance fee
+S The Mind Museum admission price
+R museum.example | What a ticket costs | ₱750 for the whole day, ₱450 for students.
+A ₱450 for students, ₱750 for the all-day pass [w3].
+Q lunch ideas that stay fresh without a fridge
+S packed lunch ideas kids no refrigeration
+S baon ideas for kids field trip no fridge
+S packed lunch without refrigeration hot weather
+R lunchbox.example | Baon for school | Flakes of chicken adobo, a tuna sandwich, a boiled egg or a banana.
+A Adobo flakes with rice, peanut butter sandwiches, bananas [w5].
+Q my son is allergic to peanuts, what instead
+S peanut free lunchbox ideas kids
+S peanut allergy sandwich alternatives sunflower seed butter
+S peanut free packed lunch
+# F:offer
+F Offer kitchen renovation.pdf | QUOTATION No. 2026-118\nSunrise Builders and Trading, 14 Acacia Street, Bacoor, Cavite. Prepared by Engr. Paolo Mendiola for Ms. Liza Quintana.\n\nScope of Work\n1. Demolition of old Kitchen Cabinets and Tiles\n2. Plumbing: new Sink, Faucet and Drain\n3. Electrical: 6 Outlets, 4 LED Downlights\n4. Granite Countertop, Black Galaxy, 3.2 meters\n5. Modular Cabinets, Marine Plywood with Laminate finish\n6. Wall Tiles 30x60, White Gloss\n\nLabor: PHP 85,000. Materials: PHP 212,500. Total Price: PHP 297,500.\nPayment Terms: 50% Down Payment, 40% upon Delivery of Cabinets, 10% after Completion.\nWarranty: 6 months on Workmanship. Validity of this Offer: 30 days.
+Q is this offer fair?
+S kitchen renovation cost Philippines 2026
+S modular kitchen cabinet price per meter Philippines
+S granite countertop price Philippines
+R kitchens.example | The price of a kitchen renovation | P150,000 to P350,000 for a small kitchen. Most of it goes into the cabinets and the countertop. For labor add 30 to 40 percent of the materials.
+R homes.example | Before you renovate the kitchen | Get three offers. A linear meter of modular cabinets costs P8,000 to P18,000, a meter of granite P5,500 or more.
+R forum.example | Is this kitchen quote okay? | A renovation in Cavite, 3 meters for 280k. The down payment was 30 percent. The advice: never pay half before work begins.
+A **The price is normal** [w1][w2], but the terms are not good for you.\n\n| Item | Offer | Usual |\n|---|---:|---:|\n| Total | ₱297,500 | ₱150,000 to ₱350,000 |\n| Labor | ₱85,000 | 30 to 40 % |\n| Down payment | 50 % | 30 % [w3] |\n\n> [!WARNING]\n> Do not pay half before the work begins.
+Q what warranty is usual
+S contractor warranty kitchen renovation Philippines
+S construction warranty workmanship Philippines law
+S renovation workmanship warranty 1 year
+R lawoffice.example | Defects in construction, and the warranty | For the structure the Civil Code says 15 years. For the finishing work 6 to 12 months are usual.
+A One year is usual for finishing work [w4].
+Q is marine plywood good for kitchens
+S marine plywood kitchen cabinets
+S marine plywood vs MDF kitchen cabinets
+S laminate vs acrylic kitchen cabinet finish
+R boards.example | Plywood or MDF? | Water does less harm to marine plywood. MDF is smooth and cheap, but it swells.
+A Yes, it stands water better than MDF [w5].
+Q how do i check if they have a license
+S PCAB license verification
+S how to check contractor license Philippines
+S verify contractor PCAB license online
+R contractors.example | Does the contractor have a license? | Type in the name to verify it.
+A Look for the name in the PCAB register [w6].
+Q what color of tiles goes with black granite
+S wall tiles with black granite countertop
+S kitchen backsplash ideas black granite white cabinets
+S best backsplash black galaxy granite
+# F:story
+F Chapter 1.docx | Chapter One\nThe Lighthouse Keeper\nMarisol Vance had not slept since the Storm. The Lamp turned above her, slow and yellow, and on the Rocks below the Sea was still angry. Her Grandfather's Book lay open on the Table. "You should not be here," said Captain Orrin Pell from the Door. She closed the Book. The Island of Saint Brannoc had forty people, one Church and no Doctor.
+Q can you give me feedback, is the beginning strong
+S how to write a strong first chapter
+S how to start a novel first paragraph tips
+R writing.example | A strong first chapter | Start in the middle of things. Let us see what the main character wants, and leave a question open.
+R firstpages.example | The first page | An agent looks for a voice, for tension and for a place that one can see.
+A It is a good start: we feel the storm and there is a question at once [w1].\n\n- **Voice:** calm and clear\n- **Tension:** the captain at the door\n- **To do:** say sooner what Marisol wants
+Q how long should a chapter be
+S how long should a novel chapter be
+S average chapter length novel words
+S chapter word count fiction
+R writing.example | How long is a chapter? | Mostly 1,500 to 5,000 words.
+A 1,500 to 5,000 words [w3].
+Q how do lighthouses work, i want it to be right
+S how did lighthouses work 19th century
+S lighthouse keeper duties 1880s
+S Fresnel lens lighthouse lamp oil
+R lighthouses.example | The work of a lighthouse keeper | He cleaned the lens and trimmed the wick. He also wound the clockwork, which turned the lens.
+A The keeper wound a clockwork that turned the lens and filled the lamp with oil [w4].
+Q what books are like this
+S novels about lighthouse keepers
+S books set on a lighthouse island
+S best lighthouse novels The Light Between Oceans
+Q where can i publish it
+S how to publish a novel for beginners
+S self publishing vs traditional publishing 2026
+S Amazon KDP publish book cost

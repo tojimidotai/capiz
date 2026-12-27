@@ -1,0 +1,22 @@
+1 user      The subtitles of my films are often too early or too late. Please write me a small command…(2259)
+1 thinking  Let me check the example file to understand the format, and then write the tool.⏎⏎Main req…(4104)
+1 step      read done | Read a file | example.srt long
+1 step      bash done | Run a command | xxd example.srt | head -5; echo ---; xxd example.srt | tail -3 | 00000000: 310a 3030 3a30 303a 3031 2c32 3030 202d  1.00:00:0…(562)
+1 thinking  The file ends with a newline. Line 3's text contains "10:30 -->" — must not be changed (it…(2133)
+1 answer    The example has LF endings, a trailing newline, and a text line containing `10:30 -->` tha…(130) []
+1 step      write done | Write a file | shiftsubs.swift long
+1 thinking  Wait, there's a bug in the CRLF handling: `out.insert(0x0D, at: out.endIndex - 1)` — after…(352)
+1 step      bash done | Run a command | swiftc shiftsubs.swift -o shiftsubs && ./shiftsubs example.srt 2.5 fixed.srt; echo "exit=$…(107) | shifted 3 subtitles⏎exit=0⏎1⏎00:00:03,700 --> 00:00:05,500⏎G…(249)
+1 thinking  +2.5 seconds works, the 00:59:59,500 → 01:00:02,000 carry-over works, the text line contai…(315)
+1 answer    Positive shift, hour rollover, and untouched text line all correct. Now negative/clamp, CR…(131) []
+1 step      bash done | Run a command | cd 'SHOP' … long | shifted 1 subtitles⏎1⏎00:00:00,000 --> 00:00:00,000⏎hello⏎sh…(732)
+1 thinking  All pass:⏎- Clamping: 00:00:00,500 - 1s → 00:00:00,000 ✓⏎- CRLF preserved (0d0a), no trail…(506)
+1 step      bash done | Run a command | cd 'SHOP' && rm -f clamp.srt clamped.srt crlf.srt crlfout.srt o2.srt fixed.srt && ls | example.srt⏎shiftsubs⏎shiftsubs.swift⏎
+1 thinking  Done. Report.
+1 answer    Done. `shiftsubs.swift` builds with exactly `swiftc shiftsubs.swift -o shiftsubs` and work…(1224) [stop]
+? approve “Run a command”, at a step, tool bash, command xxd example.srt | head -5; echo ---; xxd example.srt | tail -3 in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+? approve “Write a file”, at a step, tool write, detail File: shiftsubs.swift⏎⏎import Foundation⏎⏎// Usage: shiftsubs <input.srt> <seconds> <outpu…(3393), Approve=allow/Deny=deny
+? approve “Run a command”, at a step, tool bash, command swiftc shiftsubs.swift -o shiftsubs && ./shiftsubs example.srt 2.5 fixed.srt; echo "exit=$…(107) in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+? approve “Run a command”, at a step, tool bash, command cd 'SHOP'⏎# negative + clamp⏎printf '1\n00:00:00,500 --> 00:00:01,000\nhello\n' > clamp.sr…(851) in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+? approve “Run a command”, at a step, tool bash, command cd 'SHOP' && rm -f clamp.srt clamped.srt crlf.srt crlfout.srt o2.srt fixed.srt && ls in ., detail Reason: Prompt required by bash pattern: *, Approve=allow/Deny=deny
+# frames 351, questions without a step 0, context 0

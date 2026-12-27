@@ -1,0 +1,201 @@
+/* Capiz: Connections page layout (DESIGN §6.2). Components keep their kit.css look; this file only arranges
+ * them and styles the few page-specific pieces (sign-in steps, the QR tile, catalog rows). Colours come from the
+ * Capiz tokens only, so every theme, light and dark work. Sheets render in #hsSheetLayer, so selectors are not
+ * scoped to the page container. */
+
+/* ---------- shared bits ---------- */
+html.hs-studio .hs-conn-apps,
+html.hs-studio .hs-conn-messaging { display: grid; gap: 14px; padding-top: 4px; }
+html.hs-studio .hs-conn-apps > .hs-k-callout,
+html.hs-studio .hs-conn-messaging > .hs-k-callout { margin: 0; }
+html.hs-studio .hs-conn-section-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 8px 4px -4px;
+  color: var(--hs-text-3);
+  font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font);
+}
+html.hs-studio .hs-conn-count { font-variant-numeric: tabular-nums; font-weight: 500; }
+html.hs-studio .hs-ui .hs-conn-none,
+html.hs-studio .hs-conn-none {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 4px;
+  color: var(--hs-text-3);
+  font-size: calc(12.5px * var(--hs-z));
+}
+html.hs-studio .hs-conn-none-inline { color: var(--hs-text-3); font-weight: 400; }
+html.hs-studio .hs-ui .hs-conn-note,
+html.hs-studio .hs-conn-note { margin: 0; color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-conn-inline-empty {
+  min-height: 0;
+  padding: 22px 20px 24px;
+  border: 1px dashed var(--hs-border);
+  border-radius: var(--hs-radius-l);
+  background: var(--hs-surface-sunken);
+}
+html.hs-studio .hs-conn-inline-empty .hs-k-empty-art { width: 56px; height: 56px; margin-bottom: 2px; }
+html.hs-studio .hs-conn-inline-empty .hs-k-empty-art .hs-k-icon { width: 24px; height: 24px; }
+
+html.hs-studio .hs-conn-logo { display: contents; }
+
+/* Cards: the status line sits in the footer (apps) or the byline (chat apps) and may wrap to one line only. */
+html.hs-studio .hs-conn-app-card .hs-k-card-meta,
+html.hs-studio .hs-conn-platform-card .hs-k-card-byline { overflow: visible; }
+html.hs-studio .hs-conn-app-card .hs-k-card-meta .hs-k-status { font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-conn-app-card .hs-k-card-badges .hs-k-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+html.hs-studio .hs-conn-platform-card .hs-k-card-body { min-height: calc(2 * 1.4em); }
+/* A long status label ellipsises inside the card instead of running past its edge (w1check). */
+html.hs-studio .hs-conn-platform-card .hs-k-card-byline .hs-k-status { max-width: 100%; }
+html.hs-studio .hs-conn-platform-card .hs-k-card-byline .hs-k-status-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Off: a grey tile instead of fading the head, which took the monogram and title under AA (integ-matrix-a: 2.5:1). */
+html.hs-studio .hs-conn-platform-card[data-group="off"] .hs-k-card-media { filter: grayscale(1); }
+
+/* ---------- app inspector ---------- */
+html.hs-studio .hs-conn-insp { display: grid; gap: 14px; }
+html.hs-studio .hs-conn-insp .hs-k-group { margin-bottom: 0; }
+html.hs-studio .hs-conn-insp-head { display: flex; align-items: center; gap: 12px; }
+html.hs-studio .hs-conn-insp-titles { display: grid; gap: 3px; min-width: 0; }
+html.hs-studio .hs-conn-insp-titles strong { color: var(--hs-text); font: 600 calc(15px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-conn-insp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-ui .hs-conn-insp-desc { margin: 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-conn-insp-actions,
+html.hs-studio .hs-conn-psheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.hs-studio .hs-conn-insp-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0 4px;
+  color: var(--hs-text-3);
+  font: 600 calc(11px * var(--hs-z))/1.27 var(--hs-font);
+}
+html.hs-studio .hs-conn-insp-caption-note { font-weight: 400; }
+html.hs-studio .hs-conn-tools { display: grid; gap: 10px; }
+html.hs-studio .hs-conn-tools .hs-k-group { gap: 4px; }
+html.hs-studio .hs-conn-insp .hs-k-row-meta .hs-k-badge { vertical-align: middle; }
+
+/* ---------- sign-in sheet ---------- */
+html.hs-studio .hs-conn-flow { display: grid; gap: 12px; }
+html.hs-studio .hs-ui .hs-conn-flow-phase { margin: 0; color: var(--hs-text); font-size: calc(13px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-ui .hs-conn-flow-detail { margin: 0; color: var(--hs-warn-text); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-conn-steps { display: grid; gap: 8px; margin: 0; padding: 12px 14px; list-style: none; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
+html.hs-studio .hs-conn-steps[hidden] { display: none; }
+html.hs-studio .hs-conn-step { display: flex; align-items: center; gap: 10px; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-conn-step-glyph { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+html.hs-studio .hs-conn-step-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid rgba(var(--hermes-fg-rgb), 0.35); }
+html.hs-studio .hs-conn-step.is-done { color: var(--hs-text); }
+html.hs-studio .hs-conn-step.is-done .hs-conn-step-glyph { color: var(--hs-ok-text); }
+html.hs-studio .hs-conn-step.is-active { color: var(--hs-text); font-weight: 500; }
+html.hs-studio .hs-conn-step.is-error .hs-conn-step-glyph { color: var(--hs-warn-text); }
+html.hs-studio .hs-conn-flow-outcome[hidden] { display: none; }
+html.hs-studio .hs-conn-flow-result { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-conn-flow-result > .hs-k-icon { margin-top: 1px; }
+html.hs-studio .hs-conn-flow-result.is-ok > .hs-k-icon { color: var(--hs-ok-text); }
+html.hs-studio .hs-conn-flow-result.is-fail > .hs-k-icon,
+html.hs-studio .hs-conn-flow-result.is-warn > .hs-k-icon { color: var(--hs-warn-text); }
+html.hs-studio .hs-conn-flow-result strong { display: block; color: var(--hs-text); font-weight: 600; }
+html.hs-studio .hs-ui .hs-conn-flow-result p { margin: 3px 0 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+
+/* ---------- chat-app sheet ---------- */
+html.hs-studio .hs-conn-psheet { display: grid; gap: 14px; }
+html.hs-studio .hs-conn-psheet .hs-k-group { margin-bottom: 0; }
+html.hs-studio .hs-conn-psheet-head { display: flex; align-items: flex-start; gap: 12px; }
+html.hs-studio .hs-conn-psheet-titles { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
+html.hs-studio .hs-ui .hs-conn-psheet-error { margin: 0; color: var(--hs-danger-text); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-ui .hs-conn-psheet-desc { margin: 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-conn-form { display: grid; gap: 12px; }
+html.hs-studio .hs-conn-more { border-top: 1px solid var(--hs-sep); padding-top: 10px; }
+html.hs-studio .hs-conn-more > summary { cursor: default; color: var(--hs-accent-text); font-size: calc(12.5px * var(--hs-z)); list-style-position: inside; }
+html.hs-studio .hs-conn-more[open] > summary { margin-bottom: 10px; }
+html.hs-studio .hs-conn-saved-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+html.hs-studio .hs-conn-saved-field > .hs-k-input { flex: 1 1 220px; min-width: 0; }
+html.hs-studio .hs-conn-field-note { color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-conn-field-note[hidden] { display: none; }
+html.hs-studio .hs-conn-test-result { display: grid; gap: 4px; margin: -6px 4px 0; }
+html.hs-studio .hs-conn-test-result[hidden] { display: none; }
+html.hs-studio .hs-conn-test-result > .hs-k-badge { justify-self: start; }
+html.hs-studio .hs-ui .hs-conn-test-result p { margin: 0; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-conn-callout-block { display: grid; gap: 8px; }
+html.hs-studio .hs-conn-relay { display: grid; gap: 8px; }
+html.hs-studio .hs-conn-relay .hs-k-group { margin: 0; }
+html.hs-studio .hs-conn-sheet-error:empty { display: none; }
+html.hs-studio .hs-conn-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--hs-surface-sunken);
+  border: 1px solid var(--hs-sep);
+}
+html.hs-studio .hs-conn-command code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  color: var(--hs-text);
+  font: calc(12px * var(--hs-z))/1.4 var(--hs-mono);
+}
+html.hs-studio .hs-conn-command .hs-k-btn { flex: none; }
+html.hs-studio .hs-conn-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--hs-text);
+  font: calc(12px * var(--hs-z))/1.4 var(--hs-mono);
+}
+/* Kit groups inside this page's sheets (outside .hs-k-frame, which scopes the kit's footer type). */
+html.hs-studio :is(.hs-conn-psheet, .hs-conn-catalog, .hs-conn-tgsheet) .hs-k-group-footer {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--hs-text-2);
+  font-size: calc(11.5px * var(--hs-z));
+  line-height: 1.4;
+}
+html.hs-studio .hs-conn-pairing { display: grid; gap: 0; }
+html.hs-studio .hs-conn-pairing.is-compact .hs-k-group { margin-bottom: 10px; }
+
+/* ---------- Telegram setup ---------- */
+html.hs-studio .hs-conn-tgsheet { display: grid; gap: 12px; }
+html.hs-studio .hs-conn-tg { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 18px; }
+html.hs-studio .hs-conn-tg-side { display: grid; gap: 10px; min-width: 0; }
+html.hs-studio .hs-conn-tg-side .hs-conn-link { display: block; padding: 6px 8px; border-radius: 6px; background: var(--hs-surface-sunken); color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-conn-qr { margin: 0; }
+html.hs-studio .hs-conn-qr-tile {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff; /* QR codes need dark ink on a light tile in every theme */
+  box-shadow: 0 0 0 1px var(--hs-sep), var(--hs-shadow-1);
+  line-height: 0;
+}
+html.hs-studio .hs-conn-qr-tile svg { display: block; }
+html.hs-studio .hs-ui .hs-conn-waiting,
+html.hs-studio .hs-conn-waiting { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); }
+html.hs-studio .hs-conn-countdown { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  html.hs-studio .hs-conn-tg { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+}
+
+/* ---------- Add a chat app ---------- */
+html.hs-studio .hs-conn-catalog { display: grid; gap: 12px; }
+html.hs-studio .hs-conn-catalog-list { display: grid; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
+html.hs-studio .hs-conn-catalog-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+html.hs-studio .hs-conn-catalog-row + .hs-conn-catalog-row { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-conn-catalog-row > .hs-k-btn { flex: none; margin-top: 2px; }
+html.hs-studio .hs-conn-catalog-text { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+html.hs-studio .hs-conn-catalog-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+html.hs-studio .hs-conn-catalog-title strong { color: var(--hs-text); font-weight: 600; font-size: calc(13px * var(--hs-z)); }
+html.hs-studio .hs-ui .hs-conn-catalog-text p { margin: 0; color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-ui .hs-conn-catalog-text p.hs-conn-note { color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+html.hs-studio .hs-ui .hs-conn-catalog-text p.hs-conn-blocked { color: var(--hs-warn-text); font-size: calc(12px * var(--hs-z)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.hs-studio .hs-conn-steps .hs-k-spinner { animation-duration: 2.4s; }
+}
+html.hs-studio.hs-reduced-motion .hs-conn-steps .hs-k-spinner { animation-duration: 2.4s; }

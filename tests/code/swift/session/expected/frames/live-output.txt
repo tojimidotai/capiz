@@ -1,0 +1,7 @@
+1 user      Count slowly.
+1 step      bash done | Counting to six | for n in 1 2 3 4 5 6; do echo step $n of 6; sleep 0.3; done | step 1 of 6⏎step 2 of 6⏎step 3 of 6⏎step 4 of 6⏎step 5 of 6⏎…(86)
+1 answer    Done. [stop]
+1 result    completed files 0 point true checks  | Done.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: Count slowly., mock-coder, low, plan false, steps 1, last 1 completed files 0

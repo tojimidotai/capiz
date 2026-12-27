@@ -1,0 +1,6 @@
+1 user      Say something.
+1 answer    Now it worked. [stop]
+1 result    completed files 0 point true checks  | Now it worked.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# session: Say something., mock-coder, low, plan false, steps 0, last 1 completed files 0

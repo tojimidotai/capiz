@@ -1,0 +1,11 @@
+1 user      Make me a shop page.
+1 step      ask done | Asking about the look | - long
+1 step      ask failed | Asking about the look again | - | Form dialog data carries unknown field "weather"
+1 step      ask refused | Asking again | -
+1 result    stopped files 0 point true checks  | 
+? form “The agent has questions”, at a step, html <form>⏎  <p>Two things decide how the shop looks.</p>⏎  <fieldset><legend>Which colour?</l…(1001) -> answered
+? form “The agent has questions”, at a step, html <form>⏎  <p>Two things decide how the shop looks.</p>⏎  <fieldset><legend>Which colour?</l…(1001) -> answered
+? form “The agent has questions”, at a step, html <form><p>Which one?</p><label><input type="radio" name="one" value="a"> A</label><label><i…(146) -> answered
+# phases: asleep starting idle saving working waiting working waiting working waiting working wrapping idle
+# copies: before 1, after 1
+# session: Make me a shop page., mock-coder, low, plan false, steps 3, last 1 stopped files 0

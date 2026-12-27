@@ -1,0 +1,23 @@
+/* Capiz › Chat: the chats in the sidebar. The rows have the look of shell.css (.hs-side-…); here is only what the list adds to it.
+   It stands outside of the page, so nothing of page.css reaches it. */
+html.hs-studio .hs-lc-list { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; height: 100%; min-height: 0; }
+/* A little wider than the rows, so that their focus rings are not cut. */
+html.hs-studio .hs-lc-list-scroll { min-height: 0; margin: 0 -6px; padding: 2px 6px 10px; overflow: hidden auto; overscroll-behavior: contain; }
+/* "New chat" and, behind the small arrow, a temporary one: the same button in two parts, as in the list of Hermes. */
+html.hs-studio .hs-lc-list-new { display: flex; gap: 1px; min-width: 0; }
+html.hs-studio .hs-lc-list-new > .hs-side-new { flex: 1 1 auto; min-width: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+html.hs-studio .hs-lc-list-new > .hs-lc-list-ways { display: grid; place-items: center; flex: none; width: 28px; min-height: 34px; margin: 0; padding: 0; border: 1px solid rgba(var(--hermes-accent-rgb), 0.38); border-inline-start-width: 0; border-radius: 0; border-start-end-radius: 8px; border-end-end-radius: 8px; background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.22), rgba(var(--hermes-accent-rgb), 0.12)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(var(--hermes-shadow-rgb), 0.18); color: var(--hermes-fg); transform: none; }
+html.hs-studio .hs-lc-list-new > .hs-lc-list-ways:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: rgba(var(--hermes-accent-rgb), 0.62); background: linear-gradient(180deg, rgba(var(--hermes-accent-rgb), 0.32), rgba(var(--hermes-accent-rgb), 0.2)); color: var(--hermes-fg); }
+html.hs-studio .hs-lc-list-group { display: grid; gap: 1px; }
+html.hs-studio .hs-lc-list-group > h3 { margin: 0; padding: 12px 8px 4px; color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); font: 600 calc(11px * var(--hs-z))/1.3 var(--hs-font); letter-spacing: normal; text-transform: none; }
+html.hs-studio .hs-lc-list-group:first-child > h3 { padding-top: 4px; }
+html.hs-studio .hs-side-item.hs-lc-list-row { grid-template-columns: minmax(0, 1fr) minmax(20px, auto); column-gap: 7px; padding: 0 8px; }
+html.hs-studio .hs-lc-list-time { color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); font-size: calc(11px * var(--hs-z)); font-weight: 400; white-space: nowrap; }
+html.hs-studio .hs-lc-list-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hs-accent); }
+html.hs-studio .hs-lc-list-wait { display: grid; color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); }
+/* A temporary chat: the dashed bubble stands before its name. */
+html.hs-studio .hs-side-item.hs-lc-list-row.is-temporary { grid-template-columns: 15px minmax(0, 1fr) minmax(20px, auto); }
+html.hs-studio .hs-lc-list-sign { display: grid; place-items: center; color: var(--hs-nav-muted, rgba(var(--hermes-fg-rgb), 0.62)); }
+html.hs-studio .hs-lc-list-nothing { margin: 6px 8px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-side-row.is-naming > :is(.hs-side-item, .hs-side-more) { visibility: hidden; }
+html.hs-studio input.hs-lc-list-name { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 7px; border: 1px solid var(--hs-accent); border-radius: var(--hs-radius-s); outline: 2px solid var(--hs-focus); outline-offset: -2px; background: var(--hermes-input-bg, var(--hs-surface)); box-shadow: none; color: var(--hs-text); font: 500 calc(13px * var(--hs-z))/1.3 var(--hs-font); }

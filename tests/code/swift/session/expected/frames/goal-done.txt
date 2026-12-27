@@ -1,0 +1,10 @@
+1 user      /goal Write a line into log.txt
+1 step      bash done | The only step | echo one >> log.txt
+1 answer    The step is done. [stop]
+1 step      goal done | Update the goal | - long
+1 answer    The goal is reached. [stop]
+1 result    completed files 1 point true checks page:ok,errors:look,tests:skipped | The goal is reached.
+# phases: asleep starting idle saving working wrapping idle
+# copies: before 1, after 1
+# goal: Write a line into log.txt (done)
+# session: Write a line into log.txt, mock-coder, low, plan false, steps 2, last 1 completed files 1

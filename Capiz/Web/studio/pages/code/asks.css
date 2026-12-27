@@ -1,0 +1,110 @@
+/* Capiz › Code: the questions (B3). Loaded after page.css, which has the tokens, the resets and the shared parts.
+   Class names start with hs-code-ask-; every rule starts with html.hs-studio. The card, its head and its buttons are
+   the shared ones (hs-code-card, hs-code-hero, hs-code-card-body, hs-code-actions). */
+
+/* No question: the place takes no room and no gap. */
+html.hs-studio .hs-code-slot-asks:has(> .hs-code-ask-view[hidden]:only-child) { display: none; }
+
+html.hs-studio .hs-code .hs-code-ask-card h2:focus:not(:focus-visible) { outline: none; }
+html.hs-studio .hs-code .hs-code-ask-card h2.is-long { font: 500 calc(14px * var(--hs-z))/1.5 var(--hs-font); letter-spacing: normal; text-wrap: wrap; }
+html.hs-studio .hs-code .hs-code-ask-card .hs-code-hero p { white-space: pre-line; overflow-wrap: anywhere; }
+/* "The agent asks": the title below it is in its words, not in Capiz's. */
+html.hs-studio .hs-code .hs-code-ask-by { display: block; margin-bottom: 2px; }
+/* Without the line of segments the text stands closer to the head, as in the design. */
+html.hs-studio .hs-code-ask-card > .hs-code-line[hidden] + .hs-code-ask-body { padding-top: 0; }
+
+/* What, why, way back: a quiet word on the left. */
+html.hs-studio .hs-code-ask-facts { display: grid; gap: 9px; margin: 0; }
+html.hs-studio .hs-code-ask-fact { display: grid; grid-template-columns: calc(62px * var(--hs-z)) minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; line-height: 1.5; }
+html.hs-studio .hs-code-ask-fact > dt { color: var(--hs-text-3); white-space: nowrap; }
+html.hs-studio .hs-code-ask-fact > dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-ask-fact > dd:nth-child(2):last-child { grid-column: 2 / -1; }
+html.hs-studio .hs-code-ask-fact > .hs-code-ask-copy { grid-column: 3; margin: -2px -6px -2px 0; }
+html.hs-studio .hs-code-ask-fact > .hs-code-ask-wide { grid-column: 1 / -1; margin-top: 7px; }
+html.hs-studio .hs-code-ask-why { white-space: pre-line; }
+html.hs-studio .hs-code-ask-why > small { display: block; margin-top: 1px; }
+html.hs-studio .hs-code-ask-limit { display: block; color: var(--hs-text-2); }
+html.hs-studio .hs-code-ask-fact .hs-k-btn.is-small.is-plain { height: 20px; }
+
+/* The box with the whole command or text, and what has to be said about it. */
+html.hs-studio .hs-code-ask-box { display: grid; gap: 6px; }
+html.hs-studio .hs-code .hs-code-ask-small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-code .hs-code-ask-warn { display: flex; gap: 7px; color: var(--hs-warn-text); font: calc(12.5px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-code-ask-warn > .hs-k-icon { margin-top: 2px; }
+html.hs-studio .hs-code-ask-cut { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+
+/* Files it wants to change: one line each, its lines open below it. */
+html.hs-studio .hs-code-ask-files { overflow: hidden; border: 1px solid var(--hs-sep); border-radius: 8px; background: var(--hs-surface-sunken); }
+html.hs-studio .hs-code-ask-filebox + .hs-code-ask-filebox { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code .hs-code-ask-file { border-radius: 0; }
+html.hs-studio .hs-code .hs-code-ask-file:focus-visible { outline-offset: -2px; }
+html.hs-studio .hs-code-ask-file > .hs-k-icon:first-child { color: var(--hs-text-3); }
+html.hs-studio .hs-code-ask-file > b { color: var(--hs-text); }
+html.hs-studio .hs-code-ask-lines { max-height: 300px; overflow: auto; border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code .hs-code-ask-lines:focus-visible { outline-offset: -2px; }
+html.hs-studio .hs-code .hs-code-ask-lines > .hs-code-code { max-height: none; border: 0; border-radius: 0; background: none; }
+html.hs-studio .hs-code .hs-code-ask-lines > .hs-code-ask-small { padding: 6px 12px 8px; }
+
+/* The plan, in the agent's words. Its first list becomes the numbered steps of the design. */
+html.hs-studio .hs-code-ask-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+html.hs-studio .hs-code-ask-plan.is-folded { max-height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+html.hs-studio .hs-code-ask-plan .hs-k-md { color: var(--hs-text); }
+html.hs-studio .hs-code-ask-plan .hs-k-md :is(h1, h2, h3) { margin: 10px 0 6px; font: 600 calc(14px * var(--hs-z))/1.4 var(--hs-font); letter-spacing: normal; }
+html.hs-studio .hs-code-ask-plan .hs-k-md > :first-child { margin-top: 0; }
+html.hs-studio .hs-code-ask-plan .hs-k-md > :last-child { margin-bottom: 0; }
+html.hs-studio .hs-code-ask-plan .hs-k-md > ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 8px 0 10px; padding: 0; counter-reset: hs-code-ask-plan; list-style: none; }
+html.hs-studio .hs-code-ask-plan .hs-k-md > ol > li { position: relative; margin: 0; padding-inline-start: 30px; counter-increment: hs-code-ask-plan; }
+html.hs-studio .hs-code-ask-plan .hs-k-md > ol > li::before { content: counter(hs-code-ask-plan); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--hs-accent-soft); color: var(--hs-accent-text); font: 600 calc(11px * var(--hs-z))/1 var(--hs-font); }
+html.hs-studio .hs-code-ask-unfold { margin-top: -4px; }
+
+/* Choices: tiles with a round or a square mark. The real radio button or checkbox lies invisibly under its tile. */
+html.hs-studio .hs-code-ask-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html.hs-studio .hs-code-ask-options.is-tight { grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--hs-z)), 1fr)); gap: 6px; }
+html.hs-studio .hs-code .hs-code-ask-option { position: relative; display: flex; align-items: center; gap: 11px; box-sizing: border-box; min-width: 0; margin: 0; padding: 11px 13px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); color: var(--hs-text); font: calc(13px * var(--hs-z))/1.4 var(--hs-font); letter-spacing: normal; text-transform: none; cursor: default; }
+html.hs-studio .hs-code .is-tight > .hs-code-ask-option { padding: 7px 11px; }
+html.hs-studio .hs-code .hs-code-ask-option > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: default; }
+html.hs-studio .hs-code-ask-option > i { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1.5px solid var(--hs-text-3); border-radius: 50%; }
+html.hs-studio .hs-code-ask-option > input[type="checkbox"] + i { border-radius: 4.5px; }
+html.hs-studio .hs-code-ask-option > span { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-ask-option b { font-weight: 500; }
+html.hs-studio .hs-code-ask-option small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); white-space: pre-line; }
+html.hs-studio .hs-code .hs-code-ask-option:hover { border-color: rgba(var(--hermes-accent-rgb), 0.45); }
+html.hs-studio .hs-code .hs-code-ask-option:has(> input:checked) { border-color: var(--hs-accent); background: var(--hs-accent-soft); }
+html.hs-studio .hs-code .hs-code-ask-option:has(> input:focus-visible) { outline: 2px solid var(--hs-focus); outline-offset: 2px; }
+html.hs-studio .hs-code .hs-code-ask-option:has(> input:disabled) { opacity: 0.6; }
+html.hs-studio .hs-code-ask-option > input[type="radio"]:checked + i { border: 5px solid var(--hs-accent); background: #fff; }
+html.hs-studio .hs-code-ask-option > input[type="checkbox"]:checked + i { border-color: var(--hs-primary-bg); background: var(--hs-primary-bg); }
+html.hs-studio .hs-code-ask-option > input[type="checkbox"]:checked + i::before { content: ""; width: 8px; height: 4px; margin-top: -3px; border-bottom: 1.7px solid var(--hs-primary-fg); border-left: 1.7px solid var(--hs-primary-fg); transform: rotate(-45deg); }
+
+html.hs-studio .hs-code .hs-code-ask-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+html.hs-studio .hs-code .hs-code-ask-input { box-sizing: border-box; max-width: 480px; height: 32px; }
+html.hs-studio .hs-code .hs-code-ask-input.is-multiline { max-width: none; height: auto; min-height: 110px; }
+
+/* A form: the agent's texts and Capiz's own fields. */
+html.hs-studio .hs-code-ask-form { display: grid; gap: 14px; }
+html.hs-studio .hs-code .hs-code-ask-form .hs-k-field > p { margin: 0; }
+html.hs-studio .hs-code .hs-code-ask-head { margin-top: 4px; font: 600 calc(14px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code .hs-code-ask-list { display: grid; gap: 3px; padding-inline-start: 18px; list-style: disc; line-height: 1.5; }
+html.hs-studio .hs-code .hs-code-ask-list.is-ordered { list-style: decimal; }
+html.hs-studio .hs-code-ask-table { overflow-x: auto; }
+html.hs-studio .hs-code-ask-table > table { border-collapse: collapse; }
+html.hs-studio .hs-code-ask-table :is(th, td) { padding: 5px 12px 5px 0; border-bottom: 1px solid var(--hs-sep); text-align: start; vertical-align: top; }
+html.hs-studio .hs-code-ask-table th { color: var(--hs-text-2); font-weight: 500; }
+html.hs-studio .hs-code .hs-code-ask-shortinput { box-sizing: border-box; max-width: 480px; }
+html.hs-studio .hs-code .hs-code-ask-wideinput { box-sizing: border-box; min-height: 66px; }
+html.hs-studio .hs-code-ask-needed { margin-inline-start: 6px; color: var(--hs-text-3); font: calc(11.5px * var(--hs-z))/1.3 var(--hs-font); }
+
+/* "Sending…", "did not work". */
+html.hs-studio .hs-code .hs-code-ask-note { display: flex; align-items: flex-start; gap: 6px; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code .hs-code-ask-note.is-bad { color: var(--hs-warn-text); }
+html.hs-studio .hs-code-ask-note > .hs-k-icon { margin-top: 2px; }
+
+/* The questions after this one. */
+html.hs-studio .hs-code-ask-others { display: grid; gap: 2px; }
+html.hs-studio .hs-code .hs-code-ask-others > .hs-code-caption { padding: 0 10px 2px; }
+html.hs-studio .hs-code-ask-other > .hs-k-icon:first-child { color: var(--hs-warn-text); }
+html.hs-studio .hs-code-ask-other > b { flex: 1 1 auto; min-width: 0; }
+
+@container hs-code-talk (max-width: 520px) {
+  html.hs-studio .hs-code-ask-options:not(.is-tight) { grid-template-columns: minmax(0, 1fr); }
+}
