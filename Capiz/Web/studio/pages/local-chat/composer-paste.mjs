@@ -103,25 +103,40 @@ export function partsOfPaste(text) {
   const words = text.trim();
   return (words.length >= PIECE || LINES.test(words)) && !/^(https?:\/\/|www\.)\S+$/i.test(words) ? whole(text) : [];
 }
+/** A quote came out of a file or a page. It stays a piece of its own, also if what stands beside it was pasted too. */
+const isQuote = (piece) => piece.trimStart().startsWith('>');
 /** Whether a person can say of a pasted piece that it is his own text. What the page put there itself, a quote or the name of a file, is not. */
-export const isOwnable = (piece) => partsOfPaste(piece).length > 0 && !piece.trimStart().startsWith('>');
+export const isOwnable = (piece) => partsOfPaste(piece).length > 0 && !isQuote(piece);
 /** The parts of an older question about which nothing is known. */
 const partsOfGuess = (text) => (text.length > TYPED || LINES.test(text) ? whole(text) : []);
 const withMine = (words, mine) => (mine.length ? { ...words, mine } : words);
-function joined(parts) {
+function joined(parts, text) {
   const out = [];
-  for (const [from, to] of [...parts].sort((a, b) => a[0] - b[0])) { if (out.length && from <= out.at(-1)[1]) out.at(-1)[1] = Math.max(out.at(-1)[1], to); else out.push([from, to]); }
+  for (const [from, to] of [...parts].sort((a, b) => a[0] - b[0])) {
+    const last = out.at(-1);
+    if (last && (from < last[1] || from === last[1] && !isQuote(text.slice(from, to)) && !isQuote(text.slice(...last)))) last[1] = Math.max(last[1], to); else out.push([from, to]);
+  }
   return out;
+}
+/** What is left of a text without these places. */
+function without(parts, text) {
+  const out = [];
+  let at = 0;
+  for (const [from, to] of [...parts, [text.length, text.length]]) { if (at < from) out.push([at, from]); at = Math.max(at, to); }
+  return out;
+}
+function placesOf(pieces, text) {
+  const out = [];
+  for (const piece of pieces) for (let at = text.indexOf(piece); piece && at >= 0; at = text.indexOf(piece, at + piece.length)) out.push([at, at + piece.length]);
+  return joined(out, text);
 }
 
 /** A question that was sent, with the pieces that Capiz knows. */
 export function wordsOf({ text, pasted, mine }) {
   // Capiz looks through his own text once more. It does not say which part of it was pasted, so it looks through all of it.
-  if (mine) return { text, parts: [], mine: whole(text) };
+  if (mine) { const quotes = placesOf((pasted ?? []).filter(isQuote), text); return { text, parts: quotes, mine: without(quotes, text) }; }
   if (!pasted) return { text, parts: partsOfGuess(text) };
-  const parts = [];
-  for (const piece of pasted) for (let at = text.indexOf(piece); piece && at >= 0; at = text.indexOf(piece, at + piece.length)) parts.push([at, at + piece.length]);
-  return { text, parts: joined(parts) };
+  return { text, parts: placesOf(pasted, text) };
 }
 /** One below the other. */
 export function wordsBelow(above, below) {
@@ -168,7 +183,7 @@ export function wordsAfter({ text: old, parts, mine = [] }, text, { at = text.le
   onGone(to - from);
   const moved = (list) => list.map(([a, b]) => (to <= a ? [a + end - to, b + end - to] : from >= b ? [a, b] : [from > a ? a : end, to < b ? b + end - to : from])).filter(([a, b]) => a < b);
   // What comes in is never his own by itself, also in the middle of a text that is.
-  return withMine({ text, parts: joined([...moved(parts), ...partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from])]) }, joined(moved(mine)));
+  return withMine({ text, parts: joined([...moved(parts), ...partsIn(text.slice(from, end)).map(([a, b]) => [a + from, b + from])], text) }, joined(moved(mine), text));
 }
 
 /** The words of one field while somebody writes in it. */
@@ -185,10 +200,10 @@ export function createWords() {
     get now() { return now; },
     /** Other words, in a field that has nothing to undo. */
     set(words) { now = words; pieces = words.parts.map(([from, to]) => words.text.slice(from, to)); states = new Map(); },
-    /** "This is my own text": all that was pasted so far. on: false takes it back. */
+    /** "This is my own text": all that was pasted so far, but no quote. on: false takes it back. */
     claim(on = true) {
-      const all = joined([...now.parts, ...(now.mine ?? [])]);
-      now = on ? withMine({ text: now.text, parts: [] }, all) : { text: now.text, parts: all };
+      const { text } = now, all = joined([...now.parts, ...(now.mine ?? [])], text), isHis = ([from, to]) => !isQuote(text.slice(from, to));
+      now = on ? withMine({ text, parts: all.filter((part) => !isHis(part)) }, all.filter(isHis)) : { text, parts: all };
       states = new Map();
     },
     /** The field holds `text` now. how: see `wordsAfter`. back: somebody took a step back or forward again. */

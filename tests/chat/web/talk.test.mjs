@@ -1155,6 +1155,18 @@ test('"This is my own text" counts for what stands there, and never for what is 
   const both = wordsBelow(own().now, own(LETTER).now);
   assert.deepEqual([both.parts, piecesOf({ text: both.text, parts: both.mine })], [[], [LINE, LETTER]]);
   assert.deepEqual(wordsOf({ text: LINE, pasted: ['tenant'], mine: true }), { text: LINE, parts: [], mine: [[0, LINE.length]] });
+  // A quote out of a file never becomes his own, also right beside a pasted text, and when he types on its line.
+  const quote = `> ${LINE}`, quoted = createWords(); paste(quoted, LETTER); paste(quoted, `\n${quote}\n\n`);
+  quoted.change(`${LETTER}\n${quote}`, { at: LETTER.length + 1 + quote.length }); quoted.change(`${LETTER}\n${quote} ok?`, {});
+  assert.deepEqual(piecesOf(quoted.now), [LETTER, quote]);
+  quoted.claim();
+  assert.deepEqual([piecesOf(quoted.now), mine(quoted)], [[quote], [LETTER]]);
+  quoted.claim(false);
+  assert.deepEqual([piecesOf(quoted.now), mine(quoted)], [[LETTER, quote], []]);
+  const first = createWords(); paste(first, `${quote}\n\n`); paste(first, LETTER);
+  assert.deepEqual(piecesOf(first.now).map(isOwnable), [false, true], 'behind a quote the button is there too');
+  const again = wordsOf({ text: `${LETTER}\n${quote} ok?`, pasted: [quote], mine: true });
+  assert.deepEqual([piecesOf(again), piecesOf({ text: again.text, parts: again.mine })], [[quote], [LETTER]], 'and when the question is changed');
   // A quote and the name of a file come from the page itself.
   assert.deepEqual([LINE, LETTER, `> ${LINE}`, ` > ${LETTER}`, 'About “Maria Sample.pdf”:', ADDRESS].map(isOwnable), [true, true, false, false, false, false]);
 });

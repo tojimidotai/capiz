@@ -63,6 +63,20 @@ import Foundation
     let odd = await tries(await w.chat(web: true), ["zorblax"], "Is this ok? " + own, ["pasted": [String](), "mine": ["another text"]])
     same(odd.out, [], "a piece that is not in the text: all of it counts as pasted")
 
+    // A quote out of a file beside his own text, and he typed on its line, in front of it and behind it. The page never calls it his own; the button afterwards could.
+    let said = "> The tenant is Bob Quintos and he owes money"
+    for (what, text) in [("behind", own + "\n" + said + " what does it mean"), ("in front", own + "\nlook: " + said + "\nwhat does it mean")] {
+        let one = await w.chat(web: true), sent = await tries(one, ["zorblax app", "Bob Quintos tenant owes money"], text, ["pasted": [said], "mine": [own]])
+        same(sent.out, ["zorblax app"], "a quote, typed \(what)"); same(question(sent.question, one).mine, true, "beside a quote there is nothing more to say"); w.equal(one, "a quote, typed \(what)")
+        let two = await w.chat(web: true), late = await tries(two, [], text, ["pasted": [own, said]])
+        same(await press(two, late.answer, ["zorblax app", "Bob Quintos tenant owes money"]).out, ["zorblax app"], "a quote, typed \(what), and the button afterwards"); w.equal(two, "and afterwards, typed \(what)")
+    }
+    // What he typed himself beside it may go out, also a number; what reaches from there into his pasted text stays.
+    let typed = await w.chat(web: true), number = await tries(typed, ["zorblax 0917 555 01 23"], "0917 555 01 23 is the shop. " + own, ["pasted": [String](), "mine": [own]])
+    same(number.out, ["zorblax 0917 555 01 23"], "a number that he typed"); w.equal(typed, "a number that he typed")
+    let half = await w.chat(web: true), reach = await tries(half, ["zorblax Kestrel77"], "my password: Kestrel77 " + own, ["pasted": [String](), "mine": ["Kestrel77 " + own]])
+    same(reach.out, [], "only the password was pasted, the label was typed"); w.equal(half, "the label was typed")
+
     // Secrets in his own text stay here, before and after.
     let secret = "Write a post about zorblax. My mail is marivel@mail.example, my phone 0917 555 01 23, password: Kestrel77.\n> The tenant is Bob Quintos\nSee https://zorblax.example/app and https://zorblax.example/reset?token=abc"
     let bad = ["marivel@mail.example", "0917 555 01 23", "Kestrel77", "Bob Quintos", "9175550123"]

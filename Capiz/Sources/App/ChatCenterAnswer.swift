@@ -170,11 +170,14 @@ extension ChatCenter {
     /// These pieces of the question are the owner's own text, he said. What `ChatWall` finds in them stays a stranger's all the same. `all`: they are everything
     /// that was pasted.
     private func claim(_ question: inout ChatMessage, _ pieces: [String], _ chat: String, all: Bool = false) {
-        let rest = all ? [] : question.strange
-        // Looked for in the whole text, because a piece can be a part of what it belongs to: only "hunter2" of "password: hunter2".
-        let kept = ChatWall.kept(in: question.text, names: store.files(chat).map(\.name)).map { kept in kept.filter { one in pieces.contains { $0.contains(one) } } }
+        let rest = all ? [] : question.strange, places = pieces.flatMap { ChatWall.places(of: $0, in: question.text) }
+        // Looked for in the whole text, because a piece can be a part of what it belongs to: only "hunter2" of "password: hunter2". What reaches into a piece
+        // stays as well; what he typed himself, beside it, does not.
+        let kept = ChatWall.kept(in: question.text, names: store.files(chat).map(\.name), pieces: pieces)
+            .map { kept in kept.filter { one in ChatWall.places(of: one, in: question.text).contains { one in places.contains { $0.overlaps(one) } } } }
         question.pasted = rest + (kept ?? pieces)
-        question.mine = rest.isEmpty ? true : nil
+        // A quote is nobody's own text: beside one there is nothing left to say.
+        question.mine = rest.allSatisfy { $0.hasPrefix(">") } ? true : nil
     }
 
     /// The web addresses of a question. Those that the owner typed, or that stand in his own text, become sources: the model may open them. What was pasted is left
