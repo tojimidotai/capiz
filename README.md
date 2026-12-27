@@ -35,7 +35,8 @@ and the model it started stop too, and your Mac gets the memory back.
 | **Chat** | Ask, think, read your documents | A model on your Mac |
 | **Code** | Say what you want, watch it being built | The same model and oh-my-pi |
 
-The side panel changes with the section, and each section opens the way you left it. The keys ⌘1, ⌘2 and ⌘3 switch, too.
+The side panel changes with the section, and each section opens the way you left it. The keys ⌘1, ⌘2 and ⌘3 switch, too. In all three, a small number
+at the message field shows how fast the model writes.
 
 **Chat and Code work without Hermes**, so they come first here. Already using Hermes? [Go straight to Agents](#a-home-for-your-hermes-agents).
 
@@ -90,6 +91,9 @@ Not every question is a job for an agent. Chat has its own history and its own m
 Drop in a PDF, a Word file or a picture. Answers come back with tables, charts and diagrams, not only text. Web search is off until you turn it on
 in a chat, and then the answer names its sources.
 
+A long text that you paste counts as somebody else's: Capiz does not open its links or search with its words. If you wrote it yourself, one click on
+**This is my own text** changes that for this message.
+
 ### Temporary chats, for what you don't want to keep
 
 ![A temporary chat about a medical appointment. Below the message field: Not saved. It is gone when you erase it or quit Capiz](docs/temporary.jpg)
@@ -139,7 +143,7 @@ An engine that you add yourself follows its own rules. How Capiz protects Hermes
 
 ## Where it stands
 
-Capiz is young, version 0.4.0. Good to know before you build it:
+Capiz is young, version 0.5.0. Good to know before you build it:
 
 - Code and Chat were tried on one Mac with macOS 27. LM Studio, Ollama and llama.cpp were tested only with programs that imitate them.
 - Local models make mistakes. Check what matters.

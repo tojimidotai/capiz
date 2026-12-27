@@ -4,16 +4,32 @@
 
 Capiz began as a small window for Hermes Agent. These are its steps so far. All of them are developer previews.
 
-Only the newest code is here. The earlier versions were made in a private repository. They are not offered for download, because 0.4.0 also closes
-weak spots that they still had.
+The versions before 0.4.0 were made in a private repository. They are not offered for download, because 0.4.0 also closes weak spots that they still
+had.
 
 | Version | Date | In one line |
 | --- | --- | --- |
+| [0.5.0](#050) | December 27, 2026 | See how fast the model writes, and say when a pasted text is your own |
 | [0.4.0](#040) | December 26, 2026 | One click sets up the local AI, and one switch leads to Agents, Chat and Code |
 | [0.3.0](#030) | December 25, 2026 | Chat: talk to a model on your own Mac |
 | [0.2.0](#020) | December 25, 2026 | Code: say what you want built |
 | [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
 | [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
+
+## 0.5.0
+
+![Chat in version 0.5.0: above a pasted text stands "its links stay closed, and its words are not searched", with the button This is my own text. At the top right of the message field: 42 tok/s](history/0.5-own-text.jpg)
+
+- **Writing speed.** A small number at the message field of Agents, Chat and Code shows how many tokens per second the model writes. Afterwards it is
+  the average of the conversation. In Agents it is an estimate, marked with "~", because Hermes does not tell its speed. You can hide it in Settings,
+  under Appearance.
+- **"This is my own text".** Capiz treats a long pasted text as somebody else's, so it does not open its links or search with its words. If the text is
+  yours, you can now say so with one click, before you send it or beside the answer. It counts for that one message. Passwords, codes, e-mail
+  addresses, long numbers and links that look private are still kept back, as far as Capiz recognises them.
+- **The real reason.** When a link was not opened or a search was held back, the line at the answer says why. The model is told, too, so that it does
+  not write as if it had looked.
+- **Medium thinking in Chat,** for models that offer it.
+- **A calmer message field.** With web search on, the long note about where your words go is now in the hint of the switch.
 
 ## 0.4.0
 
