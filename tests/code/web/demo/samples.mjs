@@ -22,7 +22,7 @@ const MODELS = [
 ];
 const OMP = { state: 'ready', version: '19.8.14', tested: '19.8.14' };
 const OMLX = { state: 'ready', port: 8000, models: MODELS };
-const PREFS = { mode: 'ask-commands', model: 'qwen4-35b', thinking: 'auto', contextCap: 131072, checksAuto: true, lastProject: 'expense-tracker' };
+const PREFS = { mode: 'ask-commands', model: 'qwen4-35b', thinking: 'auto', contextCap: 131072, checksAuto: true, lastProject: 'expense-tracker', onlyMac: false, webSearch: true, helpers: 4, checkPage: true, memory: false };
 const PROJECTS = [
   { id: 'expense-tracker', name: 'Expense tracker', place: '~/Projects/expense-tracker', missing: false, copies: 'ok', sessions: 2, updated: NOW - 4 * min },
   { id: 'focus-timer', name: 'Focus timer', place: '~/Projects/focus-timer', missing: false, copies: 'ok', sessions: 1, updated: NOW - 12 * day },
@@ -133,6 +133,7 @@ const COMMANDS = [
   { name: 'btw', about: 'Ask something on the side', hint: 'your question', from: 'omp' },
   { name: 'compact', about: 'Shorten the conversation', from: 'omp' },
   { name: 'usage', about: 'Show how much was used', from: 'omp' },
+  { name: 'share', about: 'Share this conversation as a link', from: 'omp' },
   { name: 'loop', about: 'Repeat a request', hint: 'what to repeat', from: 'omp' },
   { name: 'skill:look', about: 'Make it look nicer', from: 'skill' },
   { name: 'skill:help', about: 'Write a help page', from: 'skill' },
@@ -208,7 +209,50 @@ const withOther = (scene, which, change) => { Object.assign(scene, other(which, 
 const atStart = { projects: [], sessions: [], watch: null };
 const failedWith = (code) => ended([...FINISHED.slice(0, -2), { id: 'n1', kind: 'notice', request: 3, at: NOW - 5 * min, level: 'error', code }, { ...RESULT, state: 'error', summary: '', files: 0, checks: [], ms: 12000 }], {}, { last: { ...LAST, state: 'error', files: 0 } });
 
+const helper = (id, name, state, task, note, steps, ago) => ({ id, name, state, task, note, steps, since: NOW - ago });
+const CREW = [
+  helper('h1', 'Researcher', 'working', 'Find out how a browser keeps data', 'Reading a help page on the web', 6, 94000),
+  helper('h2', 'Builder', 'working', 'Write the budget box', 'Adding a field for the amount', 9, 88000),
+  helper('h3', 'Tester', 'done', 'Try the old list with 200 entries', 'All 200 entries are there', 4, 80000),
+  helper('h4', 'Reviewer', 'working', 'Read the new text for mistakes', 'Checking the red warning', 2, 21000),
+  helper('h5', 'Painter', 'failed', 'Make a small icon', 'The picture could not be made', 1, 60000),
+];
+const BRINGS = [{ kind: 'settings', names: ['.omp/config.yml'] }, { kind: 'programs', names: ['.omp/hooks/pre/check.ts', '.omp/tools/stock.ts'] }, { kind: 'servers', names: ['stock', 'calendar'] }];
+const trusting = (trust, set = {}) => ({ projects: PROJECTS.map((entry, i) => (i ? { ...entry } : { ...entry, trust, brings: BRINGS })), ...set });
+const GEAR = {
+  skills: [{ name: 'plain-words', about: 'Writes help pages that everybody understands', on: true, from: 'own' }, { name: 'charts', about: 'Draws charts of numbers in a table', on: false, from: 'own' }, { name: 'budget-rules', about: 'How this project counts a month', on: true, from: 'project' }],
+  servers: [{ name: 'calendar', kind: 'address', target: 'https://calendar.example.com/mcp', on: true, from: 'own' }, { name: 'notes', kind: 'program', target: 'npx', args: ['-y', 'notes-server'], on: false, from: 'own' }, { name: 'stock', kind: 'program', target: 'node', args: ['stock.mjs'], on: true, from: 'project' }],
+  rules: { '': 'Always answer in plain words.\nNever change a file without telling me.', 'expense-tracker': 'Amounts always have two digits after the point.' },
+  services: [{ name: 'web', folder: '~/Projects/expense-tracker', project: 'expense-tracker', state: 'running', since: NOW - 42 * min }, { name: 'recipes', folder: '~/Projects/family-recipes', project: 'family-recipes', state: 'failed' }],
+  lessons: [{ id: 'l1', text: 'Exactly at the budget is still fine; it turns red only above it.' }, { id: 'l2', text: 'The list is kept in the browser, there is no server.' }],
+  git: { state: 'ready', branch: 'main', files: 3, versions: [{ id: 'c3d4e5f', text: 'Amounts line up', at: NOW - 26 * 60 * min }, { id: 'a1b2c3d', text: 'First version', at: NOW - 3 * day }] },
+};
+const EMPTY_GEAR = { skills: [], servers: [], rules: {}, services: [], lessons: [], git: { state: 'none', files: 0, versions: [] } };
+const abilities = (part, set = {}) => base({ gear: structuredClone(GEAR), then: ({ go }) => go.openAbilities?.(part), ...set });
+const adding = (scene, ...items) => { scene.snapshots[S1].items.push(...items); return scene; };
+
 export const SCENES = {
+  // Abilities, control and motion
+  crew: () => atWork({ helpers: CREW, steps: 22 }),
+  'crew-many': () => atWork({ helpers: [...CREW, ...CREW.map((entry) => ({ ...entry, id: `${entry.id}b`, name: `${entry.name} 2` }))], steps: 41 }),
+  building: () => adding(atWork({ helpers: CREW.slice(0, 2) }, { side: 'preview', preview: { ...PREVIEW } }), step('s3w', 3, 2000, 'write', 'Writing', 'index.html', { state: 'running', ms: undefined })),
+  'building-empty': () => adding(atWork({}, { side: 'preview', preview: { ...CLOSED }, find: { pages: [], ports: [] } }), step('s3w', 3, 2000, 'write', 'Writing', 'index.html', { state: 'running', ms: undefined })),
+  'page-check': () => adding(atWork({}, { side: 'preview', preview: { ...PREVIEW } }), step('s3p', 3, 2000, 'check_page', 'Looks at the page', 'index.html', { state: 'running', ms: undefined })),
+  pictures: () => adding(atWork(), step('s3q', 3, 2500, 'read', 'Looked at a picture', 'screenshot.png', { pictures: 1 }), step('s3r', 3, 2000, 'bash', 'Runs a command', 'web_search "budget colours"', { real: 'web_search' })),
+  shortened: () => adding(atWork(), { id: 'nm', kind: 'notice', request: 3, at: NOW - 1500, level: 'info', mark: 'shortened', before: 98000, after: 21000 }),
+  cloud: () => base({ sessions: sessions({ cloud: 'openai/gpt-6' }) }),
+  'only-mac': () => base({ prefs: { ...PREFS, onlyMac: true }, then: ({ go }) => go.openMenu('model') }),
+  trust: () => base({ watch: null, ...trusting('ask'), then: ({ go }) => go.pickProject('expense-tracker') }),
+  'trust-session': () => base({ sessions: sessions({ guarded: true }), ...trusting('ask') }),
+  'trust-no': () => base({ sessions: sessions({ guarded: true }), ...trusting('no') }),
+  abilities: () => abilities('skills', trusting('ask')),
+  'abilities-servers': () => abilities('servers'), 'abilities-rules': () => abilities('rules'), 'abilities-project': () => abilities('project', trusting('ask')),
+  'abilities-running': () => abilities('running'), 'abilities-memory': () => abilities('memory', { prefs: { ...PREFS, memory: true } }), 'abilities-settings': () => abilities('settings'),
+  'abilities-empty': () => abilities('skills', { gear: structuredClone(EMPTY_GEAR) }),
+  search: () => base({ then: ({ go }) => go.openSearch?.('budget') }),
+  versions: () => done({ side: 'history', gear: structuredClone(GEAR) }),
+  'versions-none': () => done({ side: 'history', gear: structuredClone(EMPTY_GEAR) }),
+  'versions-blocked': () => done({ side: 'history', gear: { ...structuredClone(EMPTY_GEAR), git: { state: 'blocked', files: 0, versions: [] } } }),
   // Before anything works
   loading: () => base({ phase: 'waiting', watch: null }),
   failed: () => base({ phase: 'failed', error: 'bad_request', watch: null }),
@@ -253,7 +297,7 @@ export const SCENES = {
   // A connected tool used from inside a command (tests/code/fixtures/frames/nested.jsonl): `item` is the step around it.
   'ask-inside': () => asking({ id: 'ask1', kind: 'approve', title: 'mcp__stock_count', tool: 'mcp__stock_count', item: 's3e', detail: 'Arguments:\n{\n  "product": "tea"\n}', cut: false, inside: true, options: APPROVE.map((option) => ({ ...option, value: option.value.replace('bash', 'mcp__stock_count'), label: option.label.replace('bash', 'mcp__stock_count') })) }, {}, { output: { s3e: 'mcp__stock_count --product tea' } }),
   'ask-edit': () => asking({ id: 'ask1', kind: 'approve', title: 'Allow tool: edit', tool: 'edit', item: 's3d', diffs: [{ path: 'app.js', text: DIFF_JS }, { path: 'style.css', text: '+.left.over { color: #e98b8b; }\n-.left { color: red; }' }], options: APPROVE.map((option) => ({ ...option, value: option.value.replace('bash', 'edit'), label: option.label.replace('bash', 'edit') })) }, {}, { sessions: sessions({ phase: 'waiting', asks: 1, mode: 'ask-first' }) }),
-  plan: () => asking({ id: 'ask1', kind: 'plan', title: 'Plan ready', plan: { text: PLAN, cut: false }, options: [{ value: 'Approve and execute', label: 'Approve and execute', tone: 'allow' }, { value: 'Refine plan', label: 'Refine plan', tone: 'plain' }] }, { plan: { on: true }, todos: [], helpers: [] }),
+  plan: () => asking({ id: 'ask1', kind: 'plan', title: 'Plan ready', plan: { text: PLAN, cut: false }, options: [{ value: 'Approve and execute', label: 'Approve and execute', tone: 'allow' }, { value: 'Refine plan', label: 'Refine plan', tone: 'deny' }] }, { plan: { on: true }, todos: [], helpers: [] }),
   question: () => asking({ id: 'ask1', kind: 'choose', title: 'How should I warn you when you go over?', start: 0, options: [{ value: 'Red text', label: 'Red text', about: 'Calm, always in the same place', tone: 'plain' }, { value: 'A red bar at the top', label: 'A red bar at the top', about: 'Harder to miss', tone: 'plain' }] }, { todos: todos(1), helpers: [] }),
   'question-many': () => asking({ id: 'ask1', kind: 'choose', title: 'Which months should have a budget?', many: true, until: NOW + 90000, options: ['January', 'February', 'March'].map((label, i) => ({ value: label, label, tone: 'plain', on: i === 1 })).concat({ value: 'Done', label: 'Done', tone: 'plain' }) }, { todos: [], helpers: [] }),
   'question-form': () => asking({ id: 'ask1', kind: 'form', title: 'Before I start', html: FORM }, { todos: [], helpers: [] }),

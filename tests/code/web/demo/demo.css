@@ -1,5 +1,7 @@
 /* Only what the shell does in the app: the page fills the window (there is no sidebar and no title bar here). */
 html, body { height: 100%; margin: 0; overflow: hidden; }
+/* Sheets stand in the middle of what the sidebar leaves free. */
+html.hs-desktop.hs-studio.hs-wide { --hs-sidebar-current: 0px; }
 html.hs-desktop .shell { display: block; height: 100%; }
 html.hs-desktop .shell::before, html.hs-desktop .shell::after { display: none; }
 html.hs-desktop .shell > #hsPageHost { position: absolute; inset: 0; padding-top: 8px; background: var(--hermes-app-bg); }

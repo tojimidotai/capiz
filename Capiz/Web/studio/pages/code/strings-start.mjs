@@ -27,6 +27,25 @@ export default {
   startMenuFinder: 'Show in Finder',
   startMenuRemove: 'Remove from this list…',
 
+  startSearch: 'Search',
+  startSearchTitle: 'Search in all conversations',
+  startAbilities: 'Abilities',
+  startAbilitiesTitle: 'Skills, connected tools and rules of the agent',
+
+  // A folder that brings things which act by themselves
+  startTrustTitle: 'This folder brings its own things',
+  startTrust_settings: 'Settings',
+  startTrust_programs: 'Programs',
+  startTrust_servers: 'Connected tools',
+  startTrustRest: 'and {count} more',
+  startTrustMeans: '“Use them” means: they run without a further question, and the folder’s settings can also allow commands without asking. You can start without them.',
+  startTrustNo: 'Leave them out',
+  startTrustYes: 'Use them',
+  startTrustMore: 'More',
+  startTrustOut: 'The folder’s own things are left out.',
+  startTrustLater: 'The folder brings its own things. They are left out for now.',
+  startTrustUsed: 'The folder’s own things are used from your next request on.',
+
   // Ideas for a new project
   startIdeas: 'Ideas',
   startIdeaList: 'A shopping list, sorted by shop',

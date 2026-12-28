@@ -3,6 +3,7 @@
 
 import { describeCommand } from '../../../lib/text-safety.mjs';
 import { diffRows } from './model.mjs';
+import { createMotion } from './motion.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -239,6 +240,7 @@ export function createParts({ kit, t }) {
   const failed = (told, again) => h('div', { class: 'hs-code-note is-failed', role: 'alert' }, icon('warning', { size: 20 }), h('p', { text: told.text }), again ? kit.button({ label: told.button || t('tryAgain'), size: 'small', onClick: again }) : null);
 
   return {
+    ...createMotion({ h, still }),                                 // flow, pulse, rise, unveil, stamp, countUp
     mark, line, pick, round, suggest, status, bubble, disclose, fold, menuHead, menuLine, menuRow, command, plain, diff, waiting, nothing, failed,
     /** The page is on screen (or not): nothing moves behind a hidden page. */
     motion(on) { moving = on; cancelAnimationFrame(frame); frame = 0; if (on) { last = performance.now(); wake(); } },

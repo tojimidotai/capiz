@@ -32,6 +32,10 @@ struct CodeReducer: CodeReducing {
     var stopping = false
     /// omp waits with the loop: after "Stop" and after an error.
     private(set) var loopPaused = false
+    /// "provider/model" while another model answers than one that Capiz gave omp: for the agent itself, or for a helper that works.
+    var cloud: String? { answering ?? live.helpers.lazy.filter { $0.state == .working }.compactMap { theirs[$0.id] }.first }
+    /// Older parts were shortened, and only omp's next state says how much is left.
+    var isMeasuring: Bool { shortened != nil }
 
     // The end of the model's last message, for the result of the request.
     private(set) var lastEnd: String?       // omp's stopReason
@@ -39,6 +43,13 @@ struct CodeReducer: CodeReducing {
     private(set) var lastAnswer = ""
     /// The whole text of steps that ended: item and text. `CodeSession` takes and saves them.
     private(set) var outputs: [(item: String, text: String)] = []
+    /// What the agent saw in steps that ended. `CodeSession` takes and saves it.
+    private(set) var pictures: [(item: CodeItem, found: [Picture])] = []
+    /// A picture as omp gives it: its data (base64), or the place of the file that was read.
+    enum Picture { case data(String), file(String) }
+
+    /// Capiz's own tool, see `CodeSession.called`.
+    static let pageTool = "check_page"
 
     private struct Block { var item: CodeItem?; var text = ""; var began: Int64; var thinks: Bool; var done = false }
     private struct Step {
@@ -62,6 +73,9 @@ struct CodeReducer: CodeReducing {
     private var messages: [Message] = []                // sent, not yet seen in the conversation
     private var later: [CodeLive.Queued] = []           // waits in Capiz, not in omp, see `wait`
     private var helpers: [String: String] = [:]         // omp's name -> our id
+    private var answering: String?                      // see `cloud`: the model of the agent itself
+    private var theirs: [String: String] = [:]          // and those of helpers, by our id
+    private var shortened: CodeItem?                    // see `isMeasuring`
     private var aside: Aside?
     private var again: [CodeItem] = []                  // texts of an answer that broke off; the next try takes their places
     private var small: [CodeItem] = []                  // messages and notices of this request, see `detach`
@@ -82,6 +96,7 @@ struct CodeReducer: CodeReducing {
         steps = steps.filter { $0.value.background }
         let working = Set(live.helpers.filter { $0.state == .working }.map(\.id))
         helpers = helpers.filter { working.contains($0.value) }
+        theirs = theirs.filter { working.contains($0.key) }
         var events = change {
             $0.since = at; $0.steps = 0; $0.retry = nil; $0.queue = []
             $0.helpers.removeAll { !working.contains($0.id) }
@@ -195,13 +210,14 @@ struct CodeReducer: CodeReducing {
     /// omp has ended: what only it knew is gone.
     mutating func ompGone(at: Int64) -> [CodeEvent] {
         let later = later
+        answering = nil; theirs = [:]; shortened = nil
         return change { $0.loop = false; $0.tidying = false; $0.retry = nil; $0.queue = later; $0.plan.on = false } + closeAside(.stopped_itself)
     }
 
     /// Nothing came of the request: a command that needed no model, or (`gone`) one that was stopped before omp had it. Its lines belong
     /// to no request then, and its number is free again.
     mutating func detach(gone: Bool = false) -> [CodeEvent] {
-        defer { small = []; messages = []; request = 0 }
+        defer { small = []; messages = []; request = 0; shortened?.request = 0 }
         return small.map { item in
             var item = item
             item.request = 0
@@ -225,6 +241,7 @@ struct CodeReducer: CodeReducing {
     mutating func leave() { request = 0; small = []; messages = [] }
 
     mutating func takeOutputs() -> [(item: String, text: String)] { defer { outputs = [] }; return outputs }
+    mutating func takePictures() -> [(item: CodeItem, found: [Picture])] { defer { pictures = [] }; return pictures }
 
     /// The whole text of a step that still runs.
     func output(_ item: String) -> String? {
@@ -234,7 +251,10 @@ struct CodeReducer: CodeReducing {
     /// The answer of `get_state`.
     mutating func apply(state: [String: Any]) -> [CodeEvent] {
         if state.keys.contains("loop") { loopPaused = Self.pauses(state["loop"]) }
-        return change { live in
+        if let model = state["model"] as? [String: Any] { hear(model["provider"], model["id"]) }
+        let left = measured(int((state["contextUsage"] as? [String: Any])?["tokens"]))
+        shortened = nil                     // a state without a size: then nobody knows it
+        return left + change { live in
             if let usage = state["contextUsage"] as? [String: Any], let max = int(usage["contextWindow"]), max > 0 {
                 live.context = Self.context(int(usage["tokens"]) ?? 0, of: max)
             }
@@ -246,6 +266,43 @@ struct CodeReducer: CodeReducing {
             }
             if state.keys.contains("loop") { live.loop = state["loop"] is [String: Any] }
         }
+    }
+
+    // MARK: The model and the size
+
+    private mutating func hear(_ provider: Any?, _ model: Any?) {
+        guard let provider = provider as? String, let model = model as? String else { return }
+        answering = Self.foreign("\(provider)/\(model)")
+    }
+
+    /// omp also writes "provider/model", sometimes with how much it thinks behind it. nil: one that Capiz gave omp. Those of another engine are called
+    /// "omlx" there too, see `OmpSettings.models`.
+    private static func foreign(_ name: String) -> String? {
+        guard !starts(name, "omlx/") else { return nil }
+        let level = name.lastIndex(of: ":").map { String(name[name.index(after: $0)...]) } ?? ""
+        return line(codeThinkingLevels.contains(level) ? String(name.dropLast(level.count + 1)) : name, 200)
+    }
+
+    /// One shortening has ended. Of the ways that omp tries one after the other only the one that worked leaves a mark.
+    private mutating func shortening(_ frame: [String: Any], _ at: Int64) -> [CodeEvent] {
+        let events = change { $0.tidying = false }, result = frame["result"] as? [String: Any]
+        // omp's automatic way "shake" has no result to tell of.
+        guard frame["aborted"] as? Bool != true, frame["skipped"] as? Bool != true, !(frame["errorMessage"] is String),
+              result != nil || frame["type"] as? String == "auto_compaction_end" else { return events }
+        let mark = CodeItem.Notice(level: .info, mark: .shortened, before: int(result?["tokensBefore"]) ?? live.context?.used)
+        let event = add(.notice(mark), at: at)
+        shortened = small.last
+        return events + [event] + measured(int(result?["tokensAfter"]))
+    }
+
+    private mutating func measured(_ after: Int?) -> [CodeEvent] {
+        guard let after, var item = shortened, case .notice(var mark) = item.body else { return [] }
+        shortened = nil
+        guard after < mark.before ?? .max else { return [] }            // that would only confuse
+        mark.after = after
+        item.body = .notice(mark)
+        for i in small.indices where small[i].id == item.id { small[i] = item }
+        return [.item(session: session, item)]
     }
 
     // MARK: Aside and helpers
@@ -286,14 +343,23 @@ struct CodeReducer: CodeReducing {
             loopPaused = Self.pauses(frame["loop"])
             return change { $0.loop = frame["loop"] is [String: Any] }
         case "auto_compaction_start", "manual_compaction_start": return change { $0.tidying = true }
-        case "auto_compaction_end", "manual_compaction_end": return change { $0.tidying = false }
+        case "auto_compaction_end", "manual_compaction_end": return shortening(frame, at)
         case "auto_retry_start":
             return change { $0.retry = .init(attempt: int(frame["attempt"]) ?? 1, at: at + Int64(number(frame["delayMs"]) ?? 0)) }
-        case "retry_fallback_applied": return change { $0.retry = .init(attempt: ($0.retry?.attempt ?? 0) + 1, at: at) }
+        case "retry_fallback_applied":
+            if let model = frame["to"] as? String { answering = Self.foreign(model) }
+            return change { $0.retry = .init(attempt: ($0.retry?.attempt ?? 0) + 1, at: at) }
+        case "retry_fallback_succeeded":
+            if let model = frame["model"] as? String { answering = Self.foreign(model) }
+            return []
+        case "config_update":
+            if let model = frame["model"] as? [String: Any] { hear(model["provider"], model["id"]) }
+            return []
         case "auto_retry_end": return change { $0.retry = nil }
-        case "subagent_lifecycle", "subagent_progress": return helperFrame(frame)
+        case "subagent_lifecycle", "subagent_progress": return helperFrame(frame, at)
         case "btw_delta", "btw_record": return asideFrame(frame)
         case "notice": return omps(frame["message"], level: frame["level"], source: frame["source"], at)
+        case "command_output" where isMeasuring: return []       // "/compact" says it again in omp's words
         case "command_output": return omps(frame["text"], level: "info", source: nil, at)
         case "extension_error": return omps((frame["error"] as? String).map { "An extension reported an error: \($0)" }, level: "error", source: nil, at)
         default: return []
@@ -315,6 +381,7 @@ struct CodeReducer: CodeReducing {
         guard let message = frame["message"] as? [String: Any] else { return [] }
         switch message["role"] as? String {
         case "assistant":
+            hear(message["provider"], message["model"])
             // What the message already holds here is repeated by the updates that follow.
             return change { $0.retry = nil }
         case "user" where message["attribution"] as? String == "user":
@@ -457,7 +524,7 @@ struct CodeReducer: CodeReducing {
               var step = steps[call], case .step(var body) = step.item.body, step.partial.utf8.count < 4_096 else { return [] }
         step.partial += delta.prefix(4_096)
         let old = body
-        if let title = Self.peek("i", in: step.partial), !Self.blank(title) { body.title = Self.line(title) }
+        if body.tool != Self.pageTool, let title = Self.peek("i", in: step.partial), !Self.blank(title) { body.title = Self.line(title) }
         if let path = Self.peek("path", in: step.partial) { body.target = relative(path) }
         step.item.body = .step(body)
         steps[call] = step
@@ -470,7 +537,9 @@ struct CodeReducer: CodeReducing {
         let old = step.item
         step.args = args.filter { $0.key != "i" }
         if !tool.isEmpty { body.tool = tool }
-        body.title = [intent, args["i"] as? String].compactMap { $0 }.map { Self.line($0) }.first { !$0.isEmpty } ?? body.title
+        if body.tool != Self.pageTool {         // the one of Capiz always has the same words
+            body.title = [intent, args["i"] as? String].compactMap { $0 }.map { Self.line($0) }.first { !$0.isEmpty } ?? body.title
+        }
         body.target = target(body.tool, step.args) ?? body.target
         step.item.body = .step(body)
         steps[call] = step
@@ -515,7 +584,7 @@ struct CodeReducer: CodeReducing {
         }
         guard step.background, let state = Self.async(result) else { return events }
         switch state {
-        case "completed": return events + endStep(call, .done, at: at, details: result["details"])
+        case "completed": return events + endStep(call, .done, at: at, result: result)
         case "cancelled": return events + endStep(call, .stopped, at: at)
         case "failed": return events + endStep(call, taskEnd(step), at: at)
         default: return events
@@ -545,12 +614,12 @@ struct CodeReducer: CodeReducing {
         let failed = frame["isError"] as? Bool == true
         let refused = step.refused || step.output.hasPrefix("Tool call denied by user")
         let state: CodeItem.Step.State = !failed ? .done : refused ? .refused : stopping ? .stopped : .failed
-        return events + endStep(call, state, at: at, details: result["details"])
+        return events + endStep(call, state, at: at, result: result)
     }
 
-    private mutating func endStep(_ call: String, _ state: CodeItem.Step.State, at: Int64, details: Any? = nil) -> [CodeEvent] {
+    private mutating func endStep(_ call: String, _ state: CodeItem.Step.State, at: Int64, result: [String: Any] = [:]) -> [CodeEvent] {
         guard var step = steps[call], case .step(var body) = step.item.body else { return [] }
-        let details = details as? [String: Any] ?? [:]
+        let details = result["details"] as? [String: Any] ?? [:]
         let wrote = body.state == .writing
         body.state = state
         if !wrote { body.ms = int(details["wallTimeMs"]) ?? Int(max(0, at - step.began)) }
@@ -560,6 +629,7 @@ struct CodeReducer: CodeReducing {
             body.del = lines.filter { Self.starts($0, "-") }.count
             step.output = diff
         }
+        if body.tool == "bash" { body.real = Self.real(details["toolCommands"]) }
         // Words of omp that say only what the state says already.
         let quiet = state == .refused || state == .stopped && step.output.hasPrefix("Aborted") || step.output == "(no output, exit code 0)"
         if quiet { step.output = "" }
@@ -569,9 +639,23 @@ struct CodeReducer: CodeReducing {
         step.item.body = .step(body)
         step.ended = true; step.background = false
         outputs.append((step.item.id, whole))
+        let found = Self.pictures(in: result, file: state == .done && body.tool == "read" ? details["mediaPath"] as? String : nil)
+        if !found.isEmpty { pictures.append((step.item, found)) }
         step.args = [:]; step.partial = ""; step.output = ""        // saved now; a file can be large
         steps[call] = step
         return [.item(session: session, step.item)]
+    }
+
+    /// omp offers most of its tools as commands. The last one that really ran inside this command says best what the step was.
+    private static func real(_ commands: Any?) -> String? {
+        (commands as? [[String: Any]] ?? []).compactMap { $0["mode"] as? String == "execute" ? $0["tool"] as? String : nil }
+            .last { $0 != "bash" && !blank($0) }.map { line($0, 60) }
+    }
+
+    /// Only a model with eyes gets the data of a picture. For the others the file that was read is known.
+    private static func pictures(in result: [String: Any], file: String?) -> [Picture] {
+        let data = (result["content"] as? [[String: Any]] ?? []).compactMap { $0["type"] as? String == "image" ? $0["data"] as? String : nil }
+        return data.isEmpty ? [file].compactMap { $0 }.map(Picture.file) : data.prefix(CodeLimit.images).map(Picture.data)
     }
 
     /// Everything about a step, for "show all": the full arguments, then the output.
@@ -579,7 +663,7 @@ struct CodeReducer: CodeReducing {
         guard case .step(let body) = step.item.body else { return "" }
         let asked: String
         switch body.tool {
-        case "read", "ask", "todo": asked = ""
+        case "read", "ask", "todo", Self.pageTool: asked = ""
         case "edit" where step.output.isEmpty == false && body.add != nil: asked = ""       // the diff says it all
         default: asked = arguments(body.tool, step.args)
         }
@@ -649,7 +733,7 @@ struct CodeReducer: CodeReducing {
     private static func tone(_ label: String) -> CodeAsk.Option.Tone {
         switch label {
         case "Approve", "Approve and execute": return .allow
-        case "Deny": return .deny
+        case "Deny", "Refine plan": return .deny        // a plan that is sent back allows nothing
         default: return label.hasPrefix("Approve ") && label.hasSuffix(" for this session") ? .allowSession : .plain
         }
     }
@@ -748,7 +832,7 @@ struct CodeReducer: CodeReducing {
         return change { $0.queue = found.map { .init(id: $0.id, text: $0.text, when: $0.when) } + later }
     }
 
-    private mutating func helperFrame(_ frame: [String: Any]) -> [CodeEvent] {
+    private mutating func helperFrame(_ frame: [String: Any], _ at: Int64) -> [CodeEvent] {
         guard let payload = frame["payload"] as? [String: Any] else { return [] }
         let progress = payload["progress"] as? [String: Any]
         guard let name = (progress?["id"] ?? payload["id"]) as? String else { return [] }
@@ -758,12 +842,30 @@ struct CodeReducer: CodeReducing {
         let state = states[(progress?["status"] ?? payload["status"]) as? String ?? ""] ?? .working
         let said = (progress?["recentOutput"] as? [String])?.last { !Self.blank($0) }
         let note = progress.flatMap { ($0["currentToolIntent"] ?? $0["lastIntent"]) as? String }
+        let task = Self.task(progress?["assignment"] ?? payload["assignment"])
+        if let model = progress?["resolvedModel"] as? String { theirs[id] = Self.foreign(model) }
         return change { live in
-            var helper = live.helpers.first { $0.id == id } ?? .init(id: id, name: name, state: state)
+            var helper = live.helpers.first { $0.id == id } ?? .init(id: id, name: name, state: state, since: at)
             helper.state = state
             helper.note = (said ?? note).map { Self.line($0) } ?? helper.note
+            helper.task = task ?? helper.task
+            helper.steps = int(progress?["toolCount"]) ?? helper.steps
             if let at = live.helpers.firstIndex(where: { $0.id == id }) { live.helpers[at] = helper } else { live.helpers.append(helper) }
         }
+    }
+
+    /// What a helper was asked to do. The agent writes it in parts ("# Target", "# Change"), and the target alone, mostly only a file, says little.
+    private static func task(_ text: Any?) -> String? {
+        guard let text = text as? String else { return nil }
+        var target: String?, isTarget = false
+        for line in text.prefix(4_000).split(whereSeparator: \.isNewline) {
+            let words = line.trimmingCharacters(in: CharacterSet(charactersIn: "-*").union(.whitespaces))
+            if words.range(of: "^#{1,6} ", options: .regularExpression) != nil { isTarget = words.lowercased().contains("target"); continue }
+            guard !words.isEmpty else { continue }
+            if !isTarget { return Self.line(words, 120) }
+            target = target ?? words
+        }
+        return target.map { Self.line($0, 120) }
     }
 
     private mutating func asideFrame(_ frame: [String: Any]) -> [CodeEvent] {
@@ -839,6 +941,7 @@ struct CodeReducer: CodeReducing {
         case "todo": return "Update the to-dos"
         case "ask": return "Ask a question"
         case "goal": return "Update the goal"
+        case pageTool: return "Looks at the page"
         case "web_search": return "Search the web"
         case "browser": return "Use the browser"
         case "": return "Use a tool"

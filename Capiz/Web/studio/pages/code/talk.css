@@ -29,6 +29,32 @@ html.hs-studio .hs-code-talk-prose .hs-k-md pre { max-width: 100%; }
 html.hs-studio .hs-code .hs-code-talk-prose .md-table-wrap { border: 0; border-radius: 0; }
 html.hs-studio .hs-code .hs-code-talk-prose .md-table-wrap > table { margin: 0; }
 
+html.hs-studio .hs-code .hs-code-talk-answer > .hs-k-btn { justify-self: start; margin: -4px 0 -2px -6px; }
+
+/* Code with "Copy" in its corner. */
+html.hs-studio .hs-code-talk-code { position: relative; min-width: 0; }
+html.hs-studio .hs-code-talk-prose .hs-code-talk-code { margin: 0 0 0.9em; }
+html.hs-studio .hs-code-talk-prose .hs-code-talk-code > pre { margin: 0; }
+html.hs-studio .hs-code .hs-code-talk-code > pre { padding-inline-end: 42px; }
+html.hs-studio .hs-code .hs-code-talk-take { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; box-sizing: border-box; width: 26px; height: 26px; border: 1px solid var(--hs-sep); border-radius: 7px; background: var(--hs-surface-raised); color: var(--hs-text-2); }
+html.hs-studio .hs-code .hs-code-talk-take:is(:hover, :focus-visible) { border-color: var(--hs-border); background: var(--hs-surface-raised); color: var(--hs-text); }
+
+/* Older parts were shortened: two lines close to one. */
+html.hs-studio .hs-code-talk-short { display: flex; align-items: center; gap: 12px; padding: 6px 4px; text-align: center; }
+html.hs-studio .hs-code-talk-short > svg { flex: 1 1 24px; min-width: 24px; height: 12px; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--hs-accent) 55%, var(--hs-border)); stroke-width: 1.3; }
+html.hs-studio .hs-code-talk-short > svg:last-child { transform: scaleX(-1); }
+html.hs-studio .hs-code-talk-short > div { flex: 0 1 auto; display: grid; gap: 1px; min-width: 0; }
+html.hs-studio .hs-code .hs-code-talk-short p { text-wrap: balance; color: var(--hs-text-2); font: 500 calc(12.5px * var(--hs-z))/1.4 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-talk-short small { color: var(--hs-text-3); font: calc(11.5px * var(--hs-z))/1.4 var(--hs-font); }
+
+/* A model on the internet answers: stands above the conversation the whole time. */
+html.hs-studio .hs-code-talk-cloud { display: flex; margin-bottom: 4px; align-items: center; gap: 11px; padding: 9px 10px 9px 14px; border: 1px solid color-mix(in srgb, var(--hs-warn) 42%, var(--hs-border)); border-radius: var(--hs-radius-l); background: linear-gradient(color-mix(in srgb, var(--hs-warn) 9%, transparent) 0 0), var(--hs-surface-raised); }
+html.hs-studio .hs-code-talk-cloud > .hs-k-icon { flex: none; color: var(--hs-warn-text); }
+html.hs-studio .hs-code-talk-cloud > div { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-talk-cloud b { font: 600 calc(13px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code .hs-code-talk-cloud p { color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.4; }
+html.hs-studio .hs-code-talk-cloud > .hs-k-btn { flex: none; }
+
 /* Notices. */
 html.hs-studio .hs-code-talk-notice { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px 9px 13px; border: 1px solid var(--hs-sep); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
 html.hs-studio .hs-code-talk-notice > .hs-k-icon { flex: none; margin-top: 2px; color: var(--hs-text-3); }
@@ -108,19 +134,51 @@ html.hs-studio .hs-code-steps > li:has(> small.is-code) > b { flex: none; max-wi
 html.hs-studio .hs-code-steps > .is-off > .hs-code-dot::before { width: 8px; height: 0; border: 0; border-top: 1.5px solid var(--hs-text-3); border-radius: 0; }
 html.hs-studio .hs-code .hs-code-talk-all { margin: -4px 0 9px 73px; }
 
-html.hs-studio .hs-code-talk-helpers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1 0 100%; padding: 5px 0 8px; }
-html.hs-studio .hs-code-talk-helpers > .hs-code-talk-helper:only-child { grid-column: 1 / -1; }
-html.hs-studio .hs-code-talk-helpers > .hs-k-btn { grid-column: 1 / -1; justify-self: start; }
-html.hs-studio .hs-code-talk-loose { padding: 8px 16px 6px 82px; }
-html.hs-studio .hs-code-steps:not([hidden]) ~ .hs-code-talk-loose { padding-top: 0; }
-html.hs-studio .hs-code-talk-helper { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; box-sizing: border-box; min-width: 0; min-height: 50px; padding: 6px 8px 6px 10px; border: 1px solid var(--hs-sep); border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); color: var(--hs-text); }
-html.hs-studio .hs-code-talk-helper-text { display: grid; flex: 1 1 0; gap: 1px; min-width: 0; margin-inline-start: 5px; }
-html.hs-studio .hs-code-talk-helper-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.hs-studio .hs-code-talk-helper-text > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font: 500 calc(12.5px * var(--hs-z))/1.35 var(--hs-font); }
-html.hs-studio .hs-code-talk-helper-text > span { color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.35; }
-html.hs-studio .hs-code-talk-helper.is-off .hs-code-talk-helper-text > b { color: var(--hs-text-2); }
-html.hs-studio .hs-code-talk-helper-say { display: flex; flex: 1 0 100%; align-items: center; gap: 6px; padding: 7px 0 3px; }
+/* The crew: a tile for each helper, and over them the lines from the main mark to every ring. */
+html.hs-studio .hs-code-talk-card .hs-code-hero > .hs-code-mark { border-radius: 50%; }
+html.hs-studio .hs-code-talk-crew { padding: 14px 16px 18px 82px; }
+html.hs-studio .hs-code-talk-crew:has(> [data-count="1"]) { padding-top: 4px; }
+html.hs-studio .hs-code-talk-helpers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; }
+html.hs-studio .hs-code-talk-helpers:is([data-count="2"], [data-count="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.hs-studio .hs-code-talk-helpers[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+html.hs-studio .hs-code .hs-code-talk-crew > .hs-k-btn { margin: 8px 0 -8px -6px; }
+html.hs-studio .hs-code-talk-helper { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-content: start; gap: 0 9px; box-sizing: border-box; min-width: 0; padding: 9px 8px 10px 10px; border: 1px solid var(--hs-sep); border-radius: var(--hs-radius-m); background: var(--hs-surface-sunken); color: var(--hs-text); }
+html.hs-studio .hs-code-talk-helper > .hs-code-mark { grid-row: 1 / span 4; align-self: start; width: 28px; height: 28px; }
+html.hs-studio .hs-code-talk-helper > :is(b, small, .hs-code-talk-helper-note) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-talk-helper > :is(small, .hs-code-talk-helper-task, .hs-code-talk-helper-note) { grid-column: 2 / -1; }
+html.hs-studio .hs-code-talk-helper > b { align-self: center; font: 600 calc(12.5px * var(--hs-z))/1.44 var(--hs-font); }
+html.hs-studio .hs-code-talk-helper > .hs-code-talk-helper-task { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--hs-text); font-size: calc(12px * var(--hs-z)); line-height: 1.38; white-space: normal; }
+html.hs-studio .hs-code-talk-helper > .hs-code-talk-helper-note { margin-top: 3px; color: var(--hs-text-2); font-size: calc(11.5px * var(--hs-z)); line-height: 1.38; }
+html.hs-studio .hs-code-talk-helper > small { margin-top: 1px; color: var(--hs-text-3); font: calc(11px * var(--hs-z))/1.45 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-talk-helper-do { display: flex; min-width: 0; margin: -3px -2px -3px -5px; }
+html.hs-studio .hs-code-talk-helper-say { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 9px 0 1px; }
 html.hs-studio .hs-code-talk-helper-say > .hs-k-input { flex: 1 1 auto; min-width: 0; }
+html.hs-studio .hs-code-talk-helper:not([data-state="working"]) .hs-code-talk-helper-task { color: var(--hs-text-2); }
+
+html.hs-studio .hs-code-talk-wires { position: absolute; inset: -80px 0 0; pointer-events: none; }
+html.hs-studio .hs-code-talk-wires > svg { display: block; width: 100%; height: 100%; }
+html.hs-studio .hs-code-talk-wires .is-near { stop-color: var(--hs-signal-a); }
+html.hs-studio .hs-code-talk-wires .is-far { stop-color: var(--hs-ok); }
+html.hs-studio .hs-code-talk-wires path { stroke: url("#hsCodeCrewInk"); stroke-width: 1.4; stroke-linecap: round; opacity: 0.75; transition: opacity 420ms var(--hs-ease-out); }
+html.hs-studio .hs-code-talk-wires path[data-state="done"] { stroke: var(--hs-ok); opacity: 0.42; }
+html.hs-studio .hs-code-talk-wires path:is([data-state="failed"], [data-state="stopped"]) { stroke: var(--hs-text-3); stroke-dasharray: 2 5; opacity: 0.7; }
+html.hs-studio .hs-code-talk-wires > i { position: absolute; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--code-signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hs-signal-a) 26%, transparent); }
+html.hs-studio .hs-code-talk-wires > i[data-tone="ok"] { top: -4px; left: -4px; width: 8px; height: 8px; background: var(--hs-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hs-ok) 26%, transparent); }
+/* Folded, the main mark is away: there is nothing to join. */
+html.hs-studio .hs-code-talk-card.is-folded .hs-code-talk-wires { display: none; }
+html.hs-studio .hs-code-talk-card.is-folded .hs-code-talk-crew { padding: 14px 16px; }
+
+/* What it looked at. */
+html.hs-studio .hs-code-talk-seen { display: grid; gap: 6px; padding: 2px 16px 14px 82px; }
+html.hs-studio .hs-code-talk-shots { display: flex; flex-wrap: wrap; gap: 6px; }
+html.hs-studio .hs-code-talk-rows .hs-code-talk-shots { padding: 2px 7px 8px 31px; }
+html.hs-studio .hs-code-talk-log:not(.is-card) .hs-code-talk-rows .hs-code-talk-shots { padding-inline-start: 55px; }
+html.hs-studio .hs-code .hs-code-talk-shot { display: grid; place-items: center; box-sizing: border-box; width: 84px; height: 56px; overflow: hidden; border: 1px solid var(--hs-border); border-radius: 7px; background: var(--hs-surface-sunken); color: var(--hs-text-3); }
+html.hs-studio .hs-code .hs-code-talk-shot:is(:hover, :focus-visible) { border-color: rgba(var(--hermes-accent-rgb), 0.6); background: var(--hs-surface-sunken); }
+html.hs-studio .hs-code-talk-shot > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+html.hs-studio .hs-code .hs-code-talk-shot[data-state="failed"] { border-style: dashed; }
+html.hs-studio .hs-code-talk-large { justify-items: center; }
+html.hs-studio .hs-code-talk-large > img { display: block; max-width: 100%; max-height: 62vh; border-radius: 8px; }
 
 html.hs-studio .hs-code-talk-note { display: flex; align-items: center; gap: 14px; padding: 11px 16px 13px 82px; }
 html.hs-studio .hs-code-talk-body > .hs-code-steps:not([hidden]) ~ .hs-code-talk-note { padding-top: 2px; }
@@ -128,7 +186,7 @@ html.hs-studio .hs-code-talk-note > .hs-k-btn { margin-inline-start: auto; }
 html.hs-studio .hs-code .hs-code-talk-note > p { flex: 0 1 62ch; color: var(--hs-text-2); line-height: 1.45; }
 
 html.hs-studio .hs-code-talk-thinking { border-top: 1px solid var(--hs-sep); }
-html.hs-studio .hs-code-talk-body > .hs-code-talk-thinking:not(:is(.hs-code-steps, .hs-code-talk-log, .hs-code-talk-loose, .hs-code-talk-note):not([hidden]) ~ *) { border-top: 0; }
+html.hs-studio .hs-code-talk-body > .hs-code-talk-thinking:not(:is(.hs-code-steps, .hs-code-talk-log, .hs-code-talk-seen, .hs-code-talk-note):not([hidden]) ~ *) { border-top: 0; }
 html.hs-studio .hs-code .hs-code-talk-think { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 38px; padding: 0 16px 0 35px; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.3 var(--hs-font); }
 html.hs-studio .hs-code .hs-code-talk-think:hover { background: var(--hs-hover); color: var(--hs-text-2); }
 html.hs-studio .hs-code .hs-code-talk-think:focus-visible { outline-offset: -3px; border-radius: 6px; }
@@ -143,11 +201,12 @@ html.hs-studio .hs-code-talk-think-more { max-height: 260px; padding: 0 60px 14p
 html.hs-studio .hs-code-talk-done > .hs-code-hero { padding-bottom: 8px; }
 html.hs-studio .hs-code-talk-said-box { display: grid; justify-items: start; gap: 5px; padding: 0 18px; }
 html.hs-studio .hs-code-talk-said-box > .hs-code-talk-prose { width: 100%; max-width: 84ch; }
-html.hs-studio .hs-code .hs-code-talk-said-box > .hs-k-btn { margin: -2px 0 -4px -6px; }
+html.hs-studio .hs-code-talk-said-box > div:last-child { display: flex; flex-wrap: wrap; gap: 0 4px; margin: -2px 0 -4px -6px; }
 html.hs-studio .hs-code-talk-done > .hs-code-tiles { padding: 14px 16px 0; }
 html.hs-studio .hs-code-tile > span > span:not(.hs-k-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.hs-studio .hs-code-tile b.is-warn { color: var(--hs-warn-text); }
 html.hs-studio .hs-code-talk-done > .hs-code-actions { padding: 12px 16px 0; }
+html.hs-studio .hs-code .hs-code-talk-kept { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 4px; color: var(--hs-ok-text); font: 500 calc(12.5px * var(--hs-z))/1.4 var(--hs-font); }
 html.hs-studio .hs-code-talk-done::after { content: ""; display: block; height: 16px; }
 
 html.hs-studio .hs-code-talk-small { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-l); background: var(--hs-surface); box-shadow: var(--hs-shadow-1); }
@@ -190,9 +249,17 @@ html.hs-studio .hs-code-talk-next { display: flex; flex-wrap: wrap; align-items:
 html.hs-studio .hs-code .hs-code-talk-next > h2 { flex: 1 0 100%; padding: 2px 2px 0; }
 
 /* ---------- 6. Widths ---------- */
+@container hs-code-talk (max-width: 800px) {
+  html.hs-studio .hs-code-talk-helpers:not([data-count="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container hs-code-talk (max-width: 640px) {
+  html.hs-studio .hs-code-talk-helpers:not([data-count="1"]) { grid-template-columns: minmax(0, 1fr); }
+  html.hs-studio .hs-code-talk-helpers { row-gap: 8px; }
+  html.hs-studio .hs-code-talk-crew { padding: 6px 14px 14px 58px; }
+}
 @container hs-code-talk (max-width: 700px) {
-  html.hs-studio .hs-code-talk-helpers { grid-template-columns: minmax(0, 1fr); }
-  html.hs-studio .hs-code-talk-loose { padding-inline: 16px; }
+  html.hs-studio .hs-code-talk-seen { padding-inline: 16px; }
+  html.hs-studio .hs-code-talk-log:not(.is-card) .hs-code-talk-rows .hs-code-talk-shots { padding-inline-start: 34px; }
   html.hs-studio .hs-code .hs-code-talk-all { margin-inline-start: 35px; }
   html.hs-studio .hs-code .hs-code-talk-think { padding-inline-start: 18px; }
   html.hs-studio .hs-code-talk-think > b { margin-inline-start: 4px; }

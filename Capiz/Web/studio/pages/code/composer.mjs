@@ -6,6 +6,7 @@
 import { createMenus, MODE_ICONS, WHEN_ICONS, LIMITS_OF_USE } from './composer-menus.mjs';
 import { createSlash } from './composer-slash.mjs';
 import * as logic from './composer-logic.mjs';
+import { createTrust } from './start-trust.mjs';
 import { macModels } from '../../mac-models.mjs';
 
 const START = 'start';                     // the box of the start page, before there is a conversation
@@ -73,12 +74,8 @@ export function create(ctx) {
   }
 
   /** Capiz's own oMLX is not running. Asking it would start it, and a look at the menu is no reason for that. */
-  const rests = () => { const mac = macModels.get(); return mac?.use === 'own' && !mac.engine.running; };
-  /** The models of the one that answers. While Capiz's own oMLX rests it names none, but the set-up knows which are on this Mac. */
-  function listed() {
-    const all = state.omlx.models || [];
-    return all.length || !rests() ? all : macModels.get().models.filter((entry) => entry.here).map(({ id, name, sees }) => ({ id, name, sees, loaded: false, loading: false, thinking: [] }));
-  }
+  const rests = () => logic.isResting(macModels.get());
+  const listed = () => logic.modelsListed(state.omlx.models, macModels.get());
 
   // ---------- facts: everything that is drawn or decided from ----------
   function facts() {
@@ -94,6 +91,7 @@ export function create(ctx) {
       model: models.find((entry) => entry.id === wanted) || null,
       thinking: box.wish.thinking ?? ((session ? session.thinking : state.prefs.thinking) || 'auto'),
       mode: box.wish.mode ?? ((session ? session.mode : state.prefs.mode) || 'ask-commands'),
+      cloud: session?.cloud ? fmt.modelName(model.cloudOf(kit.cleanText(session.cloud, 160)).model) : '', onlyMac: Boolean(state.prefs.onlyMac),
       context: open?.live?.context || null, tidying: Boolean(open?.live?.tidying),
       plan: box.wish.plan ?? (session ? Boolean(open.live?.plan?.on) : box.plan),
       when: box.when, limit: box.limit, steering: logic.lane(phase) === 'steer',
@@ -112,8 +110,9 @@ export function create(ctx) {
   // ---------- the card ----------
   const projectPick = parts.pick({ glyph: 'folder', strong: true, menu: true, onClick: () => openMenu('project') });
   const modelPick = parts.pick({ glyph: 'code:chip', menu: true, onClick: () => openMenu('model') });
+  const macSign = h('span', { class: 'hs-code-comp-mac', title: t('composerOnlyMacNote'), hidden: true }, kit.icon('lock', { size: 12 }), h('span', { text: t('composerOnlyMac') }));
   const status = parts.status({});
-  const top = h('div', { class: 'hs-code-comp-top' }, h('span', { class: 'hs-code-comp-in', text: t('composerIn') }), projectPick.el, h('span', { class: 'hs-code-comp-dot', attrs: { 'aria-hidden': 'true' }, text: '·' }), modelPick.el,
+  const top = h('div', { class: 'hs-code-comp-top' }, h('span', { class: 'hs-code-comp-in', text: t('composerIn') }), projectPick.el, h('span', { class: 'hs-code-comp-dot', attrs: { 'aria-hidden': 'true' }, text: '·' }), modelPick.el, macSign,
     h('span', { class: 'hs-code-grow' }), h('span', { class: 'hs-code-comp-status', role: 'status' }, status.el));
   const strip = h('div', { class: 'hs-code-comp-strip', hidden: true });
   const chips = h('div', { class: 'hs-code-comp-chips', role: 'group', aria: { label: t('composerAdded') }, hidden: true });
@@ -135,6 +134,8 @@ export function create(ctx) {
   const sendButton = h('button', { class: 'hs-code-comp-send', on: { click: () => void submit() } });
   const row = h('div', { class: 'hs-code-comp-row' }, addButton, slashButton, modePick.el, planPick.el, pointPick.el, h('span', { class: 'hs-code-grow' }), whenPick.el, stopButton, sendButton);
   const el = h('div', { class: 'hs-code-comp', role: 'group', aria: { label: t('composerField') }, dataset: { hsDrop: 'code' } }, top, strip, chips, field, row);
+  const trust = createTrust(ctx, { after: () => field.focus({ preventScroll: true }) });          // what the folder brings along is asked right above the card, on the start page too
+  const outer = h('div', { class: 'hs-code-comp-outer' }, trust.el, el);
 
   const menus = createMenus(ctx, {
     card: el, facts,
@@ -268,9 +269,9 @@ export function create(ctx) {
   }
 
   async function submit() {
-    if (box.sending) return;
+    if (box.sending || asking) return;
     slash.close();
-    if (!useTyped()) return;
+    if (!await useTyped() || box.sending) return;
     const now = facts();
     const block = wall(now);
     const what = next(now, block);
@@ -283,18 +284,83 @@ export function create(ctx) {
     await dispatch(box, now, what);
   }
 
-  /** "/plan", "/goal …", "/btw …" written out by hand do the same as the entries of the list. False: there is nothing left to send. */
-  function useTyped() {
-    const typed = box.side || box.goal ? null : logic.ownCommand(field.value);
+  // ---------- commands typed out by hand (plan of the abilities, section 5) ----------
+  const put = (value) => { field.value = value; box.text = value; saveSoon(); grow(); field.focus({ preventScroll: true }); field.setSelectionRange(value.length, value.length); };
+  let asking = false;                      // the question before a risky command is open
+
+  /** Capiz does what it can do itself, asks before what is risky, and says why something can't go out. False: there is nothing left to send. */
+  async function useTyped() {
+    const typed = box.side || box.goal ? null : logic.typedCommand(field.value);
     if (!typed) return true;
-    const { entry, rest } = typed;
     const { session, busy } = facts();
-    if (!session && !entry.fresh) { tell('composerHold_early'); return false; }
-    if (busy && entry.idle) { tell('composerHold_later'); return false; }
-    field.value = '/';                       // takeCommand clears it, as after a choice in the list
-    takeCommand({ own: true, name: entry.name });
-    if (rest) { field.value = rest; box.text = rest; grow(); draw(); }
-    return Boolean(rest);
+    const { kind, entry, rest } = typed;
+    const hold = (why) => { tell(`composerHold_${why}`); return false; };
+    if (kind === 'only') {
+      const known = session && slash.about(session.id, typed.name);
+      if (known && known.from !== 'omp') return true;                        // the project has a command of this name
+      tell(`composerOnly_${typed.only}`, { name: typed.name });
+      return false;
+    }
+    if (!session && !entry?.fresh && kind !== 'plan') return hold('early');
+    if (busy && (entry?.idle || kind === 'plan')) return hold('later');
+    if (kind === 'ask') return sure(typed);
+    if (kind === 'here' && entry.id === 'new') { await startNew(rest); return false; }
+    put(kind === 'own' ? rest : '');
+    if (kind === 'plan') setPlan(typed.on);
+    else if (kind === 'goal') await goalDoes(typed.action);
+    else run(entry);
+    draw();
+    return kind === 'own' && Boolean(rest);
+  }
+  /** One of Capiz's own commands, chosen in the list or typed. */
+  function run({ id, part }) {
+    if (part) page.openAbilities(part);
+    else if (id === 'plan') setPlan(true);
+    else if (id === 'compact') void tidy();
+    else if (id === 'new') void startNew(field.value);
+    else if (id === 'copy') void copyLast();
+    else if (id === 'tree') page.openSide('history');
+    else if (id === 'model') openMenu('model');
+    else { box.goal = id === 'goal'; box.side = id === 'btw'; if (box.goal && facts().plan) setPlan(false); }
+  }
+  /** What a risky command does, in plain words, before it goes out. */
+  async function sure({ ask, send }) {
+    const one = box;
+    asking = true;
+    const yes = await kit.confirm({
+      title: t(`composerAsk_${ask}`), message: t(`composerAskText_${ask}`), bullets: [t(`composerAskFirst_${ask}`), t(`composerAskThen_${ask}`)], confirmLabel: t(`composerAskYes_${ask}`),
+    });
+    asking = false;
+    if (one !== box) return false;
+    put(yes ? send : field.value);
+    return yes;
+  }
+  /** A new conversation in the same project. The words behind the command wait there to be sent. */
+  async function startNew(words = '') {
+    const one = box;
+    const { session } = facts();
+    if (!session) { put(words); draw(); return; }
+    const id = await page.newSession(session.project);                       // says itself when it did not work; the words stay then
+    if (!id) return;
+    one.text = '';
+    if (one === box) field.value = '';
+    save(one);
+    if (!words) return;
+    if (box.key === id) { place({ text: words }); return; }
+    boxes.set(id, { ...newBox(id), text: words, loaded: true });
+    save(boxes.get(id));
+  }
+  async function copyLast() {
+    const text = state.open.items.findLast((item) => item.kind === 'answer' && !item.gone && item.text?.trim())?.text;
+    if (!text) { tell('composerCopyNone'); return; }
+    try { await page.copy(text); tell('composerCopied'); } catch { refuse(box, 'not_now'); }
+  }
+  async function goalDoes(action) {
+    const one = box;
+    const { id, live } = state.open;
+    if (!live.goal) { tell('composerGoalNone'); return; }
+    if (action === 'show') { tell(live.goal.state === 'paused' ? 'composerGoalRests' : 'composerGoalNow', { goal: kit.cleanText(live.goal.objective, 300) }); return; }
+    try { await act.goalSet({ session: id, action }); } catch (error) { refuse(one, error); }
   }
 
   async function dispatch(one, now, what) {
@@ -326,7 +392,7 @@ export function create(ctx) {
         });
       }
       one.text = logic.restAfter(one === box ? field.value : one.text, sent);
-      if (one === box) field.value = one.text;
+      if (one === box) { field.value = one.text; parts.rise(field); }        // the words have gone up into the conversation
       one.placed = '';
       if (what.kind !== 'aside') {
         one.files = one.files.filter((file) => !out.files.includes(file));
@@ -440,12 +506,9 @@ export function create(ctx) {
   // ---------- "/" ----------
   function takeCommand(entry) {
     const text = field.value;
-    const put = (value) => { field.value = value; box.text = value; saveSoon(); grow(); field.focus({ preventScroll: true }); field.setSelectionRange(value.length, value.length); };
     if (!entry.own) { put(logic.withCommand(text, entry.name)); if (entry.subs) slash.typed(); draw(); return; }
     put(logic.readSlash(text) ? '' : text);
-    if (entry.name === 'plan') setPlan(true);
-    else if (entry.name === 'compact') void tidy();
-    else { box.goal = entry.name === 'goal'; box.side = entry.name === 'btw'; if (box.goal && facts().plan) setPlan(false); }
+    run(entry);
     draw();
   }
 
@@ -524,6 +587,7 @@ export function create(ctx) {
     const what = next(now, block);
     const has = Boolean(field.value.trim() || box.pictures.length || box.files.length);
     drawTop(now, block);
+    trust.update({ project: now.project, session: now.session, busy: now.busy });
     drawStrip(now, block, has);
     drawChips(now);
     drawPlaceholder(now);
@@ -538,7 +602,10 @@ export function create(ctx) {
     const chosen = now.model ? kit.cleanText(now.model.name || now.model.id, 60) : now.wanted && !now.models.length ? (now.engine ? kit.cleanText(fmt.fileModelName(now.wanted), 60) : fmt.modelName(now.wanted)) : '';
     const level = logic.levelsOf(now.model).includes(now.thinking) ? now.thinking : '';
     const thinks = !level ? '' : level === 'off' ? t('composerThinkNone') : t('composerThinkWith', { level: t(`composerThink_${level}`) });
-    once('model', [chosen, thinks], () => modelPick.set({ label: chosen || t('composerModelNone'), extra: thinks, title: chosen ? t('composerModelTip', { name: [chosen, thinks].filter(Boolean).join(', ') }) : '' }));
+    // A model that is not on this Mac is always named, whatever was chosen.
+    once('model', [chosen, thinks, now.cloud], () => modelPick.set(now.cloud ? { label: now.cloud, extra: t('composerCloud'), glyph: 'globe', title: `${kit.cleanText(now.session.cloud, 160)}, ${t('composerCloud')}` }
+      : { label: chosen || t('composerModelNone'), extra: thinks, glyph: 'code:chip', title: chosen ? t('composerModelTip', { name: [chosen, thinks].filter(Boolean).join(', ') }) : '' }));
+    macSign.hidden = !now.onlyMac || Boolean(now.cloud);                   // the switch counts from the next start on
     const phase = model.statusOf(now.open);
     const told = box.sending && !now.busy ? { tone: 'accent', live: true, text: t('composerSending') }
       : now.idle && now.model?.loading ? { tone: 'accent', live: true, text: t('composerLoading') }
@@ -716,7 +783,7 @@ export function create(ctx) {
   }
 
   return {
-    el,
+    el: outer,
     update(next, change) {
       state = next;
       const key = state.ui.screen === 'session' && state.open ? state.open.id : START;
@@ -731,7 +798,7 @@ export function create(ctx) {
       slash.update({ stale: change.has('commands') && !change.all });
       if (menus.open && change.has('omlx', 'prefs', 'projects', 'session', 'live')) menus.redraw({ news: !change.has('prefs', 'projects', 'session', 'live') });
     },
-    show() { resized.observe(el); grow(); },
+    show() { resized.observe(outer); grow(); },
     hide() { resized.disconnect(); menus.close(); slash.close(); if (saving) save(); },
     focus() { field.focus({ preventScroll: true }); },
     compose: place,

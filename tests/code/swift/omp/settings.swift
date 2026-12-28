@@ -26,12 +26,19 @@ func put(_ text: String, _ url: URL) { try! Data(text.utf8).write(to: url) }
 func mode(_ url: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]) as? NSNumber)?.intValue ?? -1 }
 func object(_ text: String) -> NSDictionary { ((try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? NSDictionary) ?? [:] }
 
+/// `tools.approval` in capiz.yml. null: the owner's mode decides, whatever a project says about this tool.
+func approvals(_ more: [String: Any]) -> [String: Any] {
+    let tools = ["bash", "eval", "write", "edit", "ast_edit", "task", "computer", "debug", "dsm", "lsp", "web_search", "github", "gitlab", "generate_image",
+                 "security_scan", "tts", "learn", "manage_skill", "memory_edit", "retain"]
+    return Dictionary(uniqueKeysWithValues: tools.map { ($0, NSNull() as Any) }).merging(more) { $1 }
+}
+
 func settingsTests() {
     var p = makePlan("settings")
     let agent = p.data.appendingPathComponent("omp"), session = p.folder.appendingPathComponent("capiz.yml")
     check(OmpSettings.arguments(p) == ["--mode", "rpc-ui", "--cwd", p.project.path, "--config", session.path, "--session-dir", p.folder.path + "/omp",
                                        "--session-id", p.ompSession, "--model", "omlx/org/coder-1", "--thinking", "low",
-                                       "--append-system-prompt", agent.path + "/capiz-about.md"], "settings: arguments")
+                                       "--append-system-prompt", agent.path + "/capiz-about.md", "--no-extensions"], "settings: arguments")
 
     // Environment
     let home = work.appendingPathComponent("home").path
@@ -56,7 +63,8 @@ func settingsTests() {
     check(text(agent.appendingPathComponent("config.yml")) == OmpSettings.config, "settings: config.yml")
     check(object(text(session)) == ["startup": ["checkUpdate": false, "setupWizard": false, "quiet": true], "update": ["auto": false],
                                     "providers": ["streamFirstEventTimeoutSeconds": 0, "streamIdleTimeoutSeconds": 0],
-                                    "modelRoles": ["default": "omlx/org/coder-1"], "tools": ["approvalMode": "write", "approval": ["browser": "allow"]]], "settings: capiz.yml \(text(session))")
+                                    "modelRoles": ["default": "omlx/org/coder-1"], "task": ["maxConcurrency": 4], "memory": ["backend": "off"],
+                                    "tools": ["approvalMode": "write", "approval": approvals(["browser": "allow", "check_page": "allow"])]].merging(noStrangers) { $1 } as NSDictionary, "settings: capiz.yml \(text(session))")
     check(text(agent.appendingPathComponent("capiz-about.md")) == OmpSettings.about && OmpSettings.about.contains("not a programmer"), "settings: who it works for")
     check(["127.0.0.1", "--bind 127.0.0.1", "No 0.0.0.0"].allSatisfy(OmpSettings.about.contains), "settings: a server of the agent is for this Mac only")
     let models = agent.appendingPathComponent("models.yml"), first = text(models)
@@ -82,7 +90,7 @@ func settingsTests() {
     try? OmpSettings.write(p)
     check(text(agent.appendingPathComponent("config.yml")) == "theme: mine\n", "settings: config.yml belongs to the owner")
     check(number(models) == before, "settings: models.yml is not written again without a change")
-    check(text(session).contains("\"approvalMode\" : \"always-ask\"") && !text(session).contains("browser"), "settings: the mode of the session, which asks before each step of a browser too")
+    check(object(text(session))["tools"] as? NSDictionary == ["approvalMode": "always-ask", "approval": approvals(["browser": NSNull(), "check_page": "allow"])] as NSDictionary, "settings: the mode of the session, which asks before each step of a browser too")
     p.port = 9_000
     try? OmpSettings.write(p)
     check(text(models).contains("127.0.0.1:9000"), "settings: models.yml with the new port")
@@ -125,6 +133,67 @@ func settingsTests() {
     chmod(p.folder.path, 0o500)
     check(failure(p)?.code == .start_failed && failure(p)?.detail?.contains("capiz.yml") == true, "settings: can't write \(String(describing: failure(p)))")
     chmod(p.folder.path, 0o700)
+}
+
+/// Nothing of a project starts by itself without the owner's yes. Each of these was tried with the real omp 19.8.14.
+private let noStrangers: [String: Any] = [
+    "mcp": ["enableProjectConfig": false], "lsp": ["projectConfig": false, "localBinaries": false, "workspaceDiagnostics": false], "eval": ["py": true, "js": true],
+    "python": ["interpreter": ""], "shellPath": NSNull()
+]
+
+/// What the owner switched, and what a strange folder may not do: each changes only its own keys.
+func abilitySettingsTests() {
+    let plain = makePlan("abilities"), shell = ["HOME": work.appendingPathComponent("home").path, "PATH": "/a"], usual = object(OmpSettings.session(plain))
+    /// The keys that are not as usual.
+    func file(_ edit: (inout OmpStartPlan) -> Void) -> NSDictionary {
+        var plan = plain
+        edit(&plan)
+        let now = object(OmpSettings.session(plan)), names = Set((now.allKeys + usual.allKeys) as! [String])
+        return names.reduce(into: [String: Any]()) { if !(now[$1] as AnyObject).isEqual(usual[$1] as AnyObject) { $0[$1] = now[$1] ?? "gone" } } as NSDictionary
+    }
+    func more(_ version: String, guarded: Bool = true) -> [String] {
+        var plan = plain
+        (plan.guarded, plan.version) = (guarded, version)
+        return Array(OmpSettings.arguments(plan).dropFirst(OmpSettings.arguments(plain).count))
+    }
+    let ask: [String: Any] = ["patterns": [["match": "*", "approval": "prompt"]]], careful = approvals(["browser": "allow", "check_page": "allow", "debug": "prompt"])
+    let guarded: [String: Any] = ["tools": ["approvalMode": "write", "approval": careful]]
+    check(file { _ in } == [:], "abilities: nothing changed")
+    check(file { $0.guarded = true } == guarded as NSDictionary, "abilities: guarded \(file { $0.guarded = true })")
+    check(file { $0.guarded = true; $0.ownSettings = true } == guarded.merging(["bash": ask]) { $1 } as NSDictionary, "abilities: guarded, and the folder has settings of its own")
+    check(file { $0.trusted = true; $0.ownSettings = true } == noStrangers.filter { $0.key != "shellPath" }.mapValues { _ in "gone" } as NSDictionary, "abilities: the settings of a trusted folder count")
+    for mode in CodeMode.allCases {
+        let tools = file { $0.mode = mode; $0.checkPage = false }["tools"] as? NSDictionary
+        check(tools == ["approvalMode": mode.omp, "approval": approvals(["browser": mode == .askFirst ? NSNull() : "allow"])] as NSDictionary, "abilities: no look at pages, \(mode)")
+    }
+    for old in ["", "19.8.14", "19.8", "18.9.20", "19.8.15-beta"] { check(more(old) == ["--no-lsp"], "abilities: guarded with omp \(old)") }
+    for new in ["19.8.15", "19.8.20", "19.10.0", "20.0"] { check(more(new) == ["--no-lsp", "--untrusted-project"], "abilities: guarded with omp \(new)") }
+    check(more("19.8.15", guarded: false) == [], "abilities: a folder that brings nothing needs no more arguments")
+    var trusted = plain
+    trusted.trusted = true
+    check(!OmpSettings.arguments(trusted).contains("--no-extensions"), "abilities: with a yes the folder's programs run")
+    let extensions = plain.data.appendingPathComponent("omp/extensions")
+    try! FileManager.default.createDirectory(at: extensions, withIntermediateDirectories: true)
+    check(!OmpSettings.arguments(plain).contains("--extension"), "abilities: no extensions of the owner")
+    try! Data().write(to: extensions.appendingPathComponent("mine.ts"))
+    check(OmpSettings.arguments(plain).suffix(3) == ["--no-extensions", "--extension", extensions.path] && !OmpSettings.arguments(trusted).contains("--extension"), "abilities: the owner's own extensions stay")
+    try! FileManager.default.removeItem(at: extensions)
+
+    check(file { $0.onlyMac = true } == ["enabledModels": ["omlx/*"], "images": ["questionRouting": "active"]], "abilities: only this Mac")
+    let keys = ["OPENAI_API_KEY": "k", "CLAUDE_CODE_OAUTH_TOKEN": "k", "SOME_ACCESS_TOKEN": "k"], others = ["API_KEY_FILE": "/f", "EDITOR": "vi"]
+    var plan = plain
+    let before = OmpSettings.environment(plan, shell: shell.merging(others) { $1 })
+    check(OmpSettings.environment(plan, shell: shell.merging(others) { $1 }.merging(keys) { $1 }) == before.merging(keys) { $1 }, "abilities: else the owner's keys are his business")
+    plan.onlyMac = true
+    check(OmpSettings.environment(plan, shell: shell.merging(others) { $1 }.merging(keys) { $1 }) == before && before["CAPIZ_OMLX_KEY"] == canary, "abilities: only this Mac: no key but Capiz's own")
+    // `omp ps` finds the servers of the sessions by the same folders, and needs no key at all.
+    let ps = OmpSettings.quietEnvironment(data: plain.data, shell: shell.merging(others) { $1 }.merging(keys) { $1 }.merging(["CAPIZ_OMLX_KEY": "old"]) { $1 })
+    check(ps == before.filter { $0.key != "CAPIZ_OMLX_KEY" }, "abilities: for omp ps \(ps.keys.sorted())")
+
+    check(file { $0.memory = true } == ["memory": ["backend": "local"], "autolearn": ["enabled": true], "memories": ["maxRolloutsPerStartup": 0]], "abilities: memory")
+    check(file { $0.webSearch = false } == ["web_search": ["enabled": false]], "abilities: no web search")
+    check(file { $0.helpers = 1 } == ["task": ["maxConcurrency": 1]], "abilities: one helper at a time")
+    check(file { $0.skillsOff = ["pdf", "docs"] } == ["disabledExtensions": ["skill:pdf", "skill:docs"], "enabledExtensions": [String]()], "abilities: two skills off")
 }
 
 /// What omp has always got for oMLX, written out: not a letter of it changes because Capiz knows other engines too.

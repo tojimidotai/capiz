@@ -16,7 +16,8 @@ OMP_SHA=47c2af460568b8cab892eae098e7580044b381178ff5e7bf6176e1ae2679dc8d      # 
 BIN="${${CAPIZ_REAL_WORK:-$HS_ROOT/.cache/test-bin/real}:A}"; TEST_BIN="$HS_ROOT/.cache/test-bin"
 [[ "$BIN" == "${TEST_BIN:A}"/?* ]] || { echo "✗ CAPIZ_REAL_WORK must be a folder inside $TEST_BIN"; exit 1; }
 rm -rf "$BIN"; mkdir -p "$BIN/home" "$TMPDIR" "$CLANG_MODULE_CACHE_PATH"
-SOURCES=(CodeTypes CodeFiles CodeCenter CodeSession CodeReducer CodeStore CodeRestore CodeChecks CodePreview OmlxClient OmpFrames OmpSettings
+SOURCES=(CodeTypes CodeFiles CodeCenter CodeSession CodeReducer CodeStore CodeTrust CodeAbilities CodeServices CodeGit CodeSearch
+         CodeRestore CodeChecks CodePreview OmlxClient OmpFrames OmpSettings
          OmpProcess OmpInstall SecurityPolicy DevHarness ReadOnlyGuard GatewayAuth ControlSocket NetworkPolicy NotifyRoute SecurityRules SecurityLog ListenerOwner
          EngineSignature GatewayService CodeBridge)
 swiftc -target arm64-apple-macos14.0 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -swift-version 5 -Onone \

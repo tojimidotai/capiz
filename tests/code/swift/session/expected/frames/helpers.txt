@@ -9,6 +9,6 @@
 # cancel_subagent: true
 # phases: asleep starting idle saving working waiting working wrapping idle
 # copies: before 1, after 1
-# helper SlowOne: stopped Waiting
-# helper PageReader: done The hours are fine too.
+# helper SlowOne: stopped Waiting | HELPER-TWO waits | steps 1
+# helper PageReader: done The hours are fine too. | HELPER-ONE reads the page | steps 1
 # session: Let helpers check the page., mock-coder, low, plan false, steps 1, last 1 completed files 0

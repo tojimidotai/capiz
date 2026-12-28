@@ -71,6 +71,15 @@ protocol CodeSessioning: AnyObject {
     /// The files of `request` and later were set back: the conversation follows, its items are `gone`, its text becomes a draft.
     /// nil: only the files came back, the conversation stays as it is.
     @MainActor func wentBack(to request: Int?, entry: String?) async
+
+    /// Settings, skills, servers, rules or the word about the folder have changed: a new omp before the next request, never during one.
+    @MainActor func renew()
+    /// What the agent saw in a step; the first one has the number 0.
+    func picture(_ item: String, _ n: Int) -> CodeImage?
+}
+extension CodeSessioning {
+    @MainActor func renew() {}
+    func picture(_ item: String, _ n: Int) -> CodeImage? { nil }
 }
 
 /// What a session asks the center for. A session holds it weakly.
@@ -82,6 +91,11 @@ protocol CodeSessionHost: AnyObject {
     @MainActor func isRight(_ plan: OmpStartPlan) async -> Bool
     /// omp wants to show a web page: the owner decides.
     func openLink(_ url: URL)
+    /// Capiz's own tool for the agent. `path` as the model wrote it; without one the page of the preview, else index.html. It always answers.
+    @MainActor func checkPage(_ path: String?, for session: String) async -> CodeToolAnswer
+}
+extension CodeSessionHost {
+    @MainActor func checkPage(_ path: String?, for session: String) async -> CodeToolAnswer { CodeToolAnswer(text: "Capiz can't look at pages here.", isError: true) }
 }
 
 // MARK: - Things to say outside the page
@@ -117,9 +131,16 @@ final class CodeCenter: CodeSessionHost {
         var restore: CodeRestoring
         var preview: CodePreviewing
         var session: (CodeSessionInfo, CodeSessionHost) -> CodeSessioning
+        // Without one of these its commands say `not_now`.
+        var abilities: CodeAbilities? = nil
+        var services: CodeServices? = nil
+        var git: CodeGit? = nil
+        /// For `services`: `OmpSettings.quietEnvironment`.
+        var environment: () async -> [String: String] = { [:] }
     }
 
     private let store: CodeStoring, omp: OmpInstalling, omlx: OmlxFinding, restore: CodeRestoring, preview: CodePreviewing
+    private let abilities: CodeAbilities?, services: CodeServices?, git: CodeGit?, environment: () async -> [String: String]
     private let makeSession: (CodeSessionInfo, CodeSessionHost) -> CodeSessioning
 
     /// Gives a batch to the page (`CodeBridge.push`).
@@ -151,6 +172,8 @@ final class CodeCenter: CodeSessionHost {
     private var timed = Set<String>()                   // sessions with a running idle timer
     private var ports: [String: Set<Int>] = [:]         // the servers that were offered, by project
     private var previewed: String?
+    /// What the folders of the projects bring along, as it was at the last look. The inner nil: nothing that acts by itself.
+    private var looks: [String: CodeTrust.Look?] = [:]
 
     private var outbox = CodeOutbox()
     private(set) var seq = 0
@@ -160,6 +183,7 @@ final class CodeCenter: CodeSessionHost {
 
     init(_ parts: Parts) {
         store = parts.store; omp = parts.omp; omlx = parts.omlx; restore = parts.restore; preview = parts.preview
+        abilities = parts.abilities; services = parts.services; git = parts.git; environment = parts.environment
         makeSession = parts.session
         omp.onChange = { [weak self] in self?.emit(.omp($0)) }
         omlx.onChange = { [weak self] in self?.emit(.omlx($0)) }
@@ -186,6 +210,7 @@ final class CodeCenter: CodeSessionHost {
     func hello(active: Bool = true) -> CodeHello {
         if active { start() }
         if active, ![.ready, .loading, .searching].contains(omlx.state.state) { Task { @MainActor [omlx] in _ = await omlx.find(port: nil) } }
+        if active { lookSoon(store.projects.map(\.id)) }
         connected = true
         watched = nil
         outbox.keep { if case .draft = $0 { return true } else { return false } }       // all the rest is in this answer
@@ -200,6 +225,7 @@ final class CodeCenter: CodeSessionHost {
         guard let id else { look(at: nil); return nil }
         guard let found = info(id) else { throw CodeError(.not_now) }
         look(at: id)
+        lookSoon([found.project])
         // Capiz ended in the middle of its last request: the object finds out what became of it, and says so after this answer.
         if found.error == .was_closed { _ = try session(id) }
         if found.unread { change(id) { $0.unread = false } }
@@ -271,10 +297,12 @@ final class CodeCenter: CodeSessionHost {
 
     func setPrefs(_ edit: (inout CodePrefs) -> Void) -> CodePrefs {
         var prefs = store.prefs
-        let old = prefs.model
+        let old = prefs
         edit(&prefs)
         store.prefs = prefs
-        if prefs.model != old { onModel() }
+        if prefs.model != old.model { onModel() }
+        func start(_ prefs: CodePrefs) -> [AnyHashable] { [prefs.contextCap, prefs.onlyMac, prefs.webSearch, prefs.helpers, prefs.checkPage, prefs.memory] }
+        if start(prefs) != start(old) { renew() }       // the others are for new sessions, or for Capiz alone
         return prefs
     }
 
@@ -306,6 +334,7 @@ final class CodeCenter: CodeSessionHost {
         guard !project.missing else { return project }
         project.copiesWhy = restore.why(project)
         project.copies = project.copiesWhy == nil ? .ok : .none
+        if let look = looks[project.id] ?? nil { (project.trust, project.brings) = (word(on: look, project.id), look.brings) }
         return project
     }
 
@@ -332,6 +361,7 @@ final class CodeCenter: CodeSessionHost {
         let project = dressed(try store.addProject(folder).get())
         store.prefs.lastProject = project.id
         emit(.project(project))
+        lookSoon([project.id])
         return project
     }
 
@@ -343,6 +373,7 @@ final class CodeCenter: CodeSessionHost {
         await end(sessions)
         if previewed == id { closePreview() }
         ports[id] = nil
+        looks.removeValue(forKey: id)
         store.removeProject(id)
         if store.prefs.lastProject == id { store.prefs.lastProject = nil }
         Task { @MainActor [restore] in await restore.removeAll(project: id) }
@@ -363,6 +394,50 @@ final class CodeCenter: CodeSessionHost {
 
     private func reportProject(_ id: String) {
         if let project = try? project(id) { emit(.project(project)) }
+    }
+
+    // MARK: - What a folder brings along
+
+    /// The owner's answer counts only for exactly what was there when he gave it.
+    private func word(on look: CodeTrust.Look, _ project: String) -> CodeTrustWord {
+        guard let said = store.trust(project), said.print == look.print else { return .ask }
+        return said.use ? .yes : .no
+    }
+
+    /// Not on the main thread: it can be a lot to read.
+    private static func look(into folder: URL) async -> CodeTrust.Look? {
+        await withCheckedContinuation { done in DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: CodeTrust.look(folder)) } }
+    }
+
+    private func lookSoon(_ projects: [String]) {
+        Task { @MainActor [weak self] in for project in projects { await self?.lookAgain(project) } }
+    }
+
+    @MainActor private func lookAgain(_ project: String) async {
+        if let folder = try? folder(project) { learn(await CodeCenter.look(into: folder), of: project) }
+    }
+
+    /// Something is new: the page hears it, and an omp that runs starts again before its next request. The one of `asker` is just being started with it.
+    private func learn(_ look: CodeTrust.Look?, of project: String, for asker: String? = nil) {
+        let isFirst = !looks.keys.contains(project), old: CodeTrust.Look? = looks[project] ?? nil
+        looks.updateValue(look, forKey: project)
+        guard old != look else { return }
+        reportProject(project)
+        guard !isFirst else { return }
+        renew { $0.project == project && $0.id != asker }
+        emit(.abilities)
+    }
+
+    /// The answer is about the last look, which is what the page has shown, and not about something that has come since then.
+    @MainActor func setTrust(_ id: String, use: Bool) async throws -> CodeProject {
+        _ = try folder(id)
+        guard let look = looks[id] ?? nil else { throw CodeError(.not_now) }
+        store.setTrust(id, CodeTrustSaid(use: use, print: look.print))
+        renew { $0.project == id && (use || $0.guarded != true) }
+        reportProject(id)
+        emit(.abilities)
+        await lookAgain(id)
+        return try project(id)
     }
 
     // MARK: - Sessions
@@ -552,13 +627,25 @@ final class CodeCenter: CodeSessionHost {
             if server.other != nil, let problem = await omlx.other?.stillThere(at: server.port, seconds: CodeCenter.patience) { throw CodeError(problem == .busy ? .busy : .omlx_off) }
             if !server.own, server.other == nil, let problem = await omlx.stillThere(at: server.port, seconds: CodeCenter.patience) { throw CodeError(problem) }
             // The engine was changed meanwhile. Both the choice and what was found have to be those of the look above: else omp would ask at the port of the one before.
-            let now = omlx.state
-            guard now.port == server.port, (now.own == true) == server.own, now.other == server.other, omlx.own.map({ $0.isChosen == server.own }) != false,
-                  omlx.other?.who == server.other else { throw CodeError(.omlx_off) }
+            func isSame() -> Bool {
+                let now = omlx.state
+                return now.port == server.port && (now.own == true) == server.own && now.other == server.other && omlx.own.map { $0.isChosen == server.own } != false
+                    && omlx.other?.who == server.other
+            }
+            guard isSame() else { throw CodeError(.omlx_off) }
+            // Before every start, and as late as possible: what was in the folder a moment ago says nothing.
+            let brought = await CodeCenter.look(into: project)
+            guard isSame() else { throw CodeError(.omlx_off) }
+            learn(brought, of: info.project, for: id)
+            let trusted = brought.map { word(on: $0, info.project) == .yes } ?? false
+            let prefs = store.prefs
             return .success(OmpStartPlan(program: program, data: store.folder, project: project, folder: folder, ompSession: conversation, mode: info.mode,
                                          model: info.model, thinking: info.thinking, models: models, port: server.port,
-                                         contextCap: store.prefs.contextCap, key: key ?? (omlx.mayHaveKey ? store.withKey { $0 } ?? "" : ""), own: server.own,
-                                         other: server.other))
+                                         contextCap: prefs.contextCap, key: key ?? (omlx.mayHaveKey ? store.withKey { $0 } ?? "" : ""), own: server.own,
+                                         other: server.other, version: omp.state.version ?? "", guarded: brought != nil && !trusted, trusted: trusted,
+                                         ownSettings: brought?.ownSettings == true,
+                                         onlyMac: prefs.onlyMac, webSearch: prefs.webSearch, helpers: prefs.helpers, checkPage: prefs.checkPage,
+                                         memory: prefs.memory, skillsOff: store.skillsOff))
         } catch {
             let error = error as? CodeError ?? CodeError(.start_failed)
             Log.info("code: no start, \(error.code.rawValue)")
@@ -614,11 +701,16 @@ final class CodeCenter: CodeSessionHost {
     /// The open question, for the check whether an answer allows something.
     func ask(_ id: String, _ ask: String) -> CodeAsk? { running[id]?.asks.first { $0.id == ask } }
 
-    @MainActor func answer(_ id: String, _ ask: String, _ reply: CodeReply) async throws {
+    /// `because`: why not, in the owner's words. They go to the agent as a message, right after the refusal.
+    @MainActor func answer(_ id: String, _ ask: String, _ reply: CodeReply, because: String? = nil) async throws {
         let session = try session(id)
         guard let open = session.asks.first(where: { $0.id == ask }) else { throw CodeError(.ask_gone) }
         guard CodeCenter.fits(reply, open) else { throw CodeError(.bad_request) }
         try await session.answer(ask, reply)
+        guard let because = because?.trimmingCharacters(in: .whitespacesAndNewlines), !because.isEmpty else { return }
+        // Only words: with "/" in front omp would take them for a command. The refusal counts in any case; if they can't be sent, they go to the composer.
+        let words = because.hasPrefix("/") ? "No: " + because : because
+        do { _ = try await send(id, CodeMessage(text: words)) } catch { emit(.draft(session: id, text: because)) }
     }
 
     private static func fits(_ reply: CodeReply, _ ask: CodeAsk) -> Bool {
@@ -711,6 +803,7 @@ final class CodeCenter: CodeSessionHost {
         guard [.idle, .asleep, .broken].contains(info.phase), let last = info.last, told[info.id] != last.request else { return }
         told[info.id] = last.request
         reportProject(info.project)
+        lookSoon([info.project])                        // the agent may have written settings, programs or servers into it
         // Who pressed "Stop" knows it.
         guard last.state != .stopped || info.phase == .broken else { return }
         let good = last.state == .completed && info.phase != .broken
@@ -855,6 +948,127 @@ final class CodeCenter: CodeSessionHost {
     /// For skills, connected tools and omp's own settings.
     var ompFolder: URL { store.folder.appendingPathComponent("omp", isDirectory: true) }
 
+    /// `CodeSession` calls it one at a time. The path comes from the model, and what the page says from the page: both are only text.
+    @MainActor func checkPage(_ path: String?, for session: String) async -> CodeToolAnswer {
+        guard let info = info(session), let project = try? present(info.project) else {
+            return CodeToolAnswer(text: "The folder of this project is not there any more.", isError: true)
+        }
+        let root = URL(fileURLWithPath: project.path, isDirectory: true)
+        var page = path?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if page.isEmpty { page = (previewed == project.id ? preview.state.path : nil) ?? "index.html" }
+        // Two ways to write it that models like.
+        if page.hasPrefix("./") { page = String(page.dropFirst(2)) } else if page.hasPrefix("/") { page = CodeFiles.relative(page, to: root) ?? page }
+        guard CodeFiles.opens(page, in: root) == .page else {
+            return CodeToolAnswer(text: "There is no page \(CodeAbilities.line(page, 200)) in this project. The path has to be that of an .html file inside it.", isError: true)
+        }
+        return CodeToolAnswer(text: CodeCenter.words(on: await preview.probe(project, path: page), CodeAbilities.line(page, 200)))
+    }
+
+    /// Each finding is a line of its own, that is how the page shows them.
+    private static func words(on seen: CodePageProbe, _ page: String) -> String {
+        let most = 10, phone = 390                      // as wide as the web view of `probe`
+        var lines = seen.opened ? [] : ["\(page) did not open."]
+        if !seen.missing.isEmpty {
+            let files = seen.missing.prefix(most).map { CodeAbilities.line($0, 200) } + (seen.missing.count > most ? ["and \(seen.missing.count - most) more"] : [])
+            lines.append((seen.missing.count == 1 ? "This file did not load: " : "These files did not load: ") + files.joined(separator: ", "))
+        }
+        lines += seen.errors.prefix(most).map { (seen.opened ? "Script error: " : "") + CodeAbilities.line($0, 300) }
+        if seen.opened, seen.width > phone + 1 { lines.append("The page is \(seen.width) points wide on a phone that has \(phone).") }
+        return lines.isEmpty ? "\(page) opens, all its files load, there are no script errors, and it fits a phone." : lines.joined(separator: "\n")
+    }
+
+    // MARK: - Abilities
+
+    /// omp reads all of it only when it starts, so whoever runs starts again before the next request.
+    private func renew(_ isConcerned: @escaping (CodeSessionInfo) -> Bool = { _ in true }) {
+        Task { @MainActor [weak self] in self?.running.values.filter { isConcerned($0.info) }.forEach { $0.renew() } }
+    }
+
+    /// Without a project it counts for all of them.
+    private func changed(in project: String? = nil) {
+        renew { project == nil || $0.project == project }
+        emit(.abilities)
+    }
+
+    private func need<T>(_ part: T?) throws -> T {
+        guard let part else { throw CodeError(.not_now) }
+        return part
+    }
+
+    @MainActor func abilities(_ id: String?) async throws -> CodeAbilitiesList {
+        let abilities = try need(abilities)
+        if let id, !looks.keys.contains(id) { await lookAgain(id) }
+        let project = try id.map(project), folder = try id.map(folder)
+        return CodeAbilitiesList(skills: abilities.skills(project: folder, off: store.skillsOff), servers: abilities.servers(project: folder),
+                                 trust: project?.trust, brings: project?.brings)
+    }
+
+    func setSkill(_ name: String, on: Bool) {
+        store.skillsOff = store.skillsOff.filter { $0 != name } + (on ? [] : [name])
+        changed()
+    }
+
+    func addServer(_ server: CodeServer) throws { try need(abilities).add(server); changed() }
+    func setServer(_ name: String, on: Bool) throws { try need(abilities).set(name, on: on); changed() }
+    func removeServer(_ name: String) throws { try need(abilities).remove(name); changed() }
+
+    /// Without a project the owner's own, for all of them.
+    func rules(_ id: String?) throws -> CodeRules { try need(abilities).rules(id.map(folder)) }
+    func setRules(_ id: String?, _ text: String) throws -> CodeRules {
+        let rules = try need(abilities).setRules(id.map(folder), text)
+        changed(in: id)
+        return rules
+    }
+
+    func lessons(_ id: String) throws -> [CodeLesson] { try need(abilities).lessons(folder(id)) }
+    func forget(_ id: String, _ lesson: String) throws -> Bool {
+        let isGone = try need(abilities).forget(folder(id), lesson)
+        if isGone { changed(in: id) }
+        return isGone
+    }
+
+    /// Without omp there is nobody to ask.
+    @MainActor func runningServices() async throws -> [CodeService] {
+        let services = try need(services)
+        guard omp.state.version != nil else { return [] }
+        let places = store.projects.compactMap { project in (try? folder(project.id)).map { (id: project.id, path: $0.path) } }
+        return try await services.list(seat()).map { service in
+            var service = service
+            let path = (service.folder as NSString).expandingTildeInPath
+            service.project = places.first { $0.path == path }?.id
+            return service
+        }
+    }
+
+    @MainActor func stopService(_ name: String, folder: String) async throws -> Bool {
+        let stopped = try await need(services).stop(name, folder: folder, seat())
+        if stopped { emit(.abilities) }
+        return stopped
+    }
+
+    @MainActor private func seat() async throws -> CodeServices.Seat {
+        CodeServices.Seat(program: try await omp.verified().get(), neutral: store.folder.appendingPathComponent("neutral", isDirectory: true), environment: await environment())
+    }
+
+    // MARK: - Looking things up, and versions
+
+    func find(_ text: String) -> CodeFindings { CodeSearch.find(text, in: store) }
+
+    func picture(_ id: String, _ item: String, _ n: Int) throws -> CodeImage { try need(session(id).picture(item, n)) }
+
+    @MainActor func versions(_ id: String) async throws -> CodeGitState { try await need(git).look(folder(id)).get() }
+
+    /// Both only while nothing works in the folder: half a change is no version.
+    @MainActor func beginVersions(_ id: String, text: String? = nil) async throws -> CodeGitState {
+        guard !isBusy(id) else { throw CodeError(.other_running) }
+        return try await need(git).begin(folder(id), text: text).get()
+    }
+
+    @MainActor func saveVersion(_ id: String, _ text: String) async throws -> CodeGitState {
+        guard !isBusy(id) else { throw CodeError(.other_running) }
+        return try await need(git).save(folder(id), text: text).get()
+    }
+
     // MARK: - Quit
 
     /// nil: nothing works, so nobody has to be asked.
@@ -932,6 +1146,7 @@ struct CodeOutbox {
         case .aside(let session, let id, _, _, _): return "aside \(session) \(id)"
         case .draft(let session, _, _): return "draft \(session)"
         case .restore(let project): return "restore \(project)"
+        case .abilities: return "abilities"
         }
     }
 

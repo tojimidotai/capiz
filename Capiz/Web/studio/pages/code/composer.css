@@ -16,6 +16,10 @@ html.hs-studio .hs-code-comp-status { display: flex; flex: 0 1 auto; min-width: 
 html.hs-studio .hs-code-comp-status > .hs-code-status { display: block; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
 html.hs-studio .hs-code-comp-status > .hs-code-status::before { display: inline-block; margin-inline-end: 6px; }
 
+/* "Only this Mac": no other model can answer. */
+html.hs-studio .hs-code-comp-mac { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--hs-text-2); white-space: nowrap; }
+html.hs-studio .hs-code-comp-mac > .hs-k-icon { color: var(--hs-text-3); }
+
 /* ---------- 3. What has to be known, what goes along ---------- */
 html.hs-studio .hs-code-comp-strip { display: grid; flex: none; gap: 6px; padding: 8px 12px 0; }
 html.hs-studio .hs-code-comp-line { --tone: var(--hs-accent); --tone-text: var(--hs-accent-text); display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 30px; padding: 3px 6px 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tone) 11%, transparent); color: var(--hs-text); font-size: calc(12px * var(--hs-z)); line-height: 1.4; }
@@ -60,13 +64,16 @@ html.hs-studio .hs-code-comp-send > .hs-k-spinner { border-color: color-mix(in s
 
 /* ---------- 5. The list behind "/" ---------- */
 html.hs-studio .hs-code-comp-slash { position: absolute; bottom: calc(100% + 7px); left: -1px; z-index: 6; box-sizing: border-box; grid-template-rows: minmax(0, 1fr) auto; width: min(340px, 100%); max-height: min(440px, var(--comp-room, 440px)); margin: 0; padding: 5px; border: 1px solid var(--hs-border); border-radius: 10px; background: var(--hs-surface-raised); box-shadow: var(--hs-shadow-3, var(--hs-shadow-2)); }
-html.hs-studio .hs-code-comp-slash-list { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+/* Without a scroll bar, as the conversation: WebKit laid the rows out below it. */
+html.hs-studio .hs-code-comp-slash-list { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row { min-height: 28px; }
 html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row:hover:not([aria-selected="true"]) { background: none; }
 html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row[aria-selected="true"] { background: var(--hs-current); color: var(--hs-text); }
 html.hs-studio .hs-code-pop.hs-code-comp-slash .hs-code-menu-row[aria-selected="true"] > .hs-code-menu-hint { color: var(--hs-text); }
 html.hs-studio .hs-code-comp-slash .hs-code-menu-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.hs-studio .hs-code-comp-slash .hs-code-menu-hint { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Capiz asks before this one goes out. */
+html.hs-studio .hs-code-comp-asks { position: relative; display: grid; flex: none; color: var(--hs-text-3); }
 html.hs-studio .hs-code-comp-slash-note { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 4px 9px; color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.4; }
 html.hs-studio .hs-code-comp-slash-note > .hs-k-icon { flex: none; color: var(--hs-warn-text); }
 html.hs-studio .hs-code-comp-slash-note > .hs-k-btn { flex: none; margin-inline-start: auto; }
@@ -78,6 +85,8 @@ html.hs-studio .hs-code-pop.hs-code-comp-menu { margin: 0; }
 /* A row that can't be used now stays readable: its words say why. */
 html.hs-studio .hs-code-pop:is(.hs-code-comp-menu, .hs-code-comp-slash) .hs-code-menu-row:disabled { background: none; color: var(--hs-text-3); opacity: 1; }
 html.hs-studio .hs-code-pop:is(.hs-code-comp-menu, .hs-code-comp-slash) .hs-code-menu-row:disabled :is(small, .hs-k-icon) { color: var(--hs-text-3); }
+html.hs-studio .hs-code-pop .hs-code-comp-cloud { display: flex; gap: 10px; color: var(--hs-text); }
+html.hs-studio .hs-code-comp-cloud > .hs-k-icon { flex: none; margin-top: 1px; color: var(--hs-warn-text); }
 html.hs-studio .hs-code-comp-many { max-height: min(290px, 38vh); overflow: hidden auto; overscroll-behavior: contain; }
 html.hs-studio .hs-code-comp-think { display: grid; gap: 6px; padding: 2px 6px 4px; }
 html.hs-studio .hs-code-comp-think > .hs-k-seg { display: flex; flex-wrap: wrap; }
@@ -94,7 +103,8 @@ html.hs-studio .hs-code-comp-bar > i { position: absolute; inset: 0 auto 0 0; wi
 /* The side panel is open: the least important words go first. */
 @container hs-code-talk (max-width: 640px) {
   html.hs-studio .hs-code-comp-when > :is(.hs-code-pick-label, .hs-k-icon:last-child) { display: none; }
-  html.hs-studio .hs-code-comp-top > .hs-code-pick > .hs-code-pick-extra { display: none; }
+  html.hs-studio .hs-code-comp-top > .hs-code-pick > .hs-code-pick-extra,
+  html.hs-studio .hs-code-comp-mac > span:not(.hs-k-icon) { display: none; }
 }
 @container hs-code-talk (max-width: 600px) {
   html.hs-studio .hs-code-comp.is-steering .hs-code-comp-short > .hs-code-pick-label { display: none; }

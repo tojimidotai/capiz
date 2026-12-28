@@ -23,9 +23,12 @@ export function create(ctx) {
     try { if (await page.addProject()) page.compose({ text: '', append: true }); } finally { me.set({ busy: false }); }
   } });
   const toolsButton = kit.button({ icon: 'settings', title: t('startTools'), onClick: () => tools.open() });
+  // The header with these two is only there in a conversation.
+  const search = kit.button({ label: t('startSearch'), icon: 'search', kind: 'plain', title: t('startSearchTitle'), onClick: () => page.openSearch('') });
+  const abilities = kit.button({ label: t('startAbilities'), icon: 'spark', kind: 'plain', title: t('startAbilitiesTitle'), onClick: () => page.openAbilities('skills') });
   const empty = h('p', { class: 'hs-code-start-empty', text: t('startEmpty') });
   toolsButton.el.classList.add('hs-code-start-gear');
-  const head = h('div', { class: 'hs-code-start-row' }, caption, h('span', { class: 'hs-code-grow' }), empty, updating.el, toolsButton.el, add.el);
+  const head = h('div', { class: 'hs-code-start-row' }, caption, h('span', { class: 'hs-code-grow' }), empty, updating.el, search.el, abilities.el, toolsButton.el, add.el);
   const el = h('div', { class: 'hs-code-view hs-code-start-view' }, h('div', { class: 'hs-code-start-hello' }, title, note), setup.el, head, projects.el);
 
   const foot = h('div', { class: 'hs-code-start-foot', role: 'group', aria: { label: t('startIdeas') } }, h('div', { class: 'hs-code-start-ideas' },
@@ -48,7 +51,8 @@ export function create(ctx) {
       head.hidden = missing && !have;
       caption.textContent = t(missing ? 'startAll' : 'startCarryOn');
       caption.hidden = !have;
-      toolsButton.el.hidden = missing;
+      for (const one of [abilities, toolsButton]) one.el.hidden = missing;
+      search.el.hidden = missing || !state.sessions.length;
       add.set({ kind: have ? 'secondary' : 'primary' });
       updating.el.hidden = !update;
       const text = { looking: 'startToolsLooking', checking: 'startToolsChecking', failed: 'startOmpFailed' }[state.omp.state] || 'startOmpLoad';

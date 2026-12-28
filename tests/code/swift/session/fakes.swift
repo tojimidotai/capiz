@@ -154,18 +154,24 @@ final class FakeHost: CodeSessionHost {
     var models = ["mock-coder", "big", "gone"], own = false, other: CodeOther?
     /// Runs while the plan is on its way to the session.
     var during: (() -> Void)?
+    var edit: (inout OmpStartPlan) -> Void = { _ in }
     @MainActor func startPlan(for id: String) async -> Result<OmpStartPlan, CodeError> {
         eq(session?.info.phase, .starting, "the phase when the plan is asked for")
         if let problem { return .failure(CodeError(problem, detail: why)) }
         let place = URL(fileURLWithPath: "/")
         during?()
-        return .success(OmpStartPlan(program: place, data: place, project: place, folder: place, ompSession: id, mode: .askFirst, model: "", thinking: "low",
-                                     models: models.map { CodeModel(id: $0, name: $0, loaded: true, loading: false, sees: true, context: 8_192, thinking: ["low"]) }, port: 8000, contextCap: 131_072, key: "not-a-key", own: own, other: other))
+        var plan = OmpStartPlan(program: place, data: place, project: place, folder: place, ompSession: id, mode: .askFirst, model: "", thinking: "low",
+                                     models: models.map { CodeModel(id: $0, name: $0, loaded: true, loading: false, sees: true, context: 8_192, thinking: ["low"]) }, port: 8000, contextCap: 131_072, key: "not-a-key", own: own, other: other)
+        edit(&plan)
+        return .success(plan)
     }
     func openLink(_ url: URL) { links.append(url) }
     /// Before a request: does the model still read as much as omp was told? `looking` runs in the middle of finding that out.
     var right = true, looks = 0, looking: (() async -> Void)?
     @MainActor func isRight(_ plan: OmpStartPlan) async -> Bool { looks += 1; await looking?(); return right }
+    /// Capiz's own look at a page of the project.
+    var pages: [String?] = [], page: ((String?) async -> CodeToolAnswer)?
+    @MainActor func checkPage(_ path: String?, for session: String) async -> CodeToolAnswer { pages.append(path); return await page?(path) ?? CodeToolAnswer(text: "Fine.") }
 }
 
 /// What the page would show if it knew only the events. At any time it must be the same as what a new page gets in its snapshot.

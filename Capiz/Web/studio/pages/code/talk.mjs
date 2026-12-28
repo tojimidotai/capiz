@@ -4,19 +4,30 @@
 // While it works only the newest request changes; the lines above it are not touched (talk-model.mjs, followTalks).
 
 import * as model from './model.mjs';
+import { EASE } from './motion.mjs';
 import { checkWords, endOf, followTalks, helpOf, logOf, offerOf, repeatOf, talksOf, workOf } from './talk-model.mjs';
+import { createCopy } from './talk-copy.mjs';
 import { createEnd } from './talk-end.mjs';
 import { createLog } from './talk-log.mjs';
 import { createProse } from './talk-prose.mjs';
 import { createSaid, place } from './talk-said.mjs';
+import { createShots } from './talk-shots.mjs';
 import { createWork } from './talk-work.mjs';
 
 const ROOM = 40;                                                     // earlier requests shown at once
 const PAGE = 200;                                                    // items fetched at once (the most the bridge gives)
 const NO_COPY_YET = new Set(['starting', 'saving']);
 
-export function create(ctx) {
-  const { kit, h, t, fmt, parts, act, page, scroll, state, slots } = ctx;
+export function create(frame) {
+  const { kit, h, t, fmt, parts, act, page, scroll, state, slots } = frame;
+  /** For all parts of the conversation: copying, pictures, and whether something can be seen (a dot does not start out of sight). */
+  const ctx = {
+    ...frame, copy: createCopy(frame), shots: createShots(frame),
+    inSight(node) {
+      const [a, b] = [node.getBoundingClientRect(), scroll.el.getBoundingClientRect()];
+      return a.height > 0 && a.top >= b.top && a.bottom <= b.bottom && !(state.ui.side.open && page.narrow());
+    },
+  };
 
   // ---------- what buttons do ----------
   const projectOf = () => state.projects.find((entry) => entry.id === state.open?.session?.project) || null;
@@ -54,6 +65,8 @@ export function create(ctx) {
   };
   const help = {
     carryOn,
+    review: (button) => send({ text: t('talkSayReview') }, button),
+    saveVersion: () => saveVersion(),
     does: (code) => DOES[helpOf(code, page.other())]?.() || null,
     button(does, code, { kind = 'secondary', label = '' } = {}) {
       const what = DOES[does]?.();
@@ -83,7 +96,9 @@ export function create(ctx) {
     const log = createLog(ctx, { card: true });
     const prose = createProse(ctx);
     const caption = h('p', { class: 'hs-code-caption', text: t('talkOwnWords') });
-    const words = h('div', { class: 'hs-code-talk-answer' }, caption, prose.el);
+    let answer = '';
+    const take = ctx.copy.words(() => answer);
+    const words = h('div', { class: 'hs-code-talk-answer' }, caption, prose.el, take.el);
     const after = h('div', { class: 'hs-code-view' });
     const made = new Map();
     let entries = [];
@@ -91,16 +106,18 @@ export function create(ctx) {
     let ended = '';
     const fold = parts.disclose(foldButton, log.el, { onChange: (open) => { if (open) log.draw(entries, state.open?.id); } });
 
-    /** look: { running, broken, timed (its card says how long it took), answer (shown here), own (with the caption), skip: Set of notice ids, help: buttons in notices, copy(item) } */
+    /** look: { running, broken, timed (its card says how long it took), answer (shown here), own (with the caption), skip: Set of notice ids, help: buttons in notices, copy(item), moves: what is new here may move } */
     function update(talk, work, look) {
       if (talk.key !== key) { key = talk.key; made.clear(); fold.set(false); }
       const first = [];
       const last = [];
+      const fresh = [];
       let begun = false;
       for (const item of talk.items) {
         if (item.kind === 'step' || item.kind === 'answer') begun = true;
         if ((item.kind !== 'user' && item.kind !== 'notice') || look.skip?.has(item.id) || (look.hideFirst && item === talk.first)) continue;
         let piece = made.get(item.id);
+        if (!piece) fresh.push(item.id);
         if (!piece || piece.item !== item) {
           piece = { item, ...(item.kind === 'user' ? pieces.bubble(item, { told: item !== talk.first }) : pieces.notice(item)) };
           made.set(item.id, piece);
@@ -111,6 +128,7 @@ export function create(ctx) {
       }
       place(before, first); before.hidden = !first.length;
       place(after, last); after.hidden = !last.length;
+      if (look.moves) for (const id of fresh) made.get(id).arrive?.();
       entries = look.running ? [] : logOf(talk, work.answer);
       foldButton.hidden = !entries.length;
       if (!entries.length) fold.set(false);
@@ -127,6 +145,8 @@ export function create(ctx) {
         foldButton.querySelector('b').textContent = [ms >= 1000 ? t('talkWorked', { time: fmt.duration(ms / 1000) }) : '', work.steps ? t('talkSteps', { count: work.steps }) : '', work.helpers ? t('talkHelpers', { count: work.helpers }) : ''].filter(Boolean).join(' · ') || t('talkFolded');
       }
       prose.set(look.answer);
+      answer = look.answer?.text.trim() || '';
+      take.el.hidden = !look.answer?.done;
       words.hidden = prose.el.hidden;
       caption.hidden = !look.own;
     }
@@ -238,6 +258,8 @@ export function create(ctx) {
   const goal = pieces.goal();
   const queue = pieces.queue();
   const aside = pieces.aside();
+  const cloud = pieces.cloud();
+  slots.top.append(cloud.el);
   const fix = parts.suggest({ label: t('talkNextFix'), glyph: 'edit', onClick: () => page.compose({ text: fixText() }) });
   const explain = parts.suggest({ label: t('talkNextExplain'), onClick: () => page.compose({ text: t('talkSayExplain') }) });
   const nextUp = h('div', { class: 'hs-code-talk-next', hidden: true }, h('h2', { class: 'hs-code-caption', text: t('talkNext') }), fix, explain);
@@ -276,10 +298,56 @@ export function create(ctx) {
     return pages.get(key);
   }
 
+  // Whether a version can be saved: asked once for a finished request. `saved`: it was done here.
+  const gits = new Map();
+  const gitKey = (talk) => `${state.open.id}:${talk.request}`;
+  function gitOf(talk) {
+    const key = gitKey(talk);
+    if (!gits.has(key)) {
+      gits.set(key, null);
+      act.git({ project: state.open.session.project }).then((git) => { gits.set(key, git); redraw(key); }, () => {});      // no button then
+    }
+    return gits.get(key);
+  }
+  function redraw(key) {
+    if (!state.open?.session || !newest() || gitKey(newest()) !== key) return;
+    drawNow();
+    scroll.follow();
+  }
+  /** One line of text, then git keeps the project as it is now. */
+  async function saveVersion() {
+    const talk = newest();
+    const key = gitKey(talk);
+    const { project } = state.open.session;
+    // Something may have been saved or changed since the button came.
+    try { gits.set(key, await act.git({ project })); } catch (error) { page.fail(error); return; }
+    const isFirst = gits.get(key).state === 'none';
+    if (!isFirst && !gits.get(key).files) { redraw(key); return; }
+    const before = gits.get(key).versions?.[0]?.id;
+    const input = kit.textInput({ value: model.shortText(talk.first?.text, 72) });
+    input.el.maxLength = 200;
+    const field = kit.field({ label: t('talkVersionLabel'), help: isFirst ? t('talkVersionFirst') : t('talkVersionHelp', { count: gits.get(key).files }), control: input });
+    const done = await kit.sheet({
+      title: t('talkVersionTitle'), size: 'small', body: field,
+      actions: [{ id: 'cancel', label: t('talkVersionCancel'), kind: 'cancel' }, { id: 'save', label: t('talkVersionSave'), kind: 'primary' }],
+      onAction: async (what, sheet) => {
+        if (what !== 'save') return true;
+        const text = input.value.trim();
+        if (!text) { field.setError(t('talkVersionEmpty')); input.focus(); return false; }
+        // Return in the field is no click, and saving needs one: the next Return is on the button.
+        if (document.activeElement === input.el) { sheet.button('save').el.focus(); return false; }
+        try { const git = await act[isFirst ? 'gitBegin' : 'gitSave']({ project, text }); gits.set(key, { ...git, saved: git.versions?.[0]?.id !== before }); return true; } catch (error) { page.fail(error); return false; }
+      },
+    }).result;
+    if (done !== 'save') return;
+    redraw(key);
+    if (gits.get(key).saved) end.stamp();
+  }
+
   /** New parts come up softly, but not when the page opens. */
   function rise(node) {
     if (!drawn || parts.still || !awake) return;
-    node.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    node.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
   }
 
   let wasKind = '';
@@ -303,14 +371,14 @@ export function create(ctx) {
       const skip = new Set(talk.items.filter((item) => item.kind === 'notice' && ((kind === 'error' && item === done.failed) || (failure && item.code === failure))).map((item) => item.id));
       const hasCopy = copies && !failed && !project?.missing && (talk.result ? talk.result.point : model.isBusy(phase) && !NO_COPY_YET.has(phase));
       body.update(talk, done, {
-        running, broken: kind === 'broken', timed: kind === 'done' || kind === 'small' || kind === 'stopped', skip, help: !busy, helped: kind === 'stopped' || kind === 'broken' ? new Set(['carry-on']) : null,
+        running, moves: drawn && awake, broken: kind === 'broken', timed: kind === 'done' || kind === 'small' || kind === 'stopped', skip, help: !busy, helped: kind === 'stopped' || kind === 'broken' ? new Set(['carry-on']) : null,
         answer: kind === 'done' ? null : done.answer, own: kind === 'small' && talk.result.files > 0,
         copy: hasCopy ? 'yes' : !copies && talk.first ? 'none' : '', copyWhy: copies ? '' : page.errorText(project.copiesWhy || 'copies_none').text,
       });
     }
     end.update(kind, {
       talk, work: done, busy: model.isBusy(phase), usable: !project?.missing, canBack: copies && !project?.missing, side: state.ui.side,
-      pages: kind === 'done' && !project?.missing ? pagesOf(talk) : null, firstGone: firstGone(),
+      pages: kind === 'done' && !project?.missing ? pagesOf(talk) : null, git: kind === 'done' && !project?.missing ? gitOf(talk) : null, firstGone: firstGone(),
     });
     work.el.hidden = !working;
     if (working) work.update(open, talk);
@@ -356,13 +424,14 @@ export function create(ctx) {
   function forget() {
     session = null; followed = null; shownKey = null; drawn = false; noticed = ''; wasKind = ''; room = ROOM; ticking = false;
     slots.asks.hidden = true;
-    lines.clear(); past.replaceChildren(); end.update('', {}); work.stop(); sessionNotice.replaceChildren(); sessionNotice.hidden = true;
+    lines.clear(); past.replaceChildren(); end.update('', {}); work.stop(); if (awake) work.start(); ctx.shots.forget(); sessionNotice.replaceChildren(); sessionNotice.hidden = true;
     clock();
   }
 
   function update(now_, change) {
     const { open } = state;
     if (open?.id !== session) { forget(); session = open?.id ?? null; }
+    cloud.update(open?.session?.cloud);
     // Chosen, but its content is still on the way.
     loadingNote.hidden = !open?.loading;
     if (!open?.session || open.loading) {
@@ -422,7 +491,7 @@ export function create(ctx) {
 
   return {
     el, update, reveal,
-    show() { awake = true; clock(); },
-    hide() { awake = false; clock(); work.stop(); },
+    show() { awake = true; clock(); work.start(); ctx.shots.start(); },
+    hide() { awake = false; clock(); work.stop(); ctx.shots.stop(); },
   };
 }

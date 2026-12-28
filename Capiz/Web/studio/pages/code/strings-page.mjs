@@ -146,6 +146,9 @@ export default {
   error_ask_gone: 'This question is no longer open.',
   error_not_now: 'That is not possible right now.',
   error_need_click: 'Please click the button again.',
+  error_git_missing: "Saving versions needs Apple's Command Line Tools. They are not on this Mac yet.",
+  error_name_taken: 'There is already one with this name.',
+  error_not_yours: 'You wrote this file yourself, or another program did. Capiz leaves it as it is.',
   error_bad_request: 'Something in Capiz went wrong.',
   error_unknown: 'Something in Capiz went wrong.',
 };

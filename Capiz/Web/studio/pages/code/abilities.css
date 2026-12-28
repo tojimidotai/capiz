@@ -1,0 +1,128 @@
+/* Capiz › Code: the sheet "Abilities" (a list of its parts on the left, the chosen one on the right) and the search in all
+   conversations. Both sit in a sheet of the kit, outside the page: their root has the class hs-code-pop, which brings the tokens and
+   the resets for buttons and fields of page.css. Class names start with hs-code-abil-; every rule starts with html.hs-studio. */
+
+/* The resets for texts and lists in page.css leave out everything inside the kit, and a sheet is the kit's. */
+html.hs-studio :is(.hs-code-abil, .hs-code-abil-find) :where(p, h3, h4, ul, li) { margin: 0; padding: 0; color: inherit; font: inherit; letter-spacing: normal; list-style: none; text-transform: none; }
+
+/* ---------- The sheet ---------- */
+html.hs-studio .hs-code-abil-sheet.hs-k-sheet { container: hs-code-abil / inline-size; grid-template-rows: minmax(0, 1fr); width: min(880px, calc((100vw - var(--hs-sidebar-current, 0px)) * 0.92)); height: min(660px, calc(100vh - var(--hs-titlebar-h, 0px) - 40px)); max-height: none; }
+html.hs-studio.hs-narrow .hs-code-abil-sheet.hs-k-sheet { width: min(880px, 92vw); }
+/* The sheet's title stands above the list, in the same column. */
+html.hs-studio .hs-code-abil-sheet > .hs-k-sheet-head { position: absolute; inset: 0 auto auto 0; z-index: 1; box-sizing: border-box; width: 196px; padding: 17px 12px 0 20px; }
+html.hs-studio .hs-code-abil-sheet > .hs-k-sheet-body { overflow: hidden; padding: 0; border-radius: inherit; }
+html.hs-studio .hs-code-abil { position: relative; height: 100%; }
+html.hs-studio .hs-code-abil-frame { position: absolute; inset: 0; display: grid; grid-template: "nav pane" minmax(0, 1fr) "counts pane" auto / 196px minmax(0, 1fr); background: linear-gradient(90deg, var(--hs-surface-sunken) 195px, var(--hs-sep) 195px 196px, transparent 196px); }
+html.hs-studio .hs-code-pop .hs-code-abil-close { position: absolute; top: 14px; right: 14px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--hs-hover); color: var(--hs-text-2); }
+html.hs-studio .hs-code-pop .hs-code-abil-close:is(:hover, :focus-visible) { background: var(--hs-press); color: var(--hs-text); }
+
+/* The list of parts. */
+html.hs-studio .hs-code-abil-nav { grid-area: nav; display: grid; align-content: start; gap: 2px; min-height: 0; overflow: hidden auto; padding: 54px 10px 12px; }
+html.hs-studio .hs-code-pop .hs-code-abil-tab { display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 10px; border-radius: 7px; color: var(--hs-text-2); font: 500 calc(13px * var(--hs-z))/1.25 var(--hs-font); }
+html.hs-studio .hs-code-pop .hs-code-abil-tab:hover { background: var(--hs-hover); color: var(--hs-text); }
+html.hs-studio .hs-code-pop .hs-code-abil-tab[aria-selected="true"] { background: var(--hs-current); color: var(--hs-text); }
+html.hs-studio .hs-code-abil-tab > .hs-k-icon { flex: none; }
+html.hs-studio .hs-code-abil-tab[aria-selected="true"] > .hs-k-icon { color: var(--hs-accent-text); }
+html.hs-studio .hs-code-abil-tab > span:not(.hs-k-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-abil-mark { flex: none; width: 8px; height: 8px; margin-inline-start: auto; border-radius: 50%; background: var(--hs-warn); }
+html.hs-studio .hs-code-pop .hs-code-abil-counts { grid-area: counts; display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px 6px 20px; color: var(--hs-text-2); font: calc(11.5px * var(--hs-z))/1.35 var(--hs-font); }
+html.hs-studio .hs-code-abil-counts > .hs-k-icon { flex: none; color: var(--hs-ok-text); }
+
+/* The chosen part: its name with one line, then what is in it. */
+html.hs-studio .hs-code-abil-pane { grid-area: pane; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; outline: none; }
+html.hs-studio .hs-code-abil-pane > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding: 14px 52px 8px 24px; }
+html.hs-studio .hs-code-pop .hs-code-abil-pane > header h3 { min-height: 26px; font: 600 calc(17px * var(--hs-z))/26px var(--hs-font); letter-spacing: -0.01em; }
+html.hs-studio .hs-code-pop .hs-code-abil-pane > header p { grid-column: 1 / -1; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.45 var(--hs-font); text-wrap: pretty; }
+html.hs-studio .hs-code-abil-pane > header > .hs-k-popup { max-width: 200px; }
+html.hs-studio .hs-code-abil-box { display: grid; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 10px 24px 24px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 14px), transparent); }
+html.hs-studio .hs-code-abil-box > div:not(.hs-code-note) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 14px; }
+html.hs-studio .hs-code-abil-box > div > :is(ul, section, div) { width: 100%; }
+html.hs-studio .hs-code-abil-box section { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
+html.hs-studio .hs-code-abil-box :is(section, ul, .hs-code-abil-none) + section { margin-top: 8px; }
+html.hs-studio .hs-code-abil .hs-code-caption { color: var(--hs-text-2); }
+html.hs-studio .hs-code-pop .hs-code-abil-note { max-width: 68ch; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.5 var(--hs-font); text-wrap: pretty; }
+
+/* ---------- Lists ---------- */
+html.hs-studio .hs-code-pop .hs-code-abil-list { box-sizing: border-box; width: 100%; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
+html.hs-studio .hs-code-abil-row { display: flex; align-items: center; gap: 14px; min-height: 30px; padding: 9px 13px; }
+html.hs-studio .hs-code-abil-row + .hs-code-abil-row { border-top: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code-abil-row.is-top { align-items: flex-start; }
+html.hs-studio .hs-code-abil-row > .hs-k-icon { flex: none; margin-top: 2px; color: var(--hs-text-3); }
+html.hs-studio .hs-code-abil-words { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+html.hs-studio .hs-code-abil-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+html.hs-studio .hs-code-abil-words b { font: 600 calc(13px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-code-abil-words small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); text-wrap: pretty; }
+html.hs-studio .hs-code-abil-words small.is-mono { overflow: hidden; font: calc(11.5px * var(--hs-z))/1.5 var(--hs-mono); font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-abil-end { display: flex; flex: none; align-items: center; gap: 10px; }
+html.hs-studio .hs-code-abil-end:empty { display: none; }
+html.hs-studio .hs-code-abil-end > small { color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-code-abil-end > .hs-k-popup { max-width: 200px; }
+html.hs-studio .hs-code-abil-end > .hs-k-btn.is-icon-only { color: var(--hs-text-3); }
+html.hs-studio .hs-code-abil-end > .hs-k-btn.is-icon-only:is(:hover, :focus-visible) { color: var(--hs-text); }
+html.hs-studio .hs-code-abil-chip { flex: none; padding: 0 7px; border: 1px solid var(--hs-border); border-radius: 9px; color: var(--hs-text-2); font: 500 calc(11px * var(--hs-z))/16px var(--hs-font); }
+html.hs-studio .hs-code-abil-none { display: grid; justify-items: center; gap: 8px; box-sizing: border-box; padding: 26px 20px; border: 1px dashed var(--hs-border); border-radius: var(--hs-radius-m); color: var(--hs-text-2); text-align: center; }
+html.hs-studio .hs-code-abil-none > .hs-k-icon { color: var(--hs-text-3); }
+
+/* ---------- Connected tools: the form ---------- */
+html.hs-studio .hs-code-abil-box .hs-code-abil-form { box-sizing: border-box; gap: 12px; padding: 13px 14px 14px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
+html.hs-studio .hs-code-abil-form > .hs-k-field { width: 100%; }
+html.hs-studio .hs-code-pop .hs-code-abil-honest { display: flex; gap: 8px; max-width: 72ch; color: var(--hs-text-2); line-height: 1.5; }
+html.hs-studio .hs-code-abil-honest > .hs-k-icon { flex: none; margin-top: 3px; color: var(--hs-warn-text); }
+
+/* ---------- My rules ---------- */
+html.hs-studio .hs-code-abil-rule > .hs-k-field { width: 100%; }
+html.hs-studio .hs-code-abil-foot { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 24px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-abil-place { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-abil-foot > span { flex: none; }
+html.hs-studio .hs-code-abil-foot > span:empty { display: none; }
+html.hs-studio .hs-code-abil-foot > .is-bad { color: var(--hs-danger-text); }
+
+/* ---------- This project ---------- */
+html.hs-studio .hs-code-abil-box .hs-code-abil-answer { grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 4px 14px; box-sizing: border-box; padding: 14px; border: 1px solid var(--hs-border); border-radius: var(--hs-radius-m); background: var(--hs-surface); }
+html.hs-studio .hs-code-abil-sign { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hs-hover); color: var(--hs-text-2); }
+html.hs-studio .hs-code-abil-sign.is-warn { background: color-mix(in srgb, var(--hs-warn) 16%, transparent); color: var(--hs-warn-text); }
+html.hs-studio .hs-code-abil-sign.is-ok { background: color-mix(in srgb, var(--hs-ok) 16%, transparent); color: var(--hs-ok-text); }
+html.hs-studio .hs-code-pop .hs-code-abil-answer h4 { font: 600 calc(14px * var(--hs-z))/1.45 var(--hs-font); }
+html.hs-studio .hs-code-pop .hs-code-abil-answer h4:focus:not(:focus-visible) { outline: none; }
+html.hs-studio .hs-code-abil-answer > .hs-code-actions { grid-column: 2; margin-top: 8px; }
+html.hs-studio .hs-code-pop .hs-code-abil-names { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+html.hs-studio .hs-code-abil-names > code { max-width: 100%; padding: 1px 7px; overflow: hidden; border-radius: 5px; background: var(--hs-surface-sunken); color: var(--hs-text); font: calc(11.5px * var(--hs-z))/1.6 var(--hs-mono); font-variant-ligatures: none; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Search in all conversations ---------- */
+html.hs-studio .hs-code-abil-find-sheet.hs-k-sheet { top: calc(var(--hs-titlebar-h, 0px) + min(72px, 9vh)); grid-template-rows: minmax(0, 1fr); width: min(640px, calc((100vw - var(--hs-sidebar-current, 0px)) * 0.92)); max-height: min(560px, calc(100vh - var(--hs-titlebar-h, 0px) - min(72px, 9vh) - 24px)); }
+html.hs-studio.hs-narrow .hs-code-abil-find-sheet.hs-k-sheet { width: min(640px, 92vw); }
+/* The field says it already; the title is for screen readers. */
+html.hs-studio .hs-code-abil-find-sheet > .hs-k-sheet-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html.hs-studio .hs-code-abil-find-sheet > .hs-k-sheet-body { display: grid; overflow: hidden; padding: 0; border-radius: inherit; }
+html.hs-studio .hs-code-abil-find { grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+html.hs-studio .hs-code-abil-find-field { display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 18px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code-abil-find-field:focus-within { box-shadow: 0 1px 0 rgba(var(--hermes-accent-rgb), 0.75); }
+html.hs-studio .hs-code-abil-find-field > .hs-k-icon { flex: none; color: var(--hs-text-3); }
+html.hs-studio .hs-code-pop .hs-code-abil-find-input { flex: 1 1 auto; min-width: 0; height: 100%; font: calc(17px * var(--hs-z))/1.3 var(--hs-font); }
+html.hs-studio .hs-code-pop .hs-code-abil-find-input:focus-visible { outline: none; }
+html.hs-studio .hs-code-abil-find-input::placeholder { color: var(--hs-text-3); }
+html.hs-studio .hs-code-abil-found { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 8px 8px 10px; }
+html.hs-studio .hs-code-pop .hs-code-abil-find-hint { padding: 14px 12px; color: var(--hs-text-2); }
+html.hs-studio .hs-code-abil-found section + section { margin-top: 8px; }
+html.hs-studio .hs-code-pop .hs-code-abil-found h3 { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px 3px; font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-code-abil-found h3 > b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-abil-found h3 > span { flex: none; color: var(--hs-text-3); }
+html.hs-studio .hs-code-abil-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 14px; padding: 6px 10px; border-radius: 7px; color: var(--hs-text-2); line-height: 1.45; cursor: default; }
+html.hs-studio .hs-code-abil-hit > span { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+html.hs-studio .hs-code-abil-hit > time { color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); white-space: nowrap; }
+html.hs-studio .hs-code-abil-hit[aria-selected="true"] { background: var(--hs-current); color: var(--hs-text); }
+html.hs-studio .hs-code-abil-hit[aria-selected="true"] > time { color: var(--hs-text); }
+html.hs-studio .hs-code-abil-found mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--hs-warn) 26%, transparent); color: var(--hs-text); }
+html.hs-studio .hs-code-abil-find-foot { display: flex; justify-content: space-between; gap: 14px; padding: 8px 18px 9px; border-top: 1px solid var(--hs-sep); color: var(--hs-text-3); font-size: calc(11.5px * var(--hs-z)); }
+
+/* ---------- A narrow window: only the signs of the list stay, with their names as help ---------- */
+@container hs-code-abil (max-width: 600px) {
+  html.hs-studio .hs-code-abil-frame { grid-template: "nav pane" minmax(0, 1fr) "nav counts" auto / 52px minmax(0, 1fr); background: linear-gradient(90deg, var(--hs-surface-sunken) 51px, var(--hs-sep) 51px 52px, transparent 52px); }
+  html.hs-studio .hs-code-abil-sheet > .hs-k-sheet-head { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  html.hs-studio .hs-code-abil-nav { padding: 14px 9px; }
+  html.hs-studio .hs-code-pop .hs-code-abil-tab { position: relative; justify-content: center; padding: 0; }
+  html.hs-studio .hs-code-abil-tab > span:not(.hs-k-icon) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  html.hs-studio .hs-code-abil-mark { position: absolute; top: 3px; right: 3px; }
+  html.hs-studio .hs-code-pop .hs-code-abil-counts { min-height: 0; padding: 0 24px; }
+  html.hs-studio .hs-code-pop .hs-code-abil-counts:not(:empty) { padding-block: 8px 12px; }
+}

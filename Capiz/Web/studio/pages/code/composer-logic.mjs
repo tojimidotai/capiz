@@ -142,12 +142,80 @@ export const OWN = Object.freeze([
   { id: 'compact', name: 'compact', glyph: 'archive', idle: true },
 ]);
 
-/** One of these typed out by hand: { entry, rest }, or null. "/compact with words" is oh-my-pi's own, it knows what to do with them. */
+/**
+ * What Capiz has a place of its own for, so that it never goes to the agent: `also` are other names of the same, `fresh` ones also
+ * work before there is a conversation, `part` is the part of Abilities that opens. What each one does is in composer.mjs (run).
+ */
+export const HERE = Object.freeze([
+  { id: 'new', name: 'new', also: ['clear'], glyph: 'plus', fresh: true },
+  { id: 'copy', name: 'copy', glyph: 'copy' },
+  { id: 'tree', name: 'tree', also: ['resume', 'branch', 'rewind', 'fork'], glyph: 'code:copies' },
+  { id: 'model', name: 'model', also: ['models', 'switch'], glyph: 'code:chip', fresh: true },
+  { id: 'skills', name: 'skills', also: ['extensions', 'status'], glyph: 'skills', part: 'skills', fresh: true },
+  { id: 'mcp', name: 'mcp', glyph: 'plug', part: 'servers', fresh: true },
+  { id: 'settings', name: 'settings', also: ['agents'], glyph: 'settings', part: 'settings', fresh: true },
+]);
+
+/**
+ * Commands that Capiz asks about first, because they go out of this Mac, can't be taken back or stay on: which question belongs to
+ * these words, or ''. Its texts are the composerAsk…_ ones.
+ */
+const ASKS = Object.freeze({
+  share: () => 'share',
+  session: (words) => (/^delete\b/i.test(words) ? 'forget' : ''),
+  computer: (words) => (/^(on)?$/i.test(words) ? 'computer' : ''),
+  browser: (words) => (/^(headless|hidden)$/i.test(words) ? 'unseen' : ''),
+  'extended-context': (words) => (/^(on|off)?$/i.test(words) ? 'reads' : ''),
+  wt: () => 'second', worktree: () => 'second', move: () => 'elsewhere', cd: () => 'elsewhere',
+});
+export const asksFirst = (name, words = '') => (Object.hasOwn(ASKS, name) ? ASKS[name](words) : '');
+
+/** These exist only in oh-my-pi's terminal window; here they would reach the model as plain words. Each with its line (composerOnly_…). */
+const TERMINAL = Object.freeze({
+  ...Object.fromEntries(['collab', 'join', 'leave', 'open', 'live', 'record', 'tan', 'omfg', 'cleanse', 'debug', 'plan-review', 'vibe', 'precise', 'secrets', 'schedule', 'hotkeys', 'git', 'local', 'hub', 'subagents'].map((name) => [name, 'terminal'])),
+  quit: 'quit', q: 'quit', exit: 'quit', restart: 'quit', delete: 'delete', login: 'login', logout: 'login', setup: 'engine', providers: 'engine', queue: 'queue', pause: 'pause',
+});
+
+/** The name and the words behind it, parted where oh-my-pi does it (the first space or colon), or null. */
+function readCommand(text) {
+  const found = /^\/([\w-]+)(?:[\s:]+([\s\S]*))?$/.exec(String(text).trim());
+  return found && { name: found[1], words: found[2]?.trim() || '' };
+}
+
+/** One of the composer's own entries typed out by hand: { entry, rest }, or null. "/compact with words" is oh-my-pi's own, it knows what to do with them. */
 export function ownCommand(text) {
-  const found = /^\/(\w+)(?:\s+([\s\S]*))?$/.exec(String(text).trim());
-  const entry = found && OWN.find((one) => one.name === found[1]);
-  const rest = found?.[2]?.trim() || '';
-  return entry && !(entry.name === 'compact' && rest) ? { entry, rest } : null;
+  const { name, words: rest } = readCommand(text) || {};
+  const entry = OWN.find((one) => one.name === name);
+  return entry && !(name === 'compact' && rest) ? { entry, rest } : null;
+}
+
+/**
+ * What a typed command does here, or null when it goes out like any other text:
+ *   { kind: 'own', entry, rest }   as the entry of the list, `rest` is what is sent then
+ *   { kind: 'plan', on } · { kind: 'goal', action: pause | resume | drop | show }
+ *   { kind: 'here', entry, rest }  Capiz has its own place for it
+ *   { kind: 'ask', ask, send }     Capiz asks first; `send` is what goes out after a yes
+ *   { kind: 'only', only, name }   not possible here, one line says what to do instead
+ */
+export function typedCommand(text) {
+  const read = readCommand(text);
+  if (!read) return null;
+  const { name, words } = read;
+  if (name === 'plan' && /^(on|off)$/i.test(words)) return { kind: 'plan', on: words.toLowerCase() === 'on' };
+  if (name === 'goal' && /^(pause|resume|drop|show)$/i.test(words)) return { kind: 'goal', action: words.toLowerCase() };
+  if (name === 'goal' && /^budget\b/i.test(words)) return null;                  // how much it may use: oh-my-pi counts that itself
+  const own = ownCommand(text);
+  if (own) return { kind: 'own', entry: own.entry, rest: name === 'goal' ? own.rest.replace(/^set\s+/i, '') : own.rest };
+  if (name === 'mcp' && words) return null;                                      // "/mcp test calendar" and the like
+  if (name === 'copy' && words) return { kind: 'only', only: 'copy', name };
+  const entry = HERE.find((one) => one.name === name || one.also?.includes(name));
+  if (entry) return { kind: 'here', entry, rest: words };
+  const ask = asksFirst(name, words);
+  // Without a word "/computer" is a switch, and Capiz can't see how it stands. What was asked about is what goes out.
+  if (ask) return { kind: 'ask', ask, send: name === 'computer' ? '/computer on' : text.trim() };
+  if (name === 'browser' && !words) return { kind: 'only', only: 'browser', name };
+  if (name === 'loop' && /^(\d+[a-z]*)?$/i.test(words)) return { kind: 'only', only: 'loop', name };
+  return Object.hasOwn(TERMINAL, name) ? { kind: 'only', only: TERMINAL[name], name } : null;
 }
 
 /** What is being typed after a "/": { word } for the command itself, { command, word } for its second word, or null. */
@@ -158,35 +226,37 @@ export function readSlash(text) {
   return second ? { command: second[1], word: second[2].toLowerCase() } : null;
 }
 
-/** How well an entry fits a word: 0 is best, -1 not at all. */
+/** How well an entry fits a word: 0 is best, Infinity not at all. */
 function fit(word, name, title) {
   const n = name.toLowerCase();
   if (n.startsWith(word)) return 0;
   if (n.split(/[:/_-]/).some((part) => part.startsWith(word))) return 1;
   const words = title.toLowerCase();
   if (words.startsWith(word) || words.includes(` ${word}`)) return 2;
-  return n.includes(word) || words.includes(word) ? 3 : -1;
+  return n.includes(word) || words.includes(word) ? 3 : Infinity;
 }
 
 /**
- * The list behind "/": [{ head, rows }] with rows { id, name, title, hint, glyph, own?, off? }.
+ * The list behind "/": [{ head, rows }] with rows { id, name, title, hint, glyph, own?, off?, asks? }.
  * Without a word: the composer's own entries, the skills, then the rest only with `all`; with a word: one list, best first.
+ * `here`: what Capiz has a place of its own for (HERE), with its own words. `asks`: Capiz asks before it goes out.
  */
-export function slashGroups({ commands = [], word = '', command = '', all = false, busy = false, own = [] } = {}) {
+export function slashGroups({ commands = [], word = '', command = '', all = false, busy = false, own = [], here = [] } = {}) {
   if (command) {
     const subs = commands.find((entry) => entry.name === command)?.subs || [];
     const rows = subs.filter((sub) => sub.name.toLowerCase().startsWith(word) && sub.name.toLowerCase() !== word)
-      .map((sub) => ({ id: `sub:${sub.name}`, name: `${command} ${sub.name}`, title: sub.about || sub.name, hint: `/${command} ${sub.name}`, glyph: 'slash' }));
+      .map((sub) => ({ id: `sub:${sub.name}`, name: `${command} ${sub.name}`, title: sub.about || sub.name, hint: `/${command} ${sub.name}`, glyph: 'slash', asks: Boolean(asksFirst(command, sub.name)) }));
     return rows.length ? [{ head: '', rows }] : [];
   }
   const mine = own.map((entry) => ({ title: entry.name, ...entry, own: true, hint: `/${entry.name}`, off: entry.idle && busy }));
-  const taken = new Set(own.map((entry) => entry.name));
+  const places = here.map((entry) => ({ title: entry.name, ...entry, own: true, hint: `/${entry.name}` }));
+  const taken = new Set([...own, ...here].map((entry) => entry.name));
   const rest = commands.filter((entry) => !taken.has(entry.name)).map((entry) => ({
-    id: `cmd:${entry.name}`, name: entry.name, title: entry.about || entry.name, hint: `/${entry.name}`, from: entry.from, ask: entry.hint || '', subs: Boolean(entry.subs?.length),
-    glyph: { skill: 'spark', project: 'folder', mcp: 'connections' }[entry.from] || 'slash',
+    id: `cmd:${entry.name}`, name: entry.name, title: entry.about || entry.name, hint: `/${entry.name}`, from: entry.from, ask: entry.hint || '', subs: Boolean(entry.subs?.length), asks: Boolean(asksFirst(entry.name)),
+    glyph: { skill: 'skills', project: 'folder', mcp: 'plug' }[entry.from] || 'slash',
   }));
   if (word) {
-    const found = [...mine, ...rest].map((row, at) => ({ row, at, fit: fit(word, row.name, row.title) })).filter((entry) => entry.fit >= 0);
+    const found = [...mine, ...places, ...rest].map((row, at) => ({ row, at, fit: Math.min(fit(word, row.name, row.title), row.also?.some((name) => name.startsWith(word)) ? 1 : Infinity) })).filter((entry) => entry.fit < Infinity);
     found.sort((a, b) => a.fit - b.fit || a.at - b.at);
     return found.length ? [{ head: '', rows: found.slice(0, 60).map((entry) => entry.row) }] : [];
   }
@@ -195,6 +265,7 @@ export function slashGroups({ commands = [], word = '', command = '', all = fals
     { head: 'composerSlashOwn', rows: mine },
     { head: 'composerSlashSkills', rows: from('skill') },
     ...(all ? [
+      { head: 'composerSlashHere', rows: places },
       { head: 'composerSlashProject', rows: from('project') },
       { head: 'composerSlashTools', rows: from('mcp') },
       { head: 'composerSlashMore', rows: rest.filter((row) => !['skill', 'project', 'mcp'].includes(row.from)) },
@@ -202,7 +273,7 @@ export function slashGroups({ commands = [], word = '', command = '', all = fals
   ].filter((group) => group.rows.length);
 }
 /** How many entries "All commands and skills" would add. */
-export const hiddenCommands = (commands, own) => commands.filter((entry) => entry.from !== 'skill' && !own.some((mine) => mine.name === entry.name)).length;
+export const hiddenCommands = (commands, own, here = []) => here.length + commands.filter((entry) => entry.from !== 'skill' && ![...own, ...here].some((mine) => mine.name === entry.name)).length;
 
 /** The field after an entry was chosen: "/name " in front, what was written (but not a half typed command) behind it. */
 export function withCommand(text, name) {
@@ -223,6 +294,13 @@ export function pictureProblem(have, next) {
 export const base64Size = (text) => Math.floor((text.length * 3) / 4) - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0);
 
 // ---------- Model and thinking ----------
+
+/** Capiz's own oMLX is there, but not running. */
+export const isResting = (mac) => mac?.use === 'own' && !mac.engine.running;
+/** The models of the one that answers. While Capiz's own oMLX rests it names none, but the set-up knows which are on this Mac. */
+export function modelsListed(all = [], mac = null) {
+  return all?.length || !isResting(mac) ? all ?? [] : mac.models.filter((entry) => entry.here).map(({ id, name, sees }) => ({ id, name, sees, loaded: false, loading: false, thinking: [] }));
+}
 
 const LEVELS = Object.freeze(['auto', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
 /** The levels a model offers, in their natural order. One level alone is no choice. */

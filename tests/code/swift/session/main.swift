@@ -59,6 +59,7 @@ let run = Task { @MainActor in
     }
     for file in recordings { compare("recordings/\(file.deletingPathExtension().lastPathComponent)", replay(file)) }
     await transitions()
+    await abilities()
     print(failures == 0 ? "✓ session: \(passes) checks, \(scenes.count) scenes, \(recordings.count) recordings" : "✗ session: \(failures) of \(passes + failures) checks failed")
     exit(failures == 0 ? 0 : 1)
 }

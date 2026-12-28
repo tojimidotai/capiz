@@ -111,6 +111,14 @@ export function seesPictures(omlx, model) {
   return Boolean((omlx?.models || []).find((entry) => entry.id === model)?.sees);
 }
 
+/** Known by the names that omp gives them; every other one is shown as omp writes it. */
+const PROVIDERS = new Map([['openai', 'OpenAI'], ['openai-codex', 'OpenAI'], ['anthropic', 'Anthropic'], ['google', 'Google'], ['google-vertex', 'Google'], ['openrouter', 'OpenRouter'], ['github-copilot', 'GitHub Copilot']]);
+/** `session.cloud` ("provider/model") in its two parts. The model's own name can have more slashes in it. */
+export function cloudOf(text) {
+  const [provider, ...model] = String(text || '').split('/');
+  return { provider: PROVIDERS.get(provider) ?? provider, model: model.join('/') || provider };
+}
+
 /** The first line of a request, short enough for a list or a title. */
 export function shortText(text, max = 80) {
   const line = String(text || '').trim().split('\n', 1)[0].trim();

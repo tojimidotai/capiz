@@ -128,7 +128,8 @@ export function createMenus(ctx, { card, facts, does }) {
   // ---------- Model, thinking, room ----------
   const modelHead = () => { const { engine } = facts(); return engine ? t('composerModelHeadOther', { engine }) : t('composerModelHead'); };
   const modelRows = () => {
-    const { models, model, thinking, busy, context, idle, engine } = facts();
+    const { models, thinking, busy, context, idle, engine, cloud, onlyMac, ...now } = facts();
+    const model = cloud ? null : now.model;                                 // another one answers, so none of these is in use
     const label = modelHead();
     const waits = engine || does.rests();                                    // nothing loads it before there is a request
     const levels = levelsOf(model);
@@ -140,6 +141,7 @@ export function createMenus(ctx, { card, facts, does }) {
     const bar = h('div', { class: 'hs-code-comp-bar', attrs: { 'aria-hidden': 'true' } }, h('i'));
     if (room !== null) bar.style.setProperty('--room', String(room));
     return [
+      ...(cloud ? [h('p', { class: 'hs-code-menu-note hs-code-comp-cloud' }, kit.icon('globe', { size: 14 }), h('span', { text: t(busy ? 'composerCloudBusy' : 'composerCloudNote', { model: cloud }) })), parts.menuLine()] : []),
       head(label),
       models.length ? group(label, models.map((entry) => {
         const row = parts.menuRow({
@@ -150,7 +152,8 @@ export function createMenus(ctx, { card, facts, does }) {
         row.dataset.key = entry.id;                                        // the focus finds its row again, also when its second line changed
         return row;
       })) : note(engine ? t('composerEngineNone', { engine }) : t('composerNoModels')),
-      busy ? note(t('composerModelBusy')) : null,
+      busy && !cloud ? note(t('composerModelBusy')) : null,
+      onlyMac && !cloud ? note(t('composerOnlyMacNote')) : null,
       ...(seg ? [parts.menuLine(), head(t('composerThinkHead')), h('div', { class: 'hs-code-comp-think' }, seg.el, h('p', { text: levels.includes(thinking) ? t(`composerThinkHelp_${thinking}`) : '' }))] : []),
       ...(room === null ? [] : [parts.menuLine(), h('div', { class: 'hs-code-comp-room' },
         h('p', null, h('span', { text: t('composerRoom') }), h('b', { text: fmt.pct(room / 100) })), bar,

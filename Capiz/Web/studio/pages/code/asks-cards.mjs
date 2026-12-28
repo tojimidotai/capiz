@@ -11,6 +11,8 @@ const TALL = { lines: 15, letters: 1300 };       // more than this does not fit 
 const PLAN = { lines: 18, letters: 1100 };       // a longer plan starts folded
 const MAX_ROWS = 2000;                           // parts.diff draws at most this many lines
 const MAX_MARKED = 200000;                       // longer texts are shown without looking at each character
+const HIDDEN = 48;                               // so much of the conversation's lower edge lies under "The question goes on below"
+const BECAUSE = 8000;                            // letters of a reason, as CodeTypes.swift takes them
 
 const PROSE = new Set(['write', 'helpers', 'search']);   // their texts are for people, in any language
 const ITS_WORDS = new Set(['choose', 'confirm', 'text', 'form']);   // the title is the agent's own: the card says so above it
@@ -58,6 +60,43 @@ export function createCard(ctx, ask, { send, look }) {
     heading.replaceChildren(...seen(title));
     heading.classList.toggle('is-long', title.length > LONG_TITLE);
   };
+  /**
+   * A way to say why, beside the refusal: { opener, panel }. It opens a small field in the card. Return sends the refusing option
+   * (`value`) with the words; nothing goes out before that. `later`: more buttons after "Send".
+   */
+  function because(value, { label, told, place, later = [] }) {
+    const field = kit.textInput({ placeholder: place, onInput: () => say('') });
+    const words = h('p', { id: `${titleId}why`, class: 'hs-code-ask-small', text: told });
+    field.el.classList.add('hs-code-ask-input');
+    field.el.maxLength = BECAUSE;
+    field.el.setAttribute('aria-labelledby', words.id);
+    fields.push(field.el);
+    const use = () => {
+      const why = field.value.trim();
+      if (!why) { say(t('asksEmptyText'), true); field.focus(); return; }
+      send({ value, because: why }, go);
+    };
+    const go = button({ label: t('asksSend'), onClick: use });
+    const panel = h('div', { class: 'hs-code-ask-because' }, words, h('div', null, field.el, go.el, ...later.map((one) => one.el)));
+    const opener = button({ label });
+    const more = parts.disclose(opener.el, panel, { onChange(open) {
+      say('');
+      if (!open) return;
+      parts.rise(panel);
+      field.el.focus({ preventScroll: true });
+      if (panel.getBoundingClientRect().bottom > ctx.scroll.el.getBoundingClientRect().bottom - HIDDEN) ctx.scroll.toRest();
+    } });
+    field.el.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.repeat || !['Enter', 'Escape'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Enter') { use(); return; }
+      more.set(false);
+      say('');
+      opener.el.focus({ preventScroll: true });
+    });
+    return { opener, panel };
+  }
   const skip = () => button({ label: t('asksSkip'), onClick: (_event, me) => send({ cancel: true }, me) });
 
   let extra = '';                                // the quiet line under the title that belongs to the kind
@@ -238,15 +277,19 @@ export function createCard(ctx, ask, { send, look }) {
       back.el));
 
     const row = actions();
+    let why = null;
     for (const option of ask.options || []) {
       const label = option.tone === 'allow' ? t('asksYes') : option.tone === 'deny' ? t('asksNo') : option.tone === 'allow-session' ? t(`asksAll_${family}`) : kit.cleanText(option.label, 60);
       const one = button({ label, kind: 'secondary', onClick: (_event, me) => send({ value: option.value }, me) });
       if (option.tone === 'allow') allow = one;
       if (option.tone === 'allow-session') { all = one; one.el.setAttribute('aria-describedby', means.id); }
-      row.append(one.el);
+      if (option.tone === 'deny' && !why) {
+        why = because(option.value, { label: t('asksBecause'), told: t('asksBecauseLabel'), place: t('asksBecausePlace') });
+        row.append(h('span', { class: 'hs-code-actions' }, one.el, why.opener.el));                  // the two stay side by side
+      } else row.append(one.el);
     }
     judge();
-    body.append(row, means);
+    body.append(...[row, why?.panel, means].filter(Boolean));
 
     /** What it does, in one sentence. Names of files and folders come from the agent, so they are drawn with marks. */
     const sentence = (place) => {
@@ -273,11 +316,7 @@ export function createCard(ctx, ask, { send, look }) {
   }
   const sameDay = (at) => new Date(at).toDateString() === new Date().toDateString();
   async function copyText(text) {
-    try {
-      if (globalThis.HSNative?.call) await globalThis.HSNative.call('clipboard.writeText', { text });
-      else await navigator.clipboard.writeText(text);
-      ctx.page.say(t('copyDone'));
-    } catch { ctx.page.fail('not_now'); }
+    try { await ctx.page.copy(text); ctx.page.say(t('copyDone')); } catch { ctx.page.fail('not_now'); }
   }
 
   // ---------- Plan ----------
@@ -298,11 +337,21 @@ export function createCard(ctx, ask, { send, look }) {
     } else body.append(h('p', { class: 'hs-code-ask-small', text: t('asksPlanEmpty') }));
     const cut = Boolean(ask.plan?.cut) || !text;                          // then "Build it" is a normal button, as in approve()
     if (ask.plan?.cut) body.append(h('p', { class: 'hs-code-ask-small', text: t('asksPlanCut') }));
-    body.append(actions(...(ask.options || []).map((option) => button({
-      label: option.tone === 'allow' ? t('asksPlanYes') : /^refine/i.test(option.value) ? t('asksPlanChange') : kit.cleanText(option.label, 60),
-      kind: option.tone === 'allow' && !cut ? 'primary' : 'secondary',
-      onClick: (_event, me) => send({ value: option.value }, me, /^refine/i.test(option.value) ? () => ctx.page.compose({ text: '', append: true }) : null),
-    }).el)));
+    const row = actions();
+    let why = null;
+    for (const option of ask.options || []) {
+      // The refusal is "Change the plan…": what should change is written at once, or later in the conversation.
+      if (/^refine/i.test(option.value) && !why) {
+        const later = button({ label: t('asksPlanLater'), kind: 'plain', onClick: (_event, me) => send({ value: option.value }, me, () => ctx.page.compose({ text: '', append: true })) });
+        why = because(option.value, { label: t('asksPlanChange'), told: t('asksPlanChangeLabel'), place: t('asksPlanChangePlace'), later: [later] });
+        row.append(why.opener.el);
+      } else {
+        row.append(button({
+          label: option.tone === 'allow' ? t('asksPlanYes') : kit.cleanText(option.label, 60), kind: option.tone === 'allow' && !cut ? 'primary' : 'secondary', onClick: (_event, me) => send({ value: option.value }, me),
+        }).el);
+      }
+    }
+    body.append(...[row, why?.panel].filter(Boolean));
   }
 
   // ---------- Choose one, or tick several ----------

@@ -230,6 +230,28 @@ page('a request from the start page to its result, with a question on the way', 
   assert.deepEqual(seen.errors, []);
 });
 
+page('a new project: the first "Save version" begins the versions under the name that was typed', async () => {
+  const seen = await play('versions-none', `
+    const out = {};
+    const card = await until('the result', () => shown('.hs-code-talk-done').at(-1));
+    const save = await until('the button', () => button('Save version', card));
+    save.click();
+    const sheet = await until('the sheet', () => shown('dialog, [role="dialog"]').find((el) => el.textContent.includes('Name what works now')));
+    out.help = sheet.innerText; out.early = sent('git.begin').length;
+    const input = sheet.querySelector('input'); input.focus(); input.value = 'The budget works'; input.dispatchEvent(new Event('input', { bubbles: true }));
+    button('Save version', sheet).focus(); button('Save version', sheet).click();
+    await until('the note', () => shown('.hs-code-talk-kept')[0]);
+    await wait(300);
+    out.begun = sent('git.begin'); out.saved = sent('git.save').length; out.again = Boolean(button('Save version', card)); out.errors = demo.page.debugState().errors;
+    return out;`, { width: 1280, height: 800 });
+  assert.match(seen.help, /first version, so the whole project goes in/);
+  assert.equal(seen.early, 0, 'nothing begins before the name is there');
+  assert.deepEqual(seen.begun.map((entry) => entry.text), ['The budget works']);
+  assert.equal(seen.saved, 0);
+  assert.equal(seen.again, false, 'nothing is left to save');
+  assert.deepEqual(seen.errors, []);
+});
+
 page('everything works with the keyboard alone', async () => {
   const seen = await play('done', `
     const name = () => { const el = document.activeElement; return (el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent).trim(); };
@@ -472,13 +494,13 @@ page('a question from inside another step keeps its own text; the step around it
   assert.match(seen.text, /This comes from inside another step\./);
   assert.doesNotMatch(seen.text, /does not have all of it/);
   assert.doesNotMatch(seen.text, /~\/Projects/, 'no folder is named that nobody gave');
-  assert.deepEqual(seen.buttons, [['Yes, go ahead', true], ['Yes to this tool in this conversation', false], ['No', false]]);
+  assert.deepEqual(seen.buttons, [['Yes, go ahead', true], ['Yes to this tool in this conversation', false], ['No', false], ['No, because…', false]]);
   assert.deepEqual([seen.step, seen.open, seen.item], ['mcp__stock_count --product tea', 'true', 's3e']);
   const cut = await play('ask-inside', `
     demo.bridge.emit([{ t: 'askGone', session: S, id: 'ask1', why: 'answered' }, { t: 'ask', ask: { ...demo.state.open.asks[0], id: 'ask2', tool: 'edit', detail: 'File: index.html', cut: true } }]); await wait(500);
     return { text: $('.hs-code-ask-card').innerText, buttons: shown('.hs-code-ask-card .hs-code-actions button').map((el) => [el.textContent.trim(), el.classList.contains('is-primary')]) };`);
   assert.match(cut.text, /Capiz does not have all of it\. Say no if you are not sure\./);
-  assert.deepEqual(cut.buttons, [['Yes, go ahead', false], ['No', false]]);
+  assert.deepEqual(cut.buttons, [['Yes, go ahead', false], ['No', false], ['No, because…', false]]);
 });
 
 page('a command from inside another step: Capiz says what it does not see', async () => {
@@ -707,13 +729,13 @@ page('"Show all of it" goes on from what is shown, or says that the rest is miss
   const look = `const buttons = () => shown('.hs-code-ask-card .hs-code-actions button').map((el) => [el.textContent.trim(), el.classList.contains('is-primary')]); const text = () => $('.hs-code-ask-wide pre').textContent;`;
   const seen = await play('ask-cut', `${look} await wait(300); const out = { before: text(), first: buttons() }; button('Show all of it').click(); await until('all of it', () => !button('Show all of it')); return { ...out, after: text(), then: buttons(), means: $('.hs-code-ask-card').innerText };`);
   assert.ok(seen.after.startsWith(seen.before) && seen.after.endsWith('ls -la reports'));
-  assert.deepEqual(seen.first, [['Yes, go ahead', false], ['No', false]], 'no yes to all, and no strong yes, for a text with an unseen part');
-  assert.deepEqual(seen.then, [['Yes, go ahead', true], ['Yes to all commands in this conversation', false], ['No', false]]);
+  assert.deepEqual(seen.first, [['Yes, go ahead', false], ['No', false], ['No, because…', false]], 'no yes to all, and no strong yes, for a text with an unseen part');
+  assert.deepEqual(seen.then, [['Yes, go ahead', true], ['Yes to all commands in this conversation', false], ['No', false], ['No, because…', false]]);
   assert.match(seen.means, /“Yes to all” means: it no longer asks before any command in this conversation\./);
   const other = await play('ask-cut', `${look} demo.bridge.world.output.s3e = 'ls'; await wait(300); const before = text(); button('Show all of it').click(); await until('the answer', () => !button('Show all of it')); return { same: text() === before, all: $('.hs-code-ask-card').innerText, buttons: buttons() };`);
   assert.ok(other.same, 'another text never takes its place');
   assert.match(other.all, /Capiz does not have the rest of this command\. Say no if you are not sure\./);
-  assert.deepEqual(other.buttons, [['Yes, go ahead', false], ['No', false]]);
+  assert.deepEqual(other.buttons, [['Yes, go ahead', false], ['No', false], ['No, because…', false]]);
 });
 
 page('a question that is too tall for the window starts at its title and stays there', async () => {
@@ -830,7 +852,7 @@ page('the options of a conversation and of a project stand in the menu for the s
     out.focus = $('.hs-k-title') === $('.hs-code-head h1');
     return out;`);
   assert.deepEqual(seen.title, [1], 'the name is there for screen readers only');
-  assert.deepEqual(seen.head.filter((text) => !/^(Saved copies|Preview|Changes|Checks|\d+)$/.test(text)).length, 1, 'nothing else is drawn there');
+  assert.deepEqual(seen.head.filter((text) => !/^(Abilities|Saved copies|Preview|Changes|Checks|\d+)$/.test(text)).length, 1, 'nothing else is drawn there');
   assert.deepEqual(seen.session, ['New conversation', 'Rename…', 'Show the folder in Finder', 'Shorten the conversation to make room', '-', 'All projects', 'Delete this conversation…']);
   assert.deepEqual(seen.project, ['New conversation', 'Show the folder in Finder', '-', 'All projects', 'Remove from this list…']);
   assert.deepEqual([seen.none, seen.show, seen.name, seen.tidy, seen.asked, seen.menuBar, seen.again, seen.focus], [[], true, true, true, 'session', 'session', 'start', true]);

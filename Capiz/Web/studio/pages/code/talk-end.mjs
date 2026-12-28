@@ -5,9 +5,9 @@
 import { checkWords, helpOf, workOf } from './talk-model.mjs';
 import { createProse } from './talk-prose.mjs';
 
-/** help: { carryOn(button), undo(button), button(does, code, look) } from talk.mjs: what the buttons do. */
+/** help: { carryOn(button), undo(button), review(button), saveVersion(button), button(does, code, look) } from talk.mjs: what the buttons do. */
 export function createEnd(ctx, { help }) {
-  const { kit, h, t, fmt, parts, act, page, state } = ctx;
+  const { kit, h, t, fmt, parts, act, page, state, copy } = ctx;
   const el = h('div', { class: 'hs-code-view hs-code-talk-end' });
   let form = null;                                                   // { kind, key, update(data) }
   const words = ([key, count, total]) => t(key, { count, total });
@@ -41,14 +41,18 @@ export function createEnd(ctx, { help }) {
   function doneCard(talk) {
     const own = createProse(ctx, { className: 'is-quiet' });
     const more = kit.button({ label: '', kind: 'plain', size: 'small', className: 'hs-code-talk-quiet', onClick: () => { whole = !whole; drawWords(); } });
-    const said = h('div', { class: 'hs-code-talk-said-box' }, h('p', { class: 'hs-code-caption', text: t('talkOwnWords') }), own.el, more.el);
     let whole = false;
     let result = talk.result;
     let answer = null;
+    let shown = '';
+    const take = copy.words(() => shown);
+    const said = h('div', { class: 'hs-code-talk-said-box' }, h('p', { class: 'hs-code-caption', text: t('talkOwnWords') }), own.el, h('div', null, more.el, take.el));
     function drawWords() {
       const summary = result.summary.trim() || answer?.text.trim() || '';
       const longer = Boolean(answer) && answer.text.trim() !== summary;
-      own.set({ id: whole ? 'all' : 'short', text: (whole && longer ? answer.text : summary) || t('talkNoAnswer'), done: true });
+      shown = whole && longer ? answer.text : summary;
+      own.set({ id: whole ? 'all' : 'short', text: shown || t('talkNoAnswer'), done: true });
+      take.el.hidden = !shown;
       more.el.hidden = !longer;
       more.el.setAttribute('aria-expanded', String(whole));
       more.setLabel(t(whole ? 'talkWholeLess' : 'talkWhole'));
@@ -64,11 +68,16 @@ export function createEnd(ctx, { help }) {
     const show = kit.button({ label: '', kind: 'primary', onClick: () => pageButton.run() });
     const pageButton = { run() {} };
     const back = backButton(talk);
-    const actions = h('div', { class: 'hs-code-actions' }, show.el, back.el);
+    const version = kit.button({ label: t('talkVersion'), icon: 'seal', title: t('talkVersionHint'), onClick: (event, button) => help.saveVersion(button) });
+    const kept = h('p', { class: 'hs-code-talk-kept', role: 'status', hidden: true }, kit.icon('seal', { size: 15 }), h('span', { text: t('talkVersionSaved') }));
+    const review = kit.button({ label: t('talkReview'), icon: 'search', title: t('talkReviewHint'), onClick: (event, button) => help.review(button) });
+    const actions = h('div', { class: 'hs-code-actions' }, show.el, version.el, kept, review.el, back.el);
     const card = h('article', { class: 'hs-code-card hs-code-talk-done', dataset: { tone: 'done' }, aria: { label: t('talkDone') } }, top.el, said, h('div', { class: 'hs-code-tiles' }, changes.el, checks.el), actions);
     return {
       els: [card],
-      update({ talk: now, work, pages, side, busy, canBack }) {
+      checks: checks.el,
+      stamp() { parts.stamp(kept); },
+      update({ talk: now, work, pages, side, busy, canBack, usable, git }) {
         result = now.result; answer = work.answer;
         top.sub.textContent = time(result) ? t('talkAfterTime', { time: time(result) }) : ''; top.sub.hidden = !top.sub.textContent;
         drawWords();
@@ -90,7 +99,11 @@ export function createEnd(ctx, { help }) {
         if (live) { pageButton.run = live.run; show.set({ label: t(live.key, { name: live.name || '' }), icon: live.glyph }); }
         back.el.hidden = !result.point || !canBack;
         back.setDisabled(busy);
-        actions.hidden = show.el.hidden && back.el.hidden;
+        // Without versions yet, the first one begins them: offered where this request changed something.
+        version.el.hidden = Boolean(git?.saved) || !(git?.state === 'none' ? result.files : git?.state === 'ready' && git.files);
+        version.setDisabled(busy);
+        kept.hidden = !git?.saved;
+        review.setDisabled(busy || !usable);
       },
     };
   }
@@ -108,11 +121,13 @@ export function createEnd(ctx, { help }) {
   // ---------- One line ----------
   function smallLine(talk) {
     const sub = h('p');
+    const face = parts.mark({ size: 30, mood: 'done' });
     const see = changesButton(talk, talk.result.files);
     const back = backButton(talk, { short: true });
-    const card = h('article', { class: 'hs-code-talk-small', aria: { label: t('talkDone') } }, parts.mark({ size: 30, mood: 'done' }).el, h('div', null, h('h2', { text: t('talkDone') }), sub), see.el, back.el);
+    const card = h('article', { class: 'hs-code-talk-small', aria: { label: t('talkDone') } }, face.el, h('div', null, h('h2', { text: t('talkDone') }), sub), see.el, back.el);
     return {
       els: [card],
+      checks: face.el,
       update({ talk: { result }, busy, canBack }) {
         const told = checkWords(result.checks);
         const checked = result.checks.length ? [words(told.main), told.more && told.more[0] !== 'talkChecksAll' ? words(told.more) : ''].filter(Boolean).join(', ') : '';
@@ -193,16 +208,32 @@ export function createEnd(ctx, { help }) {
     };
   }
 
+  // A check that has ended travels to the button "Checks", where all of them stay. One at a time is enough.
+  let looked = null;                                                 // id → state of the checks at the last look
+  let underway = false;
+  function sendCheck(checks) {
+    const before = looked;
+    looked = new Map(checks.map((check) => [check.id, check.state]));
+    const ended = before && checks.find((check) => before.get(check.id) === 'running' && (check.state === 'ok' || check.state === 'look'));
+    const to = page.spot('checks');
+    if (!ended || !to || underway || !ctx.inSight(form.checks)) return;
+    underway = true;
+    parts.flow(form.checks, to, { tone: ended.state === 'ok' ? 'ok' : 'signal', arrive: () => { underway = false; } });
+  }
+
   const MAKE = { done: doneCard, small: smallLine, stopped: stoppedCard, error: (talk) => failedCard(talk, 'error'), broken: (talk) => failedCard(talk, 'broken'), back: backCard };
   return {
     el,
-    /** data: { talk, work, busy, usable (its folder is there), canBack, pages, side, firstGone }. A form is made once and then only changed. */
+    /** data: { talk, work, busy, usable (its folder is there), canBack, pages, git, side, firstGone }. A form is made once and then only changed. */
     update(kind, data) {
       const key = `${kind}:${data.talk?.key || ''}:${kind === 'broken' ? state.open?.session?.error || '' : ''}:${page.other()}`;
-      if (!kind) { form = null; el.replaceChildren(); el.hidden = true; return; }
+      if (!kind) { form = null; looked = null; el.replaceChildren(); el.hidden = true; return; }
       el.hidden = false;
-      if (form?.key !== key) { form = { key, ...MAKE[kind](data.talk) }; el.replaceChildren(...form.els); }
+      if (form?.key !== key) { form = { key, ...MAKE[kind](data.talk) }; el.replaceChildren(...form.els); looked = null; }
       form.update(data);
+      if (form.checks) sendCheck(data.talk.result.checks);
     },
+    /** The version was saved: its sign is pressed in once. */
+    stamp() { form?.stamp?.(); },
   };
 }

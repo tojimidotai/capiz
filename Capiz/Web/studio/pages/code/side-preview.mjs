@@ -1,12 +1,17 @@
 // Capiz › Code: the page of the project, live (CODE-PLAN.md 6.5). The page itself is a second web view that lies exactly over
 // an empty element of this pane (place.set); this file draws the bar above it, the line below it, and every state without a
 // page: looking, choosing, nothing there, opening, did not work. Nothing of the page comes in here except its title, its
-// path and the text of a part that the person pointed at.
+// path and the text of a part that the person pointed at. What the agent does with the page is told beside it: on its edge
+// (side-draw.mjs), by the word in the bar and in the line below.
 
-import { fileParts, lastWrite, pageToOpen } from './side-model.mjs';
+import { createEdge, createSketch } from './side-draw.mjs';
+import { fileParts, findingsOf, lastWrite, pageToOpen, pageWork } from './side-model.mjs';
 
 /** Files are often written in a row: load the page again once, a moment after the last one. */
 const SETTLE_MS = 1200;
+/** So long the bar says "New", and so long the line below shows what the agent's look at the page found. */
+const NEW_MS = 2600;
+const FOUND_MS = 9000;
 
 export function createPreview(ctx, tools) {
   const { kit, h, t, parts, act, page, place, store, model } = ctx;
@@ -23,13 +28,17 @@ export function createPreview(ctx, tools) {
 
   const web = h('div', { class: 'hs-code-side-web' }, h('p', { text: t('sideCovered') }));
   // As a phone it has a strip on top: the page's corners are round only at the bottom (place.mjs).
-  const stage = h('div', { class: 'hs-code-side-stage' }, h('div', { class: 'hs-code-side-device' }, h('i', { attrs: { 'aria-hidden': 'true' } }), web));
+  const device = h('div', { class: 'hs-code-side-device' }, h('i', { class: 'hs-code-side-strip', attrs: { 'aria-hidden': 'true' } }), web);
+  device.append(...createEdge(ctx));
+  const stage = h('div', { class: 'hs-code-side-stage' }, device);
+  const sketch = createSketch(ctx);
   const rest = h('div', { class: 'hs-code-side-scroll' });
   const footText = h('p', { role: 'status' });
   const cancel = kit.button({ label: t('sidePointStop'), size: 'small', kind: 'plain', onClick: () => void point(false) });
   const name = parts.pick({ menu: true, onClick: () => void choose() });
   name.el.setAttribute('aria-haspopup', 'menu');
-  const foot = h('div', { class: 'hs-code-side-foot' }, footText, cancel, name.el);
+  const chips = h('ul', { class: 'hs-code-side-found', tabIndex: 0, aria: { label: t('sideFound'), live: 'polite' } });
+  const foot = h('div', { class: 'hs-code-side-foot' }, footText, chips, cancel, name.el);
   const el = tools.pane('preview', bar, stage, rest, foot);
 
   let now = null;                      // the page's state, as of the last update
@@ -46,6 +55,11 @@ export function createPreview(ctx, tools) {
   let inView = false;
   let lastPoint;
   let chosen = null;                   // the part that was just pointed at
+  let work = pageWork(null);           // what the agent does with the page right now
+  let building = false;                // from its first line until the page on screen has it
+  let fresh = 0;                       // timer: the page has just been loaded with something new in it
+  let findings = null;                 // what the agent's last look at the page found: { list, more, timer }
+  let onChips = null;                  // those that are drawn
   let drawn = '';
 
   // The panel slides open and closed. The page would lag behind, so it is there only while its place is wholly in view.
@@ -79,14 +93,15 @@ export function createPreview(ctx, tools) {
       const remembered = await store.get(`side.page.${id}`, '').catch(() => '');
       if (project !== id) return;
       const path = pageToOpen(found, remembered);
-      if (path && mine().state === 'closed' && !opening) { void open({ path }); return; }
+      if (path && mine().state === 'closed' && !opening) { void open({ path }, { arrives: quiet }); return; }
     } catch (error) {
       if (project !== id) return;
       if (!quiet) found = { project: id, state: 'failed', pages: [], ports: [], error };
     }
     draw();
   }
-  async function open(what) {
+  /** arrives: the agent has just made this page. */
+  async function open(what, { arrives = false } = {}) {
     const id = project;
     opening = what;
     openError = null;
@@ -96,6 +111,7 @@ export function createPreview(ctx, tools) {
     try {
       await act.previewOpen({ project: id, ...what });
       if (what.path) store.set(`side.page.${id}`, what.path).catch(() => {});
+      if (arrives && project === id && opening === what) isNew();
     } catch (error) { if (project === id && opening === what) openError = { what, error }; }
     if (opening === what) opening = null;
     draw();
@@ -136,6 +152,42 @@ export function createPreview(ctx, tools) {
     name.set({ expanded: false });
   }
 
+  // ---------- what the agent does with the page ----------
+  function isNew() {
+    clearTimeout(fresh);
+    fresh = setTimeout(() => { fresh = 0; draw(); }, NEW_MS);
+    draw();
+  }
+  function forgetFindings() { clearTimeout(findings?.timer); findings = null; }
+  function showFindings(step) {
+    if (step?.state !== 'done' && step?.state !== 'failed') return;
+    const { list, more } = findingsOf(step);
+    if (!list.length) return;
+    forgetFindings();
+    const mark = { list, more, timer: 0 };
+    const over = () => { if (chips.matches(':hover, :focus')) { mark.timer = setTimeout(over, FOUND_MS / 3); return; } findings = null; draw(); };       // not while it is read
+    mark.timer = setTimeout(over, FOUND_MS);
+    findings = mark;
+  }
+  /** Only what begins and ends while the person watches is shown: `work` starts empty after a time away. */
+  function feel() {
+    const before = work.looking;
+    work = pageWork(now.open, mine().path);
+    if (before && work.looking !== before) showFindings(now.open?.find(before));
+    if (work.looking) forgetFindings();
+    // What is written is not on screen before the page is loaded again (follow).
+    building = work.building || (building && (timer !== 0 || lastWrite(now.open) !== written));
+  }
+  function calm() {
+    stopFollowing();
+    clearTimeout(fresh);
+    fresh = 0;
+    forgetFindings();
+    work = pageWork(null);
+    building = false;
+    sketch.run(false);
+  }
+
   // ---------- drawing ----------
   function choices() {
     const list = h('ul', { class: 'hs-code-side-list' });
@@ -145,7 +197,7 @@ export function createPreview(ctx, tools) {
     const all = [...found.ports.map((server) => ['server', serverName(server), t('sideServerText'), { port: server.port }]), ...found.pages.map((path) => ['globe', kit.cleanText(path, 120), about(path), { path }])];
     return tools.portions(list, all, (entry) => row(...entry), 60);
   }
-  function drawRest(kind) {
+  function drawRest(kind, working) {
     const finder = () => kit.button({ label: t('sideFinder'), icon: 'reveal', size: 'small', onClick: () => tools.show(project) });
     switch (kind) {
       case 'looking': return [parts.waiting(t('sideLooking'))];
@@ -153,7 +205,7 @@ export function createPreview(ctx, tools) {
       case 'gone': return [parts.failed(page.errorText('folder_gone'), () => page.goStart())];
       case 'find-failed': return [parts.failed(page.errorText(found.error), () => void look())];
       case 'choose': return [tools.head(t('sideChoose'), t('sideChooseText')), choices()];
-      case 'nothing': return [tools.empty({ glyph: 'eye', title: t('sideNothing'), text: t(model.isBusy(now.open?.session?.phase) ? 'sideNothingWorking' : 'sideNothingText'), actions: [kit.button({ label: t('sideLookAgain'), icon: 'refresh', size: 'small', onClick: () => void look() }), finder()] })];
+      case 'nothing': return working ? [h('div', { class: 'hs-code-note hs-code-side-empty is-coming' }, sketch.el, h('h2', { text: t(work.page ? 'sideComing' : 'sideNoneYet') }), h('p', { text: t(work.page ? 'sideComingText' : 'sideNothingWorking') }))] : [tools.empty({ glyph: 'eye', title: t('sideNothing'), text: t('sideNothingText'), actions: [kit.button({ label: t('sideLookAgain'), icon: 'refresh', size: 'small', onClick: () => void look() }), finder()] })];
       case 'failed': {
         const code = String(openError?.error?.message ?? mine().error ?? '');
         const told = page.errorText(code);
@@ -164,17 +216,31 @@ export function createPreview(ctx, tools) {
       default: return [];
     }
   }
+  /** They take the place of the line below for a moment, so nothing moves. After that they are found in the step. */
+  function drawFindings(told) {
+    footText.hidden = Boolean(told);
+    chips.hidden = !told;
+    if (!told || told === onChips) return;
+    onChips = told;
+    const words = [...told.list.map((text) => kit.cleanText(text, 200)), ...(told.more ? [t('sideAndMore', { count: told.more })] : [])];
+    chips.replaceChildren(...words.map((text) => h('li', { text, title: text })));
+    chips.scrollLeft = 0;
+    [...chips.children].forEach((chip, i) => parts.rise(chip, i));
+  }
   function draw() {
     if (!now || el.hidden) return;
     const kind = mode();
     const preview = mine();
     const working = model.isBusy(now.open?.session?.phase);
-    const key = JSON.stringify([kind, preview, working, found, String(openError?.error?.message ?? ''), chosen, project]);
+    const looking = Boolean(work.looking);
+    sketch.run(kind === 'nothing' && working, work.page);
+    const key = JSON.stringify([kind, preview, working, work.page, building, looking, Boolean(fresh), findings?.list, found, String(openError?.error?.message ?? ''), chosen, project]);
     if (key === drawn) { lay(); return; }
     drawn = key;
     const shown = kind === 'open';
     bar.hidden = !shown && kind !== 'opening' && kind !== 'failed';                              // without a page there is nothing to set
-    status.set(shown ? { text: t('sideLive'), tone: 'ok', live: false } : kind === 'opening' ? { text: t('sideOpening'), tone: 'accent', live: true } : { text: t('sideStopped'), tone: 'warn', live: false });
+    const word = !shown ? (kind === 'opening' ? 'sideOpening' : 'sideStopped') : fresh ? 'sideNew' : building ? 'sideBuilding' : 'sideLive';
+    status.set({ text: t(word), tone: { sideStopped: 'warn', sideOpening: 'accent', sideBuilding: 'accent' }[word] || 'ok', live: word === 'sideOpening' || word === 'sideBuilding' });
     status.el.title = kit.cleanText(preview.title, 120);
     pointButton.disabled = !shown;
     pointButton.setAttribute('aria-pressed', String(shown && preview.point));
@@ -189,12 +255,15 @@ export function createPreview(ctx, tools) {
     stage.hidden = !shown;
     stage.classList.toggle('is-phone', preview.size === 'phone');
     stage.classList.toggle('is-pointing', shown && preview.point);
+    device.dataset.edge = fresh ? 'new' : building ? 'building' : 'calm';
+    device.classList.toggle('is-looked-at', looking);
     rest.hidden = shown;
-    if (shown) rest.replaceChildren(); else kit.keepFocus(rest, () => rest.replaceChildren(...drawRest(kind)));
+    if (shown) rest.replaceChildren(); else kit.keepFocus(rest, () => rest.replaceChildren(...drawRest(kind, working)));
     foot.hidden = !shown;
     if (shown) {
       const words = kit.cleanText(chosen?.text, 48);
-      footText.textContent = preview.point ? t('sidePointHow') : chosen ? (words ? t('sidePointDone', { text: words }) : t('sidePointDoneBare')) : t(working ? 'sideFollows' : 'sideTry');
+      footText.textContent = preview.point ? t('sidePointHow') : chosen ? (words ? t('sidePointDone', { text: words }) : t('sidePointDoneBare')) : t(looking ? 'sideLookedAt' : working ? 'sideFollows' : 'sideTry');
+      drawFindings(preview.point ? null : findings);
       foot.classList.toggle('is-pointing', preview.point);
       cancel.el.hidden = !preview.point;
       name.el.hidden = preview.point;
@@ -221,8 +290,12 @@ export function createPreview(ctx, tools) {
       if (mine().point) { follow(); return; }                                                    // not while the person points at something
       written = lastWrite(now.open);
       const kind = mode();
-      if (kind === 'open' && !mine().port) act.previewSet({ reload: true }).catch(() => {});       // a server reloads its own pages
-      else if (kind === 'nothing' || kind === 'choose') void look({ quiet: true });
+      if (kind === 'open' && !mine().port) {                                                     // a server reloads its own pages
+        if (building) isNew();
+        act.previewSet({ reload: true }).catch(() => {});
+      } else if (kind === 'nothing' || kind === 'choose') void look({ quiet: true });
+      feel();
+      draw();
     }, SETTLE_MS);
   }
   const stopFollowing = () => { clearTimeout(timer); timer = 0; };
@@ -233,7 +306,7 @@ export function createPreview(ctx, tools) {
       now = state;
       const id = state.open?.session?.project || null;
       if (id !== project) { project = id; found = null; opening = null; openError = null; chosen = null; }
-      if ((state.open?.id || null) !== session) { session = state.open?.id || null; written = lastWrite(state.open); chosen = null; }
+      if ((state.open?.id || null) !== session) { session = state.open?.id || null; calm(); written = lastWrite(state.open); chosen = null; }
       if (state.preview.state === 'closed') { if (!opening) owner = null; }
       else if (owner === null) owner = project;                                                  // open before this view was: taken for this project's
       else if (owner !== project && !closing) { closing = true; act.previewClose().catch(() => {}).then(() => { closing = false; }); }
@@ -250,6 +323,7 @@ export function createPreview(ctx, tools) {
 
       if (project && !folder()?.missing && mine().state === 'closed' && !opening && !openError && found?.project !== project) void look();
       if (project) follow();
+      if (change.has('items', 'session', 'preview')) feel();
       draw();
     },
     show() { lay(); },
@@ -259,7 +333,7 @@ export function createPreview(ctx, tools) {
       void point(false);
       return true;
     },
-    leave() { stopFollowing(); place.set(null); },
-    hide() { stopFollowing(); },
+    leave() { calm(); place.set(null); },
+    hide() { calm(); },
   };
 }

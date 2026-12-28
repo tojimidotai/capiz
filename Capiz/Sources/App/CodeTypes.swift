@@ -16,6 +16,7 @@ enum CodeErrorCode: String, Codable, CaseIterable {
     case start_failed, stopped_itself, was_closed, model_error, too_long
     case copy_failed, copies_none, session_lost, back_failed, back_partly
     case ask_gone, not_now, need_click, bad_request
+    case git_missing, name_taken, not_yours
 }
 
 /// `detail` is for "Show details" on the page. It may hold commands, paths and omp's own words, so it never goes into a log.
@@ -34,6 +35,7 @@ enum CodeLimit {
     static let items = 200, tail = 4 << 10, output = 1 << 20, readFile = 2 << 20, plan = 200 << 10
     static let line = 1 << 20, joined = 64 << 20, errorTail = 64 << 10
     static let diffLines = 2_000, diffBytes = 400 << 10
+    static let rules = 20_000, about = 300, servers = 100, hits = 60, versions = 20, helpers = 8
     static let points = 20, entries = 200_000, working = 3
     static let batchSeconds = 0.05, modeSeconds = 1.5, readySeconds = 20.0, stopSeconds = 10.0, idleSeconds = 600.0
     static let chainSeconds = 30.0              // one click may take this long to get through: omp starts in between
@@ -123,7 +125,25 @@ struct CodePrefs: CodeShape {
     var contextCap = 131_072
     var checksAuto = true
     var lastProject: String? = nil
+    /// Only models on this Mac may answer. Commands and the web search can still use the internet.
+    var onlyMac = false
+    var webSearch = true
+    var helpers = 4                 // at the same time
+    /// The agent may use Capiz's own look at a page while it works.
+    var checkPage = true
+    /// Lessons from one conversation to the next, one list for each project.
+    var memory = false
 }
+
+/// What a folder brings along that acts by itself: settings of its own, programs, servers. Texts for the agent are not among it.
+struct CodeBrings: CodeShape {
+    enum Kind: String, Codable, CaseIterable { case settings, programs, servers }
+    var kind: Kind
+    var names: [String]             // files, or the names of the servers
+}
+
+/// May what a folder brings be used? `ask`: nobody has said it yet, or it has changed since. Until `yes` a session starts without it.
+enum CodeTrustWord: String, Codable, CaseIterable { case ask, yes, no }
 
 struct CodeProject: CodeShape {
     enum Copies: String, Codable { case ok, none }
@@ -135,9 +155,12 @@ struct CodeProject: CodeShape {
     var copiesWhy: CodeErrorCode? = nil
     var sessions = 0
     var updated: Int64 = 0
+    /// Both are missing when the folder brings nothing that acts by itself.
+    var trust: CodeTrustWord? = nil
+    var brings: [CodeBrings]? = nil
     /// The real folder. Stays in Capiz: it is not one of the keys below.
     var path = ""
-    private enum CodingKeys: String, CodingKey { case id, name, place, missing, copies, copiesWhy, sessions, updated }
+    private enum CodingKeys: String, CodingKey { case id, name, place, missing, copies, copiesWhy, sessions, updated, trust, brings }
 }
 
 /// "Session" of the plan (`CodeSession` is the class that runs one).
@@ -161,6 +184,10 @@ struct CodeSessionInfo: CodeShape {
     var unread = false
     var background = false
     var last: Last? = nil
+    /// "provider/model" of a model on the internet that answers instead of the chosen one.
+    var cloud: String? = nil
+    /// true: runs without what the folder brings along.
+    var guarded: Bool? = nil
 }
 
 struct CodeImage: CodeShape { var mime: String; var base64: String }
@@ -207,6 +234,9 @@ struct CodeLive: CodeShape {
         var name: String
         var state: State
         var note: String? = nil
+        var task: String? = nil         // what it was asked to do, one line
+        var steps: Int? = nil
+        var since: Int64? = nil
     }
     struct Context: CodeShape { var used: Int; var max: Int; var percent: Double }
     struct Plan: CodeShape { var on: Bool }
@@ -279,6 +309,8 @@ struct CodeItem: CodeShape {
         var del: Int? = nil
         var ms: Int? = nil
         var helper: String? = nil
+        var real: String? = nil     // the tool that ran inside this command
+        var pictures: Int? = nil    // what the agent saw: `code.picture`
     }
     /// Without `code` the text is omp's; with `code` it is omp's own words for the details, if there are any.
     struct Notice: CodeShape {
@@ -286,6 +318,11 @@ struct CodeItem: CodeShape {
         var level: Level
         var text: String? = nil
         var code: CodeErrorCode? = nil
+        /// A place in the conversation that stays marked: older parts were shortened for the model. Tokens before and after.
+        enum Mark: String, Codable { case shortened }
+        var mark: Mark? = nil
+        var before: Int? = nil
+        var after: Int? = nil
     }
     struct Result: CodeShape {
         var state: CodeEnd
@@ -483,6 +520,60 @@ struct CodeFound: CodeShape {
     var apps: [String]              // built Mac apps (`code.open` asks natively before it starts one)
 }
 
+struct CodeSkill: CodeShape {
+    enum From: String, Codable { case own, project }
+    var name: String
+    var about: String? = nil
+    var on: Bool
+    var from: From
+}
+
+/// A connected tool (MCP). `target`: the program or the address, as the owner typed it.
+struct CodeServer: CodeShape {
+    enum Kind: String, Codable, CaseIterable { case program, address }
+    var name: String
+    var kind: Kind
+    var target: String
+    var args: [String]? = nil
+    var on: Bool
+    var from: CodeSkill.From
+}
+
+struct CodeAbilitiesList: CodeShape {
+    var skills: [CodeSkill]
+    var servers: [CodeServer]
+    var trust: CodeTrustWord? = nil
+    var brings: [CodeBrings]? = nil
+}
+
+/// The owner's own rules for the agent. `place`: the file, only to look at.
+struct CodeRules: CodeShape { var text: String; var exists: Bool; var place: String }
+
+/// A server that the agent started and that goes on by itself.
+struct CodeService: CodeShape {
+    enum State: String, Codable { case starting, running, failed }
+    var name: String
+    var folder: String              // "~/…"; also the way to name it when it is stopped
+    var project: String? = nil      // when the folder is one of Capiz's projects
+    var state: State
+    var since: Int64? = nil
+}
+
+struct CodeHit: CodeShape { var session: String; var item: String; var request: Int; var at: Int64; var text: String }
+struct CodeFindings: CodeShape { var hits: [CodeHit]; var more: Bool }
+
+struct CodeGitState: CodeShape {
+    /// `blocked`: this repository starts programs of its own when git looks at it, so Capiz leaves it alone.
+    enum State: String, Codable { case none, ready, blocked }
+    struct Version: CodeShape { var id: String; var text: String; var at: Int64 }
+    var state: State
+    var branch: String? = nil
+    var files = 0                   // changed since the last version
+    var versions: [Version] = []    // newest first
+}
+
+struct CodeLesson: CodeShape { var id: String; var text: String }
+
 struct CodePicked: CodeShape { var path: String; var name: String; var size: Int; var image: Bool }
 
 // MARK: - Events (section 7.4)
@@ -508,6 +599,8 @@ enum CodeEvent {
     case preview(CodePreviewState)
     case point(CodePoint)
     case restore(project: String)
+    /// Skills, connected tools, rules or running servers are not what they were.
+    case abilities
 
     enum Gone: String { case answered, gone, stopped }
 
@@ -560,6 +653,7 @@ enum CodeEvent {
         case .preview(let v): return ["t": "preview", "preview": v.json]
         case .point(let v): return ["t": "point", "point": v.json]
         case .restore(let id): return ["t": "restore", "project": id]
+        case .abilities: return ["t": "abilities"]
         }
     }
 
@@ -570,7 +664,7 @@ enum CodeEvent {
 
 /// What one value of a payload may be.
 enum CodeField {
-    case id, session, bool, yes, path, port, level, image, point, form
+    case id, session, bool, yes, path, port, level, image, point, form, name
     case text(ClosedRange<Int>)             // UTF-16 length, as JavaScript counts
     case ascii(ClosedRange<Int>)
     case word([String])
@@ -582,6 +676,7 @@ enum CodeField {
         switch self {
         case .id: return CodeField.matches(value, "^[a-z0-9-]{1,64}$")
         case .session: return CodeField.matches(value, "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+        case .name: return CodeField.matches(value, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
         case .bool: return CodeField.bool(value) != nil
         case .yes: return CodeField.bool(value) == true
         case .path: return (value as? String).map(CodeField.isPath) ?? false
@@ -657,6 +752,8 @@ struct CodeRule {
     private static let project: [String: CodeField] = ["project": .id]
     private static let request = CodeField.int(1...1_000_000_000)
     private static let model = CodeField.text(1...300)
+    /// Names of skills, connected tools and servers: they end up in settings files and arguments, so nothing but plain signs.
+    private static let word = CodeField.name
     private static let mode = CodeField.word(CodeMode.allCases.map(\.rawValue))
     private static func with(_ a: [String: CodeField], _ b: [String: CodeField]) -> [String: CodeField] { a.merging(b) { _, new in new } }
 
@@ -666,7 +763,8 @@ struct CodeRule {
         "code.watch": CodeRule(needs: session),                 // or null, see `accepts` below
         "code.items": CodeRule(needs: with(session, ["before": .id, "limit": .int(1...CodeLimit.items)])),
         "code.output": CodeRule(needs: session, may: ["item": .id]),
-        "code.prefs.set": CodeRule(may: ["mode": mode, "model": model, "thinking": .level, "contextCap": .int(4_096...4_194_304), "checksAuto": .bool],
+        "code.prefs.set": CodeRule(may: ["mode": mode, "model": model, "thinking": .level, "contextCap": .int(4_096...4_194_304), "checksAuto": .bool,
+                                         "onlyMac": .bool, "webSearch": .bool, "helpers": .int(1...CodeLimit.helpers), "checkPage": .bool, "memory": .bool],
                                    also: { $0.keys.contains { $0 != "op" } }),
         "code.omp.download": CodeRule(needs: ["version": .word(["tested", "latest"])], click: true),
         "code.omp.cancel": CodeRule(),
@@ -693,8 +791,8 @@ struct CodeRule {
         "code.stop": CodeRule(needs: session),
         "code.queue.remove": CodeRule(needs: with(session, ["id": .id])),
         "code.answer": CodeRule(needs: with(session, ["ask": .id]),
-                                may: ["value": .text(0...CodeLimit.text), "yes": .bool, "data": .form, "cancel": .yes],
-                                oneOf: ["value", "yes", "data", "cancel"]),
+                                may: ["value": .text(0...CodeLimit.text), "yes": .bool, "data": .form, "cancel": .yes, "because": .text(1...CodeLimit.question)],
+                                oneOf: ["value", "yes", "data", "cancel"]),         // `because` only with a refusal, see `CodeBridge.gate`
         "code.mode.set": CodeRule(needs: with(session, ["mode": mode])),
         "code.model.set": CodeRule(needs: with(session, ["model": model]), may: ["thinking": .level]),
         "code.plan.set": CodeRule(needs: with(session, ["on": .bool])),
@@ -722,7 +820,25 @@ struct CodeRule {
         "code.show": CodeRule(may: ["project": .id, "path": .path, "copy": request, "place": .word(["omp"])], oneOf: ["project", "place"],
                               also: { ($0["path"] == nil || $0["project"] != nil) && ($0["copy"] == nil || $0["path"] != nil) }),
         "code.open": CodeRule(needs: with(project, ["path": .path]), click: true),
-        "code.pick": CodeRule(needs: session)
+        "code.pick": CodeRule(needs: session),
+        "code.project.trust": CodeRule(needs: with(project, ["use": .bool])),       // a click when `use` is true
+        "code.abilities": CodeRule(may: project),
+        "code.skill.set": CodeRule(needs: ["name": word, "on": .bool]),              // a click when `on` is true
+        "code.server.add": CodeRule(needs: ["name": word, "kind": .word(CodeServer.Kind.allCases.map(\.rawValue)), "target": .text(1...CodeLimit.path)],
+                                    may: ["args": .list(.text(0...CodeLimit.path), 0...50)], click: true),
+        "code.server.set": CodeRule(needs: ["name": word, "on": .bool]),            // a click when `on` is true
+        "code.server.remove": CodeRule(needs: ["name": word]),
+        "code.rules": CodeRule(may: project),
+        "code.rules.set": CodeRule(needs: ["text": .text(0...CodeLimit.rules)], may: project),
+        "code.services": CodeRule(),
+        "code.services.stop": CodeRule(needs: ["name": word, "folder": .text(1...CodeLimit.path)]),     // always a click, see the bridge
+        "code.find": CodeRule(needs: ["text": .text(2...200)]),
+        "code.git": CodeRule(needs: project),
+        "code.git.begin": CodeRule(needs: project, may: ["text": .text(1...200)], click: true),
+        "code.git.save": CodeRule(needs: with(project, ["text": .text(1...200)]), click: true),
+        "code.memory": CodeRule(needs: project),
+        "code.memory.remove": CodeRule(needs: with(project, ["id": .id])),
+        "code.picture": CodeRule(needs: with(session, ["item": .id, "n": .int(0...50)]))
     ]
 
     /// The only way in for `CodeBridge`: true if this command exists and its payload is allowed.
@@ -751,6 +867,19 @@ struct OmpStartPlan {
     var key: String                 // never into a log, an argument or a file of omp; empty: oMLX needs none
     var own = false                 // the key is that of Capiz's own oMLX: nobody can type another one
     var other: CodeOther? = nil     // another engine answers: `key` is empty then
+    var version = ""                // of omp, for what only newer ones can do
+    /// The folder brings something that acts by itself, and the owner has not said yes: start without it.
+    var guarded = false
+    /// The owner said yes to exactly what the folder brings. Without that nothing of a project acts by itself, also not what comes later.
+    var trusted = false
+    /// It brings settings of its own (then a guarded start asks for every command).
+    var ownSettings = false
+    var onlyMac = false
+    var webSearch = true
+    var helpers = 4
+    var checkPage = true
+    var memory = false
+    var skillsOff: [String] = []
 }
 
 /// omp is ready: the answers of the hello.
@@ -916,7 +1045,24 @@ protocol CodeStoring: AnyObject {
     func setKey(_ key: String?) -> Bool                                 // nil deletes it
     /// The key stays inside `body`. nil: there is none.
     func withKey<T>(_ body: (String) -> T) -> T?
+
+    /// What the owner said about the things this project brings along. nil: nothing yet.
+    func trust(_ project: String) -> CodeTrustSaid?
+    func setTrust(_ project: String, _ said: CodeTrustSaid)
+    /// Names of skills that no session gets.
+    var skillsOff: [String] { get set }
 }
+extension CodeStoring {
+    func trust(_ project: String) -> CodeTrustSaid? { nil }
+    func setTrust(_ project: String, _ said: CodeTrustSaid) {}
+    var skillsOff: [String] { get { [] } set {} }
+}
+
+/// `print`: the fingerprint of what was there when the owner answered (`CodeTrust.Look`). Something else there: ask again.
+struct CodeTrustSaid: Codable, Equatable { var use: Bool; var print: String }
+
+/// What a tool of Capiz tells the agent.
+struct CodeToolAnswer: Equatable { var text: String; var isError = false }
 
 struct CodePointInfo: Equatable {
     var request: Int

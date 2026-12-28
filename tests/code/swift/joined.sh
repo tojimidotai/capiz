@@ -5,7 +5,8 @@ set -u
 source "${0:A:h}/../../../tools/env.sh"
 HERE="${0:A:h}/joined"; SRC="$HS_ROOT/Capiz/Sources/App"; BIN="$HS_ROOT/.cache/test-bin/code-joined"
 rm -rf "$BIN"; mkdir -p "$BIN/home" "$TMPDIR" "$CLANG_MODULE_CACHE_PATH"
-SOURCES=(CodeTypes CodeFiles CodeCenter CodeBridge CodeSession CodeReducer CodeStore CodeRestore CodeChecks CodePreview OmlxClient OmpFrames OmpSettings
+SOURCES=(CodeTypes CodeFiles CodeCenter CodeBridge CodeSession CodeReducer CodeStore CodeTrust CodeAbilities CodeServices CodeGit CodeSearch
+         CodeRestore CodeChecks CodePreview OmlxClient OmpFrames OmpSettings
          OmpProcess SecurityPolicy DevHarness ReadOnlyGuard GatewayAuth ControlSocket NetworkPolicy NotifyRoute SecurityRules SecurityLog ListenerOwner
          EngineSignature GatewayService)
 swiftc -target arm64-apple-macos14.0 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -swift-version 5 -Onone \

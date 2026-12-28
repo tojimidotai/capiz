@@ -14,6 +14,7 @@ export function createChecks(ctx, tools) {
   const openNotes = new Set();
   const answered = new Map();          // "session:request" → the last answer of checks.run
   const at = new Map();                // "session:request" → when they were run again
+  let rows = { at: '', seen: false, checks: new Map() };     // the checks of the request on show, by id; seen: they were drawn before
   let asking = '';                     // '' | 'all' | the id of the one that was just started
   let wasRunning = '';
   let now = null;
@@ -37,6 +38,9 @@ export function createChecks(ctx, tools) {
     const [glyph, word] = TILE[check.state] || TILE.skipped;
     const waits = click && check.state === 'skipped';
     const busy = check.state === 'running' || asking === check.id;
+    const key = JSON.stringify([check, fixed, click, busy, click && Boolean(asking)]);
+    const known = rows.checks.get(check.id);
+    if (known?.key === key) return known.item;                     // the same element: a movement or an open part in it goes on
     const tile = h('span', { class: ['hs-code-side-tile', `is-${busy ? 'running' : check.state}`] }, busy ? kit.spinner({ size: 12 }) : kit.icon(glyph, { size: 14 }), h('span', { class: 'hs-code-unseen', text: t(busy ? 'sideCheckRunning' : waits ? 'sideRunNote' : word) }));
     const title = kit.cleanText(check.title, 160);
     const text = h('div', { class: 'hs-code-side-text' }, h('b', { text: title }), busy ? h('small', { text: t('sideCheckRunning') }) : line ? h('small', { text: line }) : waits ? h('small', { text: t('sideRunNote') }) : null);
@@ -53,8 +57,19 @@ export function createChecks(ctx, tools) {
       actions.unshift(kit.button({ label: t('sideFix'), size: 'small', onClick: () => tools.tell({ text: note ? t('sideFixNote', { title, note }) : t('sideFixText', { title }), append: true }) }));
     }
     const start = click && !fixed ? kit.button({ label: t(waits ? 'sideRun' : 'sideRunAgain'), size: 'small', disabled: busy || Boolean(asking), ariaLabel: t('sideRunNamed', { title }), onClick: () => void run(check.id) }) : null;
-    return h('li', { class: 'hs-code-side-check' }, h('div', { class: 'hs-code-side-row' }, tile, text, start),
+    const item = h('li', { class: 'hs-code-side-check' }, h('div', { class: 'hs-code-side-row' }, tile, text, start),
       actions.length ? h('div', { class: 'hs-code-side-more-of' }, h('div', { class: 'hs-code-actions' }, ...actions), panel) : null);
+    const answer = !busy && check.state !== 'skipped';
+    rows.checks.set(check.id, { key, item, tile, answer, news: answer && !known?.answer });
+    return item;
+  }
+  /** Answers that came while the person watches are ticked off one after the other. */
+  function tick() {
+    let turn = 0;
+    for (const entry of rows.checks.values()) {
+      if (entry.news && rows.seen) { parts.rise(entry.tile, turn); turn += 1; }
+      entry.news = false;
+    }
   }
 
   function headline(checks) {
@@ -78,9 +93,13 @@ export function createChecks(ctx, tools) {
     const auto = now.prefs.checksAuto !== false;
     often.set(auto);
     const key = JSON.stringify([id, about.running, about.older, about.gone, about.result?.state, checks, auto, asking, at.get(id)]);
-    if (key === drawn) return;
-    drawn = key;
-    kit.keepFocus(body, () => body.replaceChildren(...content({ about, checks, running, auto, time: at.get(id) || about.result?.at })));
+    if (rows.at !== id) rows = { at: id, seen: false, checks: new Map() };
+    if (key !== drawn) {
+      drawn = key;
+      tools.redraw(body, () => body.replaceChildren(...content({ about, checks, running, auto, time: at.get(id) || about.result?.at })));
+      tick();
+    }
+    rows.seen = true;
   }
   function content({ about, checks, running, auto, time }) {
     const { result, older, gone } = about;
@@ -108,5 +127,7 @@ export function createChecks(ctx, tools) {
       now = state;
       if (change.has('ui', 'open', 'items', 'session', 'prefs')) draw();
     },
+    leave() { rows.seen = false; },
+    hide() { rows.seen = false; },
   };
 }

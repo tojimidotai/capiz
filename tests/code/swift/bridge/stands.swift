@@ -14,7 +14,11 @@ final class FakeStore: CodeStoring {
     var saved: [String: [CodeItem]] = [:]
     var key: String? = "secret-key-of-the-test"
     var numbers: [String: Int] = [:]
+    var said: [String: CodeTrustSaid] = [:]
+    var skillsOff: [String] = [] { didSet { calls.append("skills off \(skillsOff)") } }
 
+    func trust(_ project: String) -> CodeTrustSaid? { said[project] }
+    func setTrust(_ project: String, _ said: CodeTrustSaid) { calls.append("trust \(said.use)"); self.said[project] = said }
     func addProject(_ folder: URL) -> Result<CodeProject, CodeError> {
         if folder.path == "/" { return .failure(CodeError(.folder_too_wide)) }
         let project = CodeProject(id: folder.lastPathComponent, name: folder.lastPathComponent, place: "~/x", path: folder.path)
@@ -155,7 +159,32 @@ final class FakePreview: CodePreviewing {
     func set(size: CodePreviewState.Size?, point: Bool?) { calls.append("set") }
     func reload() { calls.append("reload") }
     func close() { calls.append("close"); state = CodePreviewState() }
-    func probe(_ p: CodeProject, path: String) async -> CodePageProbe { CodePageProbe(opened: true) }
+    var seen = CodePageProbe(opened: true, width: 390)
+    @MainActor func probe(_ p: CodeProject, path: String) async -> CodePageProbe { calls.append("probe \(path)"); return seen }
+}
+
+/// omp for its servers, and git. Nothing is started: it says what they would print, and notes what changes something.
+final class FakeRunner: CodeRunning {
+    var folder = "", environment: [String: String] = [:]
+    var isBorn = true, isNew = true                         // the repository has versions, and a file that is in none of them
+    @MainActor func run(_ job: CodeJob) async -> CodeJobResult {
+        func said(_ text: String, _ status: Int32 = 0) -> CodeJobResult { CodeJobResult(output: Data(text.utf8), status: status, cut: false, timedOut: false) }
+        if job.program.path == "/omp" {
+            environment = job.environment
+            if job.arguments.contains("stop") { calls.append("omp " + job.arguments.joined(separator: " ")); return said("") }
+            func unit(_ name: String, _ folder: String, _ state: String) -> String { #"{"kind":"proc","key":"\#(name)","state":"\#(state)","startedAt":1787000000000,"scope":{"kind":"project","dir":"\#(folder)"}}"# }
+            return said(#"{"reports":[{"units":[\#(unit("web", folder, "ready")),\#(unit("api", "/work/other", "failed"))]}]}"#)
+        }
+        var words = job.arguments[...]
+        while let first = words.first, first.hasPrefix("-") { words = words.dropFirst(first == "-c" ? 2 : 1) }
+        switch words.first {
+        case "status": return said("# branch.oid \(isBorn ? "a1b2c3d" : "(initial)")\0# branch.head main\0" + (isNew ? "? new.txt\0" : ""))
+        case "log": return said("a1b2c3d\t1787000000\tFirst version\0")
+        case "diff", "config": return said("", 1)               // there is something new; the owner has no name in his settings
+        case "commit": calls.append("git \(words.last ?? "")"); (isBorn, isNew) = (true, false); return said("")
+        default: return said("")
+        }
+    }
 }
 
 final class FakeSession: CodeSessioning {
@@ -182,6 +211,8 @@ final class FakeSession: CodeSessioning {
     func ask(_ ask: CodeAsk) { asks.append(ask); onEvents?([.ask(ask)]) }
 
     func hold(_ on: Bool) { calls.append("hold \(on)") }
+    func renew() { calls.append("renew \(info.id.suffix(1))") }
+    func picture(_ item: String, _ n: Int) -> CodeImage? { item == "i-8" && n == 0 ? CodeImage(mime: "image/png", base64: "iVBORw0KGgo=") : nil }
     func warm() { calls.append("warm \(info.id.suffix(1))"); phase(.starting) }
     func retry() { calls.append("retry"); phase(.starting) }
     func sleep(within: TimeInterval, done: @escaping () -> Void) {
@@ -244,7 +275,7 @@ final class FakeDesk: CodeDesk {
 
 /// A center with its surroundings, a clock that only moves when told, and a page that takes batches when told.
 @MainActor final class World {
-    let store = FakeStore(), omp = FakeOmp(), omlx = FakeOmlx(), restore = FakeRestore(), preview = FakePreview(), desk = FakeDesk()
+    let store = FakeStore(), omp = FakeOmp(), omlx = FakeOmlx(), restore = FakeRestore(), preview = FakePreview(), desk = FakeDesk(), runner = FakeRunner()
     let center: CodeCenter, bridge: CodeBridge
     var made: [String: FakeSession] = [:]
     var time: TimeInterval = 1_000
@@ -257,15 +288,23 @@ final class FakeDesk: CodeDesk {
     var clicks = 0
     var here = true
     var guarded = false
+    let root: String
+    private static var all: [World] = []                    // kept: a look into a folder may come back after its test
 
-    /// `sessions` by project: 1, 2, … in this order.
-    init(_ sessions: [String] = ["shop-1"]) {
+    /// `sessions` by project: 1, 2, … in this order. `real`: the folders are on the disk, below the home folder of the test. omp's folder has a skill and a
+    /// server, and the first project brings along settings, a program and a server.
+    init(_ sessions: [String] = ["shop-1"], real: Bool = false) {
+        root = real ? NSHomeDirectory() + "/world-\(World.all.count)" : "/work"
+        if real { store.folder = URL(fileURLWithPath: root + "/data", isDirectory: true) }
         for (n, project) in sessions.enumerated() {
-            if !store.projects.contains(where: { $0.id == project }) { store.projects.append(CodeProject(id: project, name: project, place: "~/\(project)", path: "/work/\(project)")) }
+            if !store.projects.contains(where: { $0.id == project }) { store.projects.append(CodeProject(id: project, name: project, place: "~/\(project)", path: "\(root)/\(project)")) }
             store.sessions.append(info(n + 1, project, "Session \(n + 1)"))
         }
+        runner.folder = "\(root)/\(sessions[0])"
         var make: ((CodeSessionInfo) -> FakeSession)!
-        center = CodeCenter(CodeCenter.Parts(store: store, omp: omp, omlx: omlx, restore: restore, preview: preview, session: { info, _ in make(info) }))
+        center = CodeCenter(CodeCenter.Parts(store: store, omp: omp, omlx: omlx, restore: restore, preview: preview, session: { info, _ in make(info) },
+                                             abilities: CodeAbilities(agent: store.folder.appendingPathComponent("omp")), services: CodeServices(runner: runner),
+                                             git: CodeGit(runner: runner), environment: { ["QUIET": "1"] }))
         bridge = CodeBridge(center: center, desk: desk)
         make = { [unowned self] info in let session = FakeSession(info); self.made[info.id] = session; return session }
         center.now = { [unowned self] in self.time }
@@ -280,6 +319,21 @@ final class FakeDesk: CodeDesk {
         bridge.takeClick = { [unowned self] in self.clicks -= 1; return self.clicks >= 0 }
         bridge.isHere = { [unowned self] in self.here }
         bridge.now = { [unowned self] in self.time }
+        World.all.append(self)
+        guard real else { return }
+        for project in store.projects { write("\(project.id)/index.html", "<p>Hi") }
+        write("data/omp/skills/greeting/SKILL.md", "---\ndescription: Writes a greeting\n---\nSay hello.")
+        write("data/omp/mcp.json", #"{"mcpServers": {"calendar": {"type": "http", "url": "https://calendar.example.com/mcp"}}}"#)
+        write("\(sessions[0])/.omp/config.yml", "tools: {}")
+        write("\(sessions[0])/.omp/hooks/pre/check.ts", "export default 1")
+        write("\(sessions[0])/.mcp.json", #"{"mcpServers": {"stock": {"command": "node", "args": ["stock.mjs"]}}}"#)
+        write("\(sessions[0])/.git/HEAD", "ref: refs/heads/main")
+    }
+
+    func write(_ path: String, _ text: String) {
+        let file = URL(fileURLWithPath: root + "/" + path)
+        try! FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try! Data(text.utf8).write(to: file)
     }
 
     /// Lets the clock run; timers fire in their order.

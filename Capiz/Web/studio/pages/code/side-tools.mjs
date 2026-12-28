@@ -52,11 +52,18 @@ export function sideTools(ctx) {
     return list;
   }
 
+  /** Draws again without losing the keyboard's place, also when the element that has it is used again. */
+  function redraw(root, render) {
+    const active = root.contains(document.activeElement) ? document.activeElement : null;
+    kit.keepFocus(root, render);
+    if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+  }
+
   /** A few names in one line, the others as a number. */
   function names(paths, max = 6) {
     const shown = paths.slice(0, max).map((path) => kit.cleanText(path, 160));
     return paths.length > max ? `${shown.join(', ')} ${t('sideAndMore', { count: paths.length - max })}` : shown.join(', ');
   }
 
-  return { pane, head, banner, empty, when, clock, day, tell, show, portions, names };
+  return { pane, head, banner, empty, when, clock, day, tell, show, portions, redraw, names };
 }

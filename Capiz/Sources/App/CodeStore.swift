@@ -13,6 +13,7 @@ final class CodeStore: CodeStoring {
         var path: String
         var added: Int64
         var requests: Int? = nil        // the last request number that was given out
+        var trust: CodeTrustSaid? = nil // what the owner said about the things it brings along
     }
     private struct Meta: Codable, Equatable {
         var session: CodeSessionInfo
@@ -49,6 +50,8 @@ final class CodeStore: CodeStoring {
     var prefs = CodePrefs() { didSet { if loaded, prefs != oldValue { savePrefs() } } }
     /// Where oMLX was found last. Not one of the page's settings, but in the same file.
     var omlxPort: Int? { didSet { if loaded, omlxPort != oldValue { savePrefs() } } }
+    /// Also only in that file: the page gets them with the skills themselves.
+    var skillsOff: [String] = [] { didSet { if loaded, skillsOff != oldValue { savePrefs() } } }
 
     private func loadPrefs() {
         guard let data = CodeDisk.read(prefsFile), let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
@@ -61,13 +64,16 @@ final class CodeStore: CodeStoring {
         var read = CodeStore.decode(CodePrefs.self, good) ?? CodePrefs()
         if !codeThinkingLevels.contains(read.thinking) { read.thinking = CodePrefs().thinking }
         read.contextCap = min(max(read.contextCap, 4_096), 4_194_304)
+        read.helpers = min(max(read.helpers, 1), CodeLimit.helpers)     // for omp 0 means "as many as you like"
         prefs = read
         omlxPort = CodeField.port.accepts(file["omlxPort"] ?? 0) ? CodeField.int(file["omlxPort"]) : nil
+        skillsOff = (file["skillsOff"] as? [Any] ?? []).filter(CodeField.name.accepts).compactMap { $0 as? String }
     }
 
     private func savePrefs() {
         var file = prefs.json as? [String: Any] ?? [:]
         file["omlxPort"] = omlxPort
+        if !skillsOff.isEmpty { file["skillsOff"] = skillsOff }
         CodeDisk.write(file, to: prefsFile)
     }
 
@@ -142,6 +148,14 @@ final class CodeStore: CodeStoring {
         saveProjects()
     }
 
+    func trust(_ project: String) -> CodeTrustSaid? { saved.first { $0.id == project }?.trust }
+
+    func setTrust(_ project: String, _ said: CodeTrustSaid) {
+        guard let i = saved.firstIndex(where: { $0.id == project }), saved[i].trust != said else { return }
+        saved[i].trust = said
+        saveProjects()
+    }
+
     private func loadProjects() {
         guard let data = CodeDisk.read(projectsFile), !data.isEmpty else { return }
         guard let list = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else {
@@ -149,7 +163,11 @@ final class CodeStore: CodeStoring {
             try? FileManager.default.moveItem(at: projectsFile, to: folder.appendingPathComponent("projects.broken-\(CodeStore.now()).json"))
             return
         }
-        for project in list.compactMap({ CodeStore.decode(Project.self, $0) }) {
+        // An answer about trust that this version does not understand must not cost the project: it is asked again.
+        func read(_ entry: Any) -> Project? {
+            CodeStore.decode(Project.self, entry) ?? (entry as? [String: Any]).flatMap { CodeStore.decode(Project.self, $0.filter { $0.key != "trust" }) }
+        }
+        for project in list.compactMap(read) {
             guard CodeField.id.accepts(project.id), project.path.hasPrefix("/"), !saved.contains(where: { $0.id == project.id }) else { continue }
             saved.append(project)
         }
@@ -232,6 +250,8 @@ final class CodeStore: CodeStoring {
         session.phase = .asleep
         session.asks = 0
         session.background = false
+        session.cloud = nil             // both say how an omp runs
+        session.guarded = nil
         return session
     }
 

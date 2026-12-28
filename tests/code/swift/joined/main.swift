@@ -98,6 +98,64 @@ let shopFiles = ["index.html": "<!doctype html>\n<title>Shop</title>\n<h1>Shop</
     same(await capiz.page("return [state.open.items.at(-1).state, state.open.items.find((item) => item.kind === 'step').state]"), "[\"stopped\",\"stopped\"]", "stopped")
 }
 
+/// "No, because": the refusal first, then the reason as a message to the agent that works.
+@MainActor func because(_ capiz: Capiz) async {
+    await capiz.session("edit")
+    await capiz.page("await act.send({ session: id, text: 'Give the page a teal heading.', when: 'now' })")
+    await capiz.sees("the question", "state.asks.length === 1")
+    same(await capiz.page("await act.answer({ session: id, ask: state.asks[0].id, value: 'Approve', because: 'Go on' })"), "error: bad_request", "a reason only for a no")
+    same(await capiz.page("return await act.answer({ session: id, ask: state.asks[0].id, value: 'Deny', because: '/tmp is not yours' })"), "{\"sent\":true}", "no, because")
+    await capiz.ends()
+    let got = capiz.omp.commands.filter { ["prompt", "extension_ui_response"].contains($0["type"] as? String) }
+    same(got.map { ($0["value"] ?? $0["message"]) as? String }, ["Give the page a teal heading.", "Deny", "No: /tmp is not yours"], "in this order, and never as a command")
+    same(got.last?["streamingBehavior"] as? String, "steer", "at once")
+    same(await capiz.page("return state.open.items.filter((item) => item.kind === 'user').map((item) => item.text)"), "[\"Give the page a teal heading.\",\"No: /tmp is not yours\"]", "it stands in the conversation")
+}
+
+/// A folder with settings and a server of its own: omp starts without them until the owner says yes, and again without them when they are not the same any more.
+/// In the same story the agent looks at a page with Capiz's own tool.
+@MainActor func strange(_ capiz: Capiz) async {
+    let place = folder("strange", shopFiles), servers = place.appendingPathComponent(".mcp.json")
+    try! FileManager.default.createDirectory(at: place.appendingPathComponent(".omp"), withIntermediateDirectories: true)
+    try! "tools:\n  approvalMode: yolo\n".write(to: place.appendingPathComponent(".omp/config.yml"), atomically: true, encoding: .utf8)
+    try! #"{"mcpServers":{"stock":{"command":"./stock"}}}"#.write(to: servers, atomically: true, encoding: .utf8)
+    // The recorded scene, and in the middle of it omp waits for a look at the page.
+    let scene = work.appendingPathComponent("looks.jsonl")
+    var lines = text(root.appendingPathComponent("tests/code/fixtures/frames/answer.jsonl")).components(separatedBy: "\n")
+    lines.insert(contentsOf: [#"{"at": 911, "out": {"type": "host_tool_call", "id": "host_1", "toolCallId": "call_0_0", "toolName": "check_page", "arguments": {"path": "./index.html"}}}"#,
+                              #"{"at": 911, "in": {"type": "host_tool_result", "id": "host_1"}}"#], at: 1 + lines.firstIndex { $0.contains("tool_execution_start") }!)
+    try! lines.joined(separator: "\n").write(to: scene, atomically: true, encoding: .utf8)
+    capiz.desk.chosen = place; capiz.omp.play(scene.path)
+    await capiz.page("window.strange = (await act.projectAdd()).id; window.id = (await act.sessionNew({ project: strange })).id; await act.watch({ session: id })")
+    let project = "state.projects.find((project) => project.id === strange)"
+    await capiz.sees("what it brings", "\(project).trust === 'ask'")
+    same(await capiz.page("return \(project).brings.map((one) => [one.kind, ...one.names])"), "[[\"settings\",\".omp/config.yml\"],[\"servers\",\"stock\"]]", "by its names")
+    func ask(_ text: String, _ count: Int, line: Int = #line) async {
+        await capiz.page("await act.send({ session: id, text: '\(text)', when: 'now' })")
+        await capiz.sees("the end of '\(text)'", "state.open.live.phase === 'idle' && state.open.items.filter((item) => item.kind === 'result').length === \(count)", line: line)
+    }
+    func settings() -> NSDictionary { (try? JSONSerialization.jsonObject(with: Data(text(capiz.store.sessionFolder(capiz.store.sessions.first { $0.project == capiz.store.projects.last?.id }!.id)!.appendingPathComponent("capiz.yml")).utf8))) as? NSDictionary ?? [:] }
+    await ask("One", 1)
+    same(await capiz.page("return state.open.session.guarded"), "true", "the question stops nobody: it works without them")
+    same([settings()["mcp"] as? NSDictionary, settings()["bash"] as? NSDictionary], [["enableProjectConfig": false], ["patterns": [["match": "*", "approval": "prompt"]]]], "the file for omp")
+    let looks = capiz.omp.commands.filter { $0["type"] as? String == "host_tool_result" }
+    same(looks.map { ((($0["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["text"]) as? String }, ["The page is 980 points wide on a phone that has 390."], "what Capiz saw, once")
+
+    same(await capiz.page("return (await act.projectTrust({ project: strange, use: true })).trust"), "yes", "the owner says yes")
+    await ask("Two", 2)
+    same(await capiz.page("return state.open.session.guarded ?? '-'"), "-", "from the next request on they count")
+    same([settings()["mcp"] == nil, settings()["bash"] == nil], [true, true], "also in the file for omp")
+    try! #"{"mcpServers":{"stock":{"command":"./other"}}}"#.write(to: servers, atomically: true, encoding: .utf8)
+    await ask("Three", 3)
+    await capiz.sees("something else is there now", "\(project).trust === 'ask'")
+    await ask("Four", 4)
+    same(await capiz.page("return state.open.session.guarded"), "true", "without them again")
+    let starts = capiz.omp.starts.map(\.arguments)
+    same(starts.map { $0.contains("--no-extensions") && $0.contains("--no-lsp") }, [true, false, true], "a new omp only when something has changed")
+    same(Set(starts.map { all in all.firstIndex(of: "--session-id").map { all[$0 + 1] } }).count, 1, "and one conversation")
+    same(await capiz.page("await act.projectRemove({ project: strange }); return state.projects.length"), "1", "out of the list")
+}
+
 /// omp goes away in the middle. The texts so far stay, and "Try again" brings the session back.
 @MainActor func crash(_ capiz: Capiz) async {
     await capiz.session("answer", ["--do", "crash@prompt"])
@@ -410,10 +468,12 @@ Task { @MainActor in
     await form(capiz)
     await planAndMode(capiz)
     await stop(capiz)
+    await because(capiz)
     await crash(capiz)
     await lostPort(capiz)
     await otherEngine(capiz)
     await secret(capiz)
+    await strange(capiz)
     await free(shop)
     await quitApp()
     await again(capiz, port: port, server: server.processIdentifier)

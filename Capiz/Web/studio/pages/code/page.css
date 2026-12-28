@@ -101,6 +101,8 @@ html.hs-studio :is(.hs-code-view, .hs-code-slot-asks) { display: flex; flex-dire
 html.hs-studio .hs-code-slot-asks:empty { display: none; }
 html.hs-studio :is(.hs-code-view, .hs-code-slot-asks) > * { flex: none; }
 html.hs-studio .hs-code[data-screen="start"] .hs-code-col > .hs-code-view { margin: auto 0; }
+/* What stays in sight above the conversation: as wide as the column. */
+html.hs-studio .hs-code-above { box-sizing: border-box; flex: none; width: 100%; max-width: 860px; margin: 0 auto; padding: 0 20px; }
 /* The composer's place: as wide as the column, 15 px above the edge, as in Chats. */
 html.hs-studio .hs-code-dock { box-sizing: border-box; flex: none; width: 100%; max-width: 860px; margin: 0 auto; padding: 0 20px var(--code-edge); }
 /* A question longer than the window: its buttons are further down. Lies over the last lines, takes no room. */
@@ -309,3 +311,10 @@ html.hs-studio .hs-code-diff > .is-gap { background: var(--hs-surface-sunken); c
 html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *,
 html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *::before,
 html.hs-reduced-motion.hs-studio :is(.hs-code, .hs-code-pop) *::after { animation: none !important; transition: none !important; }
+
+/* ---------- 8. Motion that all views share (motion.mjs) ---------- */
+html.hs-studio .hs-code > :is(.hs-code-flow, .hs-code-pulse) { position: absolute; z-index: 40; pointer-events: none; }
+html.hs-studio .hs-code > .hs-code-flow { left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--code-signal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hs-signal-a) 22%, transparent); }
+html.hs-studio .hs-code > .hs-code-flow[data-tone="ok"] { background: var(--hs-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hs-ok) 22%, transparent); }
+html.hs-studio .hs-code > .hs-code-pulse { border: 1.5px solid var(--hs-signal-a); }
+html.hs-studio .hs-code > .hs-code-pulse[data-tone="ok"] { border-color: var(--hs-ok); }

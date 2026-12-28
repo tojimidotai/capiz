@@ -404,10 +404,14 @@ test('the mock bridge answers in the shapes of the contract', async () => {
     aside: { ...session, question: 'x' }, 'aside.stop': session, 'helper.stop': { ...session, helper: 'h-1' }, 'helper.tell': { ...session, helper: 'h-1', text: 'x' }, commands: session, changes: { ...session, request: 3 },
     diff: { ...session, request: 3, path: 'index.html' }, 'restore.list': project, 'restore.look': { ...project, request: 3 }, 'checks.run': session, 'preview.find': project, 'preview.open': { ...project, path: 'index.html' },
     'preview.place': { x: 0, y: 0, w: 1, h: 1, radius: 0, visible: true }, 'preview.set': { size: 'phone' }, 'preview.close': {}, show: project, open: { ...project, path: 'index.html' }, pick: session,
-    send: { ...session, text: 'x', when: 'now' }, stop: session, 'restore.go': { ...project, request: 3, replaceYours: true }, 'queue.remove': { ...session, id: 'w-1' }, 'omp.download': { version: 'tested' }, 'omp.cancel': {}, 'key.clear': {}, 'session.delete': session, 'project.remove': project,
+    send: { ...session, text: 'x', when: 'now' }, stop: session, 'restore.go': { ...project, request: 3, replaceYours: true }, 'queue.remove': { ...session, id: 'w-1' }, 'omp.download': { version: 'tested' }, 'omp.cancel': {}, 'key.clear': {},
+    ...Object.fromEntries(['project.trust', 'abilities', 'skill.set', 'server.add', 'server.set', 'server.remove', 'rules', 'rules.set', 'services', 'services.stop', 'find', 'git', 'git.begin', 'git.save',
+      'memory', 'memory.remove', 'picture'].map((name) => [name, commands[`code.${name}`][0].payload])),
+    'server.add': { ...commands['code.server.add'][0].payload, name: 'a-new-one' },
+    'session.delete': session, 'project.remove': project,
   };
   // Keys that may be missing in CodeTypes.swift and are not in every example.
-  const optional = ['error', 'size', 'got', 'version', 'title', 'thinking', 'path', 'port', 'last', 'note'];
+  const optional = ['error', 'size', 'got', 'version', 'title', 'thinking', 'path', 'port', 'last', 'note', 'brings', 'trust', 'about', 'branch', 'args'];
   const { bridge } = await begin();
   for (const [name, payload] of Object.entries(payloads)) {
     const answer = await bridge.call(`code.${name}`, payload);

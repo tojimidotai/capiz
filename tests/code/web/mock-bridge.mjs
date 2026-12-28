@@ -31,6 +31,7 @@ const list = (of, min, max) => (v) => Array.isArray(v) && v.length >= min && v.l
 const exactly = (rules) => (v) => Boolean(v) && typeof v === 'object' && Object.keys(v).length === Object.keys(rules).length && Object.entries(rules).every(([key, rule]) => Object.hasOwn(v, key) && rule(v[key]));
 const id = fits(/^[a-z0-9-]{1,64}$/);
 const uuid = fits(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+const name = fits(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 const port = int(1, 65535);
 const request = int(1, 1e9);
 const model = text(1, 300);
@@ -48,13 +49,14 @@ const one = (...keys) => (body) => keys.filter((key) => Object.hasOwn(body, key)
 const S = { session: uuid };
 const RULES = {
   hello: [{}], watch: [{ session: (v) => v === null || uuid(v) }], items: [{ ...S, before: id, limit: int(1, 200) }], output: [{ ...S, 'item?': id }],
-  'prefs.set': [{ 'mode?': mode, 'model?': model, 'thinking?': level, 'contextCap?': int(4096, 4194304), 'checksAuto?': bool }, some],
+  'prefs.set': [{ 'mode?': mode, 'model?': model, 'thinking?': level, 'contextCap?': int(4096, 4194304), 'checksAuto?': bool,
+    'onlyMac?': bool, 'webSearch?': bool, 'helpers?': int(1, 8), 'checkPage?': bool, 'memory?': bool }, some],
   'omp.download': [{ version: word('tested', 'latest') }], 'omp.cancel': [{}], 'omp.look': [{}], 'key.set': [{ key: fits(/^[!-~]{1,512}$/) }], 'key.clear': [{}],
   'omlx.find': [{ 'port?': port }], 'omlx.load': [{ model }], 'omlx.open': [{}], 'project.add': [{}], 'project.remove': [{ project: id }],
   'session.new': [{ project: id, 'name?': text(1, 120) }], 'session.rename': [{ ...S, name: text(1, 120) }], 'session.delete': [S], 'session.warm': [S], 'session.retry': [S],
   send: [{ ...S, text: text(0, 200000), when: word('now', 'after'), 'images?': list(image, 1, 6), 'point?': point },
     (body) => (body.text.trim() || body.images) && (body.images ?? []).reduce((sum, entry) => sum + entry.base64.length, 0) <= (36 << 20) / 3 * 4],
-  stop: [S], 'queue.remove': [{ ...S, id }], answer: [{ ...S, ask: id, 'value?': text(0, 200000), 'yes?': bool, 'data?': form, 'cancel?': yes }, one('value', 'yes', 'data', 'cancel')],
+  stop: [S], 'queue.remove': [{ ...S, id }], answer: [{ ...S, ask: id, 'value?': text(0, 200000), 'yes?': bool, 'data?': form, 'cancel?': yes, 'because?': text(1, 8000) }, one('value', 'yes', 'data', 'cancel')],
   'mode.set': [{ ...S, mode }], 'model.set': [{ ...S, model, 'thinking?': level }], 'plan.set': [{ ...S, on: bool }],
   'goal.set': [{ ...S, action: word('create', 'pause', 'resume', 'drop'), 'objective?': text(1, 8000), 'budget?': request },
     (body) => (body.action === 'create') === Object.hasOwn(body, 'objective') && (!Object.hasOwn(body, 'budget') || body.action === 'create')],
@@ -66,6 +68,11 @@ const RULES = {
   'preview.set': [{ 'size?': word('mac', 'phone'), 'point?': bool, 'reload?': yes }, some], 'preview.close': [{}],
   show: [{ 'project?': id, 'path?': path, 'copy?': request, 'place?': word('omp') }, (body) => one('project', 'place')(body) && (!body.path || body.project) && (!body.copy || body.path)],
   open: [{ project: id, path }], pick: [S],
+  'project.trust': [{ project: id, use: bool }], abilities: [{ 'project?': id }], 'skill.set': [{ name, on: bool }],
+  'server.add': [{ name, kind: word('program', 'address'), target: text(1, 1024), 'args?': list(text(0, 1024), 0, 50) }], 'server.set': [{ name, on: bool }], 'server.remove': [{ name }],
+  rules: [{ 'project?': id }], 'rules.set': [{ 'project?': id, text: text(0, 20000) }], services: [{}], 'services.stop': [{ name, folder: text(1, 1024) }],
+  find: [{ text: text(2, 200) }], git: [{ project: id }], 'git.begin': [{ project: id, 'text?': text(1, 200) }], 'git.save': [{ project: id, text: text(1, 200) }],
+  memory: [{ project: id }], 'memory.remove': [{ project: id, id }], picture: [{ ...S, item: id, n: int(0, 50) }],
 };
 /** Whether Capiz would take this payload. */
 export function accepts(command, payload) {
@@ -97,7 +104,7 @@ export function shopWorld(set = {}) {
       { id: 'mock-coder', name: 'mock-coder', loaded: true, loading: false, sees: false, context: 131072, thinking: ['off', 'low', 'medium', 'high'] },
       { id: 'mock-eyes', name: 'mock-eyes', loaded: false, loading: false, sees: true, context: 32768, thinking: ['off'] }] },
     key: { saved: true },
-    prefs: { mode: 'ask-commands', model: 'mock-coder', thinking: 'medium', contextCap: 131072, checksAuto: true, lastProject: SHOP },
+    prefs: { mode: 'ask-commands', model: 'mock-coder', thinking: 'medium', contextCap: 131072, checksAuto: true, lastProject: SHOP, onlyMac: false, webSearch: true, helpers: 4, checkPage: true, memory: false },
     projects: [{ id: SHOP, name: 'shop', place: '~/Projects/shop', missing: false, copies: 'ok', sessions: 2, updated: at }],
     sessions: [
       { id: SESSION, name: 'Add a price page', phase: 'idle', ...base, last: { request: 3, state: 'completed', files: 2, ok: 1, look: 1, skipped: 2 } },
@@ -134,6 +141,16 @@ const QUESTIONS = {
 const WATCHED = new Set(['item', 'text', 'out', 'live', 'aside', 'check', 'commands']);
 const BUSY = ['saving', 'working', 'waiting', 'stopping', 'wrapping', 'restoring'];
 
+/** Skills, connected tools, rules, running servers, lessons, versions. A scene can bring its own as `gear`. */
+export const shopGear = () => ({
+  skills: [{ name: 'greeting', about: 'Writes a greeting', on: true, from: 'own' }, { name: 'shop-words', about: 'How this shop talks to its customers', on: true, from: 'project' }],
+  servers: [{ name: 'calendar', kind: 'address', target: 'https://calendar.example.com/mcp', on: true, from: 'own' }],
+  rules: { '': 'Always answer in plain words.' }, services: [{ name: 'web', folder: '~/Projects/shop', project: SHOP, state: 'running', since: Date.now() - 720000 }],
+  lessons: [{ id: 'l-1', text: 'Prices are always shown with two digits after the point.' }],
+  git: { state: 'ready', branch: 'main', files: 2, versions: [{ id: 'a1b2c3d', text: 'First version', at: Date.now() - 86400000 }] },
+});
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 export function createMockBridge(world = shopWorld(), { slow = false, fail = '', wait = 0, target = globalThis } = {}) {
   world.snapshots ??= {};
   const calls = [];
@@ -144,6 +161,7 @@ export function createMockBridge(world = shopWorld(), { slow = false, fail = '',
   let busy = 0;                                    // things that were set going and are not told yet
   let rest = [];
   const waiting = new Map();                       // question → what goes on after its answer
+  const gear = () => (world.gear ??= shopGear());
   const newId = (kind) => `${kind}-${made += 1}`;
 
   const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -418,6 +436,27 @@ export function createMockBridge(world = shopWorld(), { slow = false, fail = '',
     'preview.close': () => { setWorld('preview', { state: 'closed', size: world.preview?.size ?? 'mac', point: false }); return {}; },
     show: () => ({}),
     open: () => ({ opened: true }),
+    'project.trust': ({ project, use }) => { const next = { ...world.projects.find((entry) => entry.id === project), trust: use ? 'yes' : 'no' }; learn({ t: 'project', project: next }); return next; },
+    abilities: ({ project }) => { const { trust, brings } = world.projects.find((entry) => entry.id === project) ?? {}; return { skills: gear().skills.filter((entry) => project || entry.from === 'own'), servers: gear().servers.filter((entry) => project || entry.from === 'own'), ...(trust ? { trust, brings } : {}) }; },
+    'skill.set': ({ name: which, on }) => { must(gear().skills.some((entry) => entry.name === which)); gear().skills = gear().skills.map((entry) => (entry.name === which ? { ...entry, on } : entry)); return told({ t: 'abilities' }, {}); },
+    'server.add': ({ name: which, kind, target, args }) => { must(!gear().servers.some((entry) => entry.name === which), 'name_taken'); gear().servers.push({ name: which, kind, target, ...(args ? { args } : {}), on: true, from: 'own' }); return told({ t: 'abilities' }, {}); },
+    'server.set': ({ name: which, on }) => { gear().servers = gear().servers.map((entry) => (entry.name === which ? { ...entry, on } : entry)); return told({ t: 'abilities' }, {}); },
+    'server.remove': ({ name: which }) => { gear().servers = without(gear().servers, (entry) => entry.name === which); return told({ t: 'abilities' }, {}); },
+    rules: ({ project = '' }) => ({ text: gear().rules[project] ?? '', exists: Boolean(gear().rules[project]), place: project ? '~/Projects/shop/.omp/RULES.md' : 'For all projects' }),
+    'rules.set': ({ project = '', text: words }) => { gear().rules[project] = words; return told({ t: 'abilities' }, answers.rules({ project: project || undefined })); },
+    services: () => ({ services: gear().services }),
+    'services.stop': ({ name: which, folder }) => { gear().services = without(gear().services, (entry) => entry.name === which && entry.folder === folder); return told({ t: 'abilities' }, { stopped: true }); },
+    find: ({ text: words }) => {
+      const hits = world.sessions.flatMap(({ id: which }) => (world.snapshots[which]?.items ?? []).filter((item) => ['user', 'answer'].includes(item.kind) && item.text?.toLowerCase().includes(words.toLowerCase()))
+        .map((item) => ({ session: which, item: item.id, request: item.request, at: item.at, text: item.text.slice(0, 200) })));
+      return { hits: hits.slice(0, 60), more: hits.length > 60 };
+    },
+    git: () => gear().git,
+    'git.begin': ({ text: words = 'First version' }) => (gear().git = { state: 'ready', branch: 'main', files: 0, versions: [{ id: 'a1b2c3d', text: words, at: Date.now() }] }),
+    'git.save': ({ text: words }) => { const { git } = gear(); must(git.state === 'ready'); return gear().git = { ...git, files: 0, versions: [{ id: newId('v'), text: words, at: Date.now() }, ...git.versions] }; },
+    memory: () => ({ entries: gear().lessons }),
+    'memory.remove': ({ id: which }) => { gear().lessons = without(gear().lessons, (entry) => entry.id === which); return { removed: true }; },
+    picture: () => ({ mime: 'image/png', base64: PIXEL }),
     pick: () => ({ files: [{ path: '/Users/me/Pictures/logo.png', name: 'logo.png', size: 20480, image: true }] }),
   };
 

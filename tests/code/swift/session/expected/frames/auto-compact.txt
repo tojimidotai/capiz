@@ -1,6 +1,7 @@
 1 user      Print a lot.
 1 step      bash done | Printing a lot | for i in $(seq 1 900); do echo line $i of a long output; done long | line 744 of a long output⏎line 745 of a long output⏎line 746…(4082)
 1 answer    Fine. [stop]
+1 shortened from 16598 to 9323 tokens
 1 result    completed files 0 point true checks  | Fine.
 2 user      Are you still there?
 2 answer    done [stop]

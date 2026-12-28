@@ -4,6 +4,9 @@
 import { byRequest, isBusy, lastRequest, resultOf } from './model.mjs';
 
 const EDITS = new Set(['edit', 'write', 'patch', 'apply_patch', 'multi_edit', 'create']);
+/** What a page is made of. */
+const PAGE_FILE = /\.(?:html?|css|m?js|svg|json|png|jpe?g|gif|webp|avif|ico)$/i;
+const IS_PAGE = /\.html?$/i;
 
 // ---------- Which request ----------
 
@@ -51,6 +54,43 @@ export function lastWrite(open) {
     if (item.kind === 'step' && item.state === 'done' && (EDITS.has(item.tool) || item.add || item.del)) return item.id;
   }
   return '';
+}
+
+/** A file of a step as it is named in the project; '' for one that lies outside. */
+function inProject(target) {
+  const path = String(target || '').trim().replace(/^(?:\.\/)+/, '');
+  return /^[/~]|^[a-z][a-z0-9+.-]+:/i.test(path) || path.split('/').includes('..') ? '' : path;
+}
+
+/**
+ * What the running request does with the page `path` right now ('': none is on show, or one of a server), from its own steps and
+ * those of its helpers: { building: it writes a file of it, page: it writes or wrote a page, looking: id of the step in which it looks at it }.
+ */
+export function pageWork(open, path = '') {
+  const work = { building: false, page: false, looking: '' };
+  const items = open?.items || [];
+  if (!isBusy(open?.session?.phase) || open.session.phase === 'restoring') return work;
+  const request = lastRequest(items);
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i];
+    if (Number.isFinite(item.request) && item.request < request) break;
+    if (item.kind !== 'step') continue;
+    const active = item.state === 'writing' || item.state === 'running';
+    if (item.tool === 'check_page') {
+      if (active && path && (!item.target || inProject(item.target) === path)) work.looking ||= item.id;
+    } else if (EDITS.has(item.tool) && (active || item.state === 'done')) {
+      const files = String(item.target || '').split(', ').map(inProject).filter((file) => PAGE_FILE.test(file));
+      if (files.some((file) => IS_PAGE.test(file))) work.page = true;
+      if (active && files.some((file) => !path || !IS_PAGE.test(file) || file === path)) work.building = true;
+    }
+  }
+  return work;
+}
+
+/** What a look at the page found, as short lines from the end of its step: { list, more }. */
+export function findingsOf(step, max = 6) {
+  const lines = String(step?.tail || '').split('\n').map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+  return { list: lines.slice(0, max), more: Math.max(0, lines.length - max) };
 }
 
 // ---------- Files ----------

@@ -8,7 +8,7 @@ import page from '../../../../Capiz/Web/studio/pages/code/strings-page.mjs';
 import { SCENES, IDS } from './samples.mjs';
 
 const folder = new URL('../../../../Capiz/Web/studio/pages/code/', import.meta.url);
-const VIEWS = ['talk', 'composer', 'asks', 'start', 'side'];
+const VIEWS = ['talk', 'composer', 'asks', 'start', 'side', 'abilities'];
 let count = Object.keys(page).length;
 for (const view of VIEWS) {
   const table = (await import(new URL(`strings-${view}.mjs`, folder))).default;
@@ -20,7 +20,7 @@ assert.equal(Object.keys(strings).length, count, 'two tables use the same key');
 for (const [key, value] of Object.entries(strings)) {
   assert.ok(typeof value === 'string' ? value : value?.other && value?.one, `"${key}" has no text`);
 }
-const CODES = 'no_omp offline github_busy gone no_space bad_file no_checksum omlx_missing omlx_off omlx_other needs_key bad_key no_model no_memory busy folder_gone folder_denied folder_too_wide other_running too_many start_failed stopped_itself was_closed model_error too_long copy_failed copies_none session_lost back_failed back_partly ask_gone not_now need_click bad_request'.split(' ');
+const CODES = 'no_omp offline github_busy gone no_space bad_file no_checksum omlx_missing omlx_off omlx_other needs_key bad_key no_model no_memory busy folder_gone folder_denied folder_too_wide other_running too_many start_failed stopped_itself was_closed model_error too_long copy_failed copies_none session_lost back_failed back_partly ask_gone not_now need_click git_missing name_taken not_yours bad_request'.split(' ');
 for (const code of CODES) assert.ok(strings[`error_${code}`], `no text for the error ${code}`);
 
 // Every t('key') of a view exists, and nobody writes HTML.

@@ -34,6 +34,11 @@ final class CodeSession: CodeSessioning {
         var isCommand: Bool { message?.text.hasPrefix("/") == true }
     }
     private enum Omp { case none, starting, ready }
+    /// omp waits for the answer. A class, because an omp that starts anew can use the same id again.
+    private final class Call {
+        let id: String, path: String?
+        init(_ id: String, _ path: String?) { self.id = id; self.path = path }
+    }
 
     private static let quietSeconds = 5.0
     private static let askSeconds = 10.0
@@ -82,6 +87,10 @@ final class CodeSession: CodeSessioning {
     private var next: CodeReducer.Message?              // waits for the wrapping to end
     private var turning = false                         // between `agent_start` and `agent_end`
     private var stale = false                           // the chosen model came to oMLX after this omp had started, so omp has to start again
+    private var dated = false                           // the same because of settings, skills or servers: before the next request, see `renew`
+    private var planned = false                         // plan mode was on when omp had to start again, and the new one does not know it yet
+    private var calls: [Call] = []                      // of Capiz's own tool, not answered yet; the first one is looked at
+    private var looking = false
     private var quietSince: Int64?                      // since then omp could not change a file
     private var frames = 0, watching = false
     private var card: CodeItem?                         // a result whose checks still run
@@ -117,6 +126,7 @@ final class CodeSession: CodeSessioning {
         for case .item(_, let item) in events where Self.isKept(item) { store.append(item, session: info.id) }
         for (item, text) in reducer.takeOutputs() where !text.isEmpty { store.saveOutput(text, session: info.id, item: item) }
         for case .ask(let ask) in events { if let item = ask.item, let text = reducer.output(item) { store.saveOutput(text, session: info.id, item: item) } }
+        for (item, found) in reducer.takePictures() { save(found, of: item) }
         emit(events)
     }
 
@@ -149,8 +159,15 @@ final class CodeSession: CodeSessioning {
             $0.error = error
             $0.asks = asks.count
             $0.background = isInBackground
+            note(&$0)
             edit(&$0)
         }
+    }
+
+    /// How omp runs right now: who answers, and whether it goes without what the folder brings along.
+    private func note(_ info: inout CodeSessionInfo) {
+        info.cloud = reducer.cloud
+        info.guarded = plan?.guarded == true ? true : nil
     }
 
     /// The answer is written, but omp is not quiet yet.
@@ -190,6 +207,7 @@ final class CodeSession: CodeSessioning {
             await repairing?.value
             // The last one may still be ending, and the link can only have one.
             if linked { await withCheckedContinuation { left in leavers.append { left.resume() } } }
+            dated = false
             let result = await host?.startPlan(for: info.id) ?? .failure(CodeError(.start_failed))
             guard start == starts, omp == .starting else { return }
             switch result {
@@ -204,12 +222,17 @@ final class CodeSession: CodeSessioning {
         }
     }
 
+    /// Settings, skills, servers, rules or the word about the folder have changed, and omp reads them only when it starts. One that sleeps needs nothing.
+    @MainActor func renew() { dated = omp != .none }
+
     /// omp only knows the models that oMLX had when it started.
     private func restart() {
+        endCalls()
         omp = .none
         starts += 1
         turning = false
         plan = nil
+        planned = planned || live.plan.on
         let at = parts.now()
         keep(reducer.closeAsks(.gone, at: at) + reducer.ompGone(at: at))
         if linked {
@@ -244,12 +267,28 @@ final class CodeSession: CodeSessioning {
 
     private func ready(_ ready: OmpReady) {
         guard omp == .starting, !leaving else { return }
-        omp = .ready
+        if plan?.checkPage == true {
+            link.send(["type": "set_host_tools", "tools": [Self.pageTool]]) {
+                if case .failure(let error) = $0, error.detail != nil { Log.error("code: omp did not take Capiz's own tool") }
+            }
+        }
         learn(ready.state)
         if CodeField.int(ready.state["messageCount"]) == 0, isKnownToOmp {
             keep([reducer.notice(.warn, nil, code: .session_lost, at: parts.now())])
         }
         readEntries(for: entryless)
+        guard planned else { return isThere() }
+        // omp's plan mode ends with it. Until the new one has it back nobody gets to it: it would build at once.
+        let start = starts
+        Task { @MainActor in
+            try? await turn(plan: true)
+            if start == starts, omp == .starting { isThere() }
+        }
+    }
+
+    private func isThere() {
+        omp = .ready
+        planned = false
         if work == nil { setResting() }
         woke(nil)
     }
@@ -273,7 +312,13 @@ final class CodeSession: CodeSessioning {
         change {
             if !stale, let model = state["model"] as? [String: Any], model["provider"] as? String == "omlx", let id = model["id"] as? String { $0.model = id }
             if let level = state["thinkingLevel"] as? String, codeThinkingLevels.contains(level) { $0.thinking = level }
+            note(&$0)
         }
+    }
+
+    /// For what omp does not say by itself.
+    private func askState() {
+        Task { @MainActor in if case .success(let state) = await ask(["type": "get_state"]), omp == .ready { learn(state) } }
     }
 
     private func exited(_ exit: OmpExit) {
@@ -289,6 +334,7 @@ final class CodeSession: CodeSessioning {
         omp = .none
         turning = false
         plan = nil
+        calls = []
         // `cut` after the answer, while only the checks go on: they need no omp, so nothing went wrong and it just rests.
         if lost != nil, work?.over == true, more == nil { fault = nil } else { fault = lost ?? (exit.asked ? nil : exit.error?.code ?? .stopped_itself) }
         keep(reducer.closeAsks(.gone, at: parts.now()) + reducer.ompGone(at: parts.now()))
@@ -310,6 +356,7 @@ final class CodeSession: CodeSessioning {
 
     func sleep(within seconds: TimeInterval, done: @escaping () -> Void) {
         let cut = work != nil
+        endCalls()
         omp = .none
         fault = nil
         starts += 1
@@ -425,7 +472,7 @@ final class CodeSession: CodeSessioning {
             message.sent = "\(Self.filesBackForOmp)\n\n\(message.sent)"
             owesNote = false
         }
-        if live.plan.on && !message.sent.hasPrefix("/") { message.sent += "\n\n" + Self.aboutPlan }
+        if (live.plan.on || planned) && !message.sent.hasPrefix("/") { message.sent += "\n\n" + Self.aboutPlan }
         begin(message, Self.prompt(message))
     }
 
@@ -474,7 +521,12 @@ final class CodeSession: CodeSessioning {
         while (live.tidying || turning) && isWanted(work) { await pause(0.2) }
         // omp may have ended in the meantime. Then "Try again" has already come, or it will.
         if omp == .none { return }
-        if !isRight, omp == .ready, isWanted(work) { restart() }
+        // Once more if something changes while it starts.
+        while !isRight || dated, omp == .ready, isWanted(work) {
+            isRight = true
+            restart()
+            guard await awake() == nil else { return }
+        }
         guard await awake() == nil, await goesOn(work) else { return }
         work.sent = true
         set(.working)
@@ -617,6 +669,11 @@ final class CodeSession: CodeSessioning {
             if work?.isCommand == true, let title = frame["title"] as? String, !title.isEmpty { change { $0.name = String(title.prefix(CodeLimit.name)) } }
         case "thinking_level_changed":
             if let level = frame["thinkingLevel"] as? String, codeThinkingLevels.contains(level) { change { $0.thinking = level } }
+        case "model_changed": askState()                                        // to which one it does not say
+        case "auto_compaction_end", "manual_compaction_end": if reducer.isMeasuring { askState() }
+        case "host_tool_call": called(frame)
+        case "host_tool_cancel":
+            if let call = calls.first(where: { $0.id == frame["targetId"] as? String }) { reply(call, Self.calledOff) }
         case "available_commands_update": emit([.commands(session: info.id)])
         case "extension_ui_request" where frame["method"] as? String == "open_url":
             if let url = URL(string: frame["url"] as? String ?? ""), ["http", "https"].contains(url.scheme?.lowercased()) { host?.openLink(url) }
@@ -627,7 +684,7 @@ final class CodeSession: CodeSessioning {
     /// Working, waiting for the owner, or over.
     private func follow() {
         guard let work, work.sent, !work.over else {
-            change { $0.asks = asks.count }
+            change { $0.asks = asks.count; note(&$0) }
             return
         }
         if work.settled && !reducer.live.tidying { return end(work) }
@@ -688,6 +745,7 @@ final class CodeSession: CodeSessioning {
             self.link.stop(within: 5) {}
         }
         let answer = (try? await ask(["type": "abort_and_restore_queue"]).get()) ?? [:]
+        endCalls()
         var back: [CodeWaiting] = []
         for (key, when) in [("steering", CodeWhen.now), ("followUp", .after)] {
             for entry in answer[key] as? [[String: Any]] ?? [] { back.append(reducer.takeBack(entry["text"] as? String ?? "", when)) }
@@ -894,6 +952,121 @@ final class CodeSession: CodeSessioning {
         }
     }
 
+    // MARK: - What the agent saw
+
+    /// Big pictures take a moment, so this is not done on the main thread. The step says how many there are when they are there.
+    private func save(_ found: [CodeReducer.Picture], of item: CodeItem) {
+        guard let folder = pictures else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var n = 0
+            for picture in found {
+                guard let data = Self.data(of: picture), let kind = Self.kind(of: data), CodeDisk.folder(folder),
+                      CodeDisk.write(data: data, to: folder.appendingPathComponent("\(item.id)-\(n).\(kind)")) else { continue }
+                n += 1
+            }
+            if n > 0 { DispatchQueue.main.async { self?.show(n, of: item) } }
+        }
+    }
+
+    private func show(_ pictures: Int, of item: CodeItem) {
+        // It may have changed since then, for example because the files were set back.
+        var item = store.items(session: info.id, before: nil, limit: CodeLimit.items).items.last { $0.id == item.id } ?? item
+        guard case .step(var step) = item.body, store.sessionFolder(info.id) != nil else { return }
+        step.pictures = pictures
+        item.body = .step(step)
+        keep([.item(session: info.id, item)])
+    }
+
+    /// The first one of a step has the number 0.
+    func picture(_ item: String, _ n: Int) -> CodeImage? {
+        guard CodeField.id.accepts(item), (0..<CodeLimit.images).contains(n), let folder = pictures else { return nil }
+        for kind in Self.kinds.keys.sorted() {
+            if let data = CodeDisk.read(folder.appendingPathComponent("\(item)-\(n).\(kind)"), limit: CodeLimit.imageBytes), let mime = Self.kind(of: data).flatMap({ Self.kinds[$0] }) {
+                return CodeImage(mime: mime, base64: data.base64EncodedString())
+            }
+        }
+        return nil
+    }
+
+    /// In the session's own folder, so they go with it.
+    private var pictures: URL? { store.sessionFolder(info.id)?.appendingPathComponent("pictures", isDirectory: true) }
+    private static let kinds = ["gif": "image/gif", "jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"]
+
+    /// What the bytes themselves say; names and words of omp do not count. nil: no picture that the page can show.
+    private static func kind(of data: Data) -> String? {
+        let head = [UInt8](data.prefix(12))
+        if head.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return "png" }
+        if head.starts(with: [0xFF, 0xD8, 0xFF]) { return "jpg" }
+        if head.starts(with: Array("GIF87a".utf8)) || head.starts(with: Array("GIF89a".utf8)) { return "gif" }
+        return head.starts(with: Array("RIFF".utf8)) && head.dropFirst(8).elementsEqual("WEBP".utf8) ? "webp" : nil
+    }
+
+    /// nil: there is nothing, or it is too big.
+    private static func data(of picture: CodeReducer.Picture) -> Data? {
+        switch picture {
+        case .data(let text):
+            guard text.utf8.count <= (CodeLimit.imageBytes + 2) / 3 * 4, let data = Data(base64Encoded: text), data.count <= CodeLimit.imageBytes else { return nil }
+            return data
+        case .file(let path):
+            // A file of the owner: it is only read and stays as it is, `CodeDisk.read` would change who may read it.
+            guard path.hasPrefix("/"), !path.utf8.contains(0) else { return nil }
+            let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { return nil }
+            let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            var about = stat()
+            guard fstat(fd, &about) == 0, (about.st_mode & S_IFMT) == S_IFREG, about.st_size <= CodeLimit.imageBytes else { return nil }
+            return try? file.read(upToCount: CodeLimit.imageBytes)
+        }
+    }
+
+    // MARK: - Capiz's own tool
+
+    /// How the agent can look at a page while it works. `OmpSettings` lets it run without a question: it only looks.
+    private static let pageTool: [String: Any] = [
+        "name": CodeReducer.pageTool, "label": "Look at the page", "loadMode": "essential",
+        "description": "Opens a page of this project out of sight and tells what is wrong with it: files that are missing, script errors, and whether it fits a phone. "
+            + "Use it after you have written or changed a page. It changes nothing and needs no server.",
+        "parameters": [
+            "type": "object", "additionalProperties": false,
+            "properties": ["path": ["type": "string", "description": "The page, as a path inside the project, for example index.html. Without it: the page that the person has open, else index.html."]]
+        ] as [String: Any]
+    ]
+    private static let calledOff = CodeToolAnswer(text: "The look at the page was called off.", isError: true)
+
+    private func called(_ frame: [String: Any]) {
+        guard let id = frame["id"] as? String else { return }
+        let call = Call(id, (frame["arguments"] as? [String: Any])?["path"] as? String)
+        calls.append(call)
+        guard frame["toolName"] as? String == CodeReducer.pageTool, plan?.checkPage == true else {
+            return reply(call, CodeToolAnswer(text: "Capiz has no such tool.", isError: true))
+        }
+        lookNext()
+    }
+
+    /// One page at a time. A look that was called off goes on to its end, and only then comes the next one.
+    private func lookNext() {
+        guard !looking, let call = calls.first else { return }
+        looking = true
+        Task { @MainActor in
+            let answer = await host?.checkPage(call.path, for: info.id) ?? Self.calledOff
+            looking = false
+            reply(call, answer)
+            lookNext()
+        }
+    }
+
+    /// Exactly one answer for each call: who comes too late does not find it any more.
+    private func reply(_ call: Call, _ answer: CodeToolAnswer) {
+        guard let at = calls.firstIndex(where: { $0 === call }) else { return }
+        calls.remove(at: at)
+        var command: [String: Any] = ["type": "host_tool_result", "id": call.id,
+                                      "result": ["content": [["type": "text", "text": CodeReducer.cut(answer.text, CodeLimit.text).text]]]]
+        if answer.isError { command["isError"] = true }
+        link.send(command, reply: nil)
+    }
+
+    private func endCalls() { for call in calls { reply(call, Self.calledOff) } }
+
     // MARK: - Smaller things that omp does
 
     /// The first answer, or a failure after some seconds, so that nothing hangs when omp does.
@@ -930,6 +1103,11 @@ final class CodeSession: CodeSessioning {
     /// For what asks the model without being a request: here too the oMLX app has to be at omp's port still, see `run`.
     @MainActor private func needModel() async throws {
         try await needOmp()
+        // What omp is just doing goes on with the older settings.
+        if dated, work == nil, reducer.asideId == nil, !live.tidying {
+            restart()
+            try await needOmp()
+        }
         guard let plan, !plan.own, plan.other == nil, await host?.isRight(plan) == false else { return }
         guard work == nil else { throw CodeError(.omlx_off) }           // a new start would end the request that runs
         if omp == .ready { restart() }
@@ -976,7 +1154,8 @@ final class CodeSession: CodeSessioning {
     @MainActor func set(model: String, thinking: String?) async throws {
         guard omp != .none else { return change { $0.model = model; $0.thinking = thinking ?? $0.thinking } }
         try await needOmp()
-        if model != info.model {
+        // While another provider answers, `info.model` is still the owner's choice: choosing it once more is the way back.
+        if model != info.model || reducer.cloud != nil {
             if plan?.models.contains(where: { $0.id == model }) == false {
                 change { $0.model = model; $0.thinking = thinking ?? $0.thinking }
                 stale = true
@@ -1004,6 +1183,10 @@ final class CodeSession: CodeSessioning {
         try await needOmp()
         guard work == nil else { throw CodeError(.not_now) }
         guard live.plan.on != on else { return }
+        try await turn(plan: on)
+    }
+
+    @MainActor private func turn(plan on: Bool) async throws {
         silent = true
         defer { silent = false }
         _ = try await demand(["type": "prompt", "message": on ? "/plan on" : "/plan off"])
@@ -1034,7 +1217,7 @@ final class CodeSession: CodeSessioning {
         link.send(["type": "compact"]) { [weak self] answer in
             guard let self, self.omp == .ready else { return }
             if case .failure(let error) = answer, let words = error.detail { self.keep([self.reducer.notice(.info, words, at: self.parts.now())]) }
-            Task { @MainActor in if case .success(let state) = await self.ask(["type": "get_state"]) { self.learn(state) } }
+            self.askState()
         }
         return true
     }

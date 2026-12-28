@@ -2,6 +2,7 @@
 // This file is the frame: header, conversation column with the composer below it, side panel with its divider, and which of
 // the two screens (start page, conversation) shows. What is inside comes from the views; VIEWS.md is the contract:
 //   start.mjs (set-up, projects, ideas) · talk.mjs (the conversation) · asks.mjs (its questions) · composer.mjs · side.mjs.
+// Two sheets lie over it: abilities.mjs (what the agent can do) and abilities-search.mjs (all conversations).
 // Data comes from engine.mjs through glue.mjs. The shell keeps the page mounted and only hides it: in hide() nothing is
 // drawn or moved any more, the preview (a second web view on top of this one) goes away, and Capiz tells no more about the
 // open conversation (stopWatching), so that what ends meanwhile counts as not seen. Only the badge goes on.
@@ -21,13 +22,16 @@ import * as asks from './asks.mjs';
 import * as composer from './composer.mjs';
 import { follow as followSpeed } from '../../speed.mjs';
 import * as side from './side.mjs';
+import { createAbilities } from './abilities.mjs';
+import { createSearch } from './abilities-search.mjs';
+import { writtenSoFar } from './side-model.mjs';
 
 export const page = Object.freeze({
   id: 'code',
   title: 'Code',
   icon: 'code',
   scope: 'machine',
-  css: ['page.css', 'start.css', 'talk.css', 'asks.css', 'composer.css', 'side.css'],
+  css: ['page.css', 'start.css', 'talk.css', 'asks.css', 'composer.css', 'side.css', 'abilities.css'],
 });
 
 const TAB_ICONS = { preview: 'eye', changes: 'code:diff', checks: 'code:checked' };
@@ -73,24 +77,27 @@ export async function mountWith(root, ctx, engine) {
 
   // ---------- frame ----------
   const title = h('h1', { class: 'hs-k-title hs-code-unseen', tabIndex: -1 });    // the shell puts the focus here; the names to look at stand in Capiz's sidebar
+  const findButton = h('button', { class: 'hs-code-tool is-icon', title: t('abilitiesFindTip'), aria: { label: t('abilitiesFind') }, on: { click: () => search.open() } }, icon('search', { size: 14 }));
+  const abilitiesButton = h('button', { class: 'hs-code-tool', title: t('abilitiesOpen'), on: { click: () => abilities.open() } }, icon('spark', { size: 14 }), h('span', { text: t('abilitiesTitle') }));
   const copiesButton = h('button', { class: 'hs-code-tool', aria: { pressed: 'false' }, on: { click: () => toggleSide('history') } }, icon('code:copies', { size: 14 }), h('span', { text: t('headCopies') }));
   const tabButtons = new Map(['preview', 'changes', 'checks'].map((id) => {
     const label = t(id === 'preview' ? 'headPreview' : id === 'changes' ? 'headChanges' : 'headChecks');
     const count = h('small', { hidden: true });
     const el = h('button', { class: 'hs-k-seg-item', title: label, aria: { pressed: 'false', label }, on: { click: () => toggleSide(id) } }, icon(TAB_ICONS[id], { size: 14 }), h('span', { text: label }), count);
-    return [id, { el, count, label }];
+    return [id, { el, count, label, value: 0 }];
   }));
   const tabs = h('div', { class: 'hs-k-seg hs-code-tabs', role: 'group', aria: { label: t('headPanel') } }, ...[...tabButtons.values()].map((entry) => entry.el));
   const panelButton = h('button', { class: 'hs-code-tool is-icon', on: { click: () => (ui.side.open ? closeByHand() : openByHand(ui.side.tab)) } }, icon('code:panel', { size: 14 }));
-  const tools = h('div', { class: 'hs-code-tools' }, copiesButton, tabs, panelButton);
+  const tools = h('div', { class: 'hs-code-tools' }, findButton, abilitiesButton, copiesButton, tabs, panelButton);
   const head = h('header', { class: 'hs-code-head' }, title, tools);
 
   const elsewhere = h('div', { class: 'hs-code-elsewhere', role: 'status', hidden: true });
   const column = h('div', { class: 'hs-code-col' });
+  const top = h('div', { class: 'hs-code-above' });
   const thread = h('div', { class: 'hs-code-thread', tabIndex: -1 }, column);
   const dock = h('div', { class: 'hs-code-dock' });
   const rest = h('div', { class: 'hs-code-rest', hidden: true }, kit.button({ label: t('restBelow'), icon: 'chevron-down', size: 'small', onClick: () => { scrolling.toRest(); views.asks.front?.heading.focus({ preventScroll: true }); } }).el);
-  const talkColumn = h('section', { class: 'hs-code-talk', aria: { label: t('pageName') } }, elsewhere, thread, rest, dock);
+  const talkColumn = h('section', { class: 'hs-code-talk', aria: { label: t('pageName') } }, elsewhere, top, thread, rest, dock);
   const grip = h('div', { class: 'hs-code-grip', role: 'separator', tabIndex: 0, aria: { orientation: 'vertical', label: t('headDivider'), valuemin: PANEL.min } });
   const panelIn = h('div', { class: 'hs-code-panel-in' });
   const panel = h('aside', { class: 'hs-code-panel', aria: { label: t('headPanel') } }, panelIn);
@@ -286,6 +293,12 @@ export async function mountWith(root, ctx, engine) {
     } catch (error) { fail(error); }
   }
 
+  /** The text goes through Capiz; nothing here ever reads the clipboard. */
+  async function copyText(text) {
+    if (globalThis.HSNative?.call) await globalThis.HSNative.call('clipboard.writeText', { text });
+    else await navigator.clipboard.writeText(text);
+  }
+
   // Stays at the end while it writes, unless the person scrolled away (scroll.mjs).
   const scrolling = createScroll({ el: thread, column, active: () => visible && ui.screen === 'session', question: () => views.asks?.front?.el ?? null, below: (on) => { rest.hidden = !on; } });
 
@@ -295,7 +308,7 @@ export async function mountWith(root, ctx, engine) {
     kit, h, t, fmt, store, parts, act, scroll: scrolling, model,
     state,
     place: rect,
-    slots: { asks: h('div', { class: 'hs-code-slot-asks' }) },
+    slots: { asks: h('div', { class: 'hs-code-slot-asks' }), top },
     page: Object.freeze({
       openSession, goStart, newSession, addProject, pickProject, openSide, closeSide, fail, say, errorText, startOwn, other,
       /** Puts text (and a pointed part) into the composer; the person sends it. */
@@ -303,10 +316,18 @@ export async function mountWith(root, ctx, engine) {
       /** Opens a menu of the composer: project | model | mode | add | when | slash. */
       openMenu: (name) => { views.composer.open(name); },
       /** Opens and shows request `n` in the conversation. */
-      reveal: (n) => { void views.talk.reveal(n); },
+      reveal: (n) => { link.flush(); void views.talk.reveal(n); },
       /** The way back: the history opens at request `n` and shows what going back would do. */
       goBack: (n) => { openSide('history', { request: n }); views.side.back(n); },
+      /** The sheet "Abilities": skills | servers | rules | project | running | memory | settings. */
+      openAbilities: (part) => { abilities.open(part); },
+      /** The search in all conversations, with these words in its field. */
+      openSearch: (text) => { search.open(text); },
+      /** The header's button for preview | changes | checks, where something can arrive; or null. */
+      spot: (name) => tabButtons.get(name)?.el ?? null,
       narrow: () => ui.narrow,
+      /** Puts a text on the Mac's clipboard; rejects when that did not work. */
+      copy: copyText,
       /** Draws again, for something that only a view knows. */
       redraw: () => link.note({ key: 'ui' }),
       /** Another page of Capiz. */
@@ -320,6 +341,8 @@ export async function mountWith(root, ctx, engine) {
   views.composer = composer.create(viewCtx);
   followSpeed(engine, views.composer.el.querySelector('.hs-code-comp-status'));
   views.side = side.create(viewCtx);
+  const abilities = createAbilities(viewCtx);
+  const search = createSearch(viewCtx);
   const waiting = parts.waiting(t('loading'));
   const failed = h('div', { class: 'hs-code-middle' });
   column.append(waiting, failed, views.start.el, views.talk.el);
@@ -357,7 +380,7 @@ export async function mountWith(root, ctx, engine) {
     if (ui.screen === 'failed') failed.replaceChildren(parts.failed(errorText(state.error), () => { void link.start(); }));
     views.start.el.hidden = ui.screen !== 'start';
     views.start.foot.hidden = ui.screen !== 'start' || Boolean(ui.setup);
-    views.talk.el.hidden = !inSession;
+    views.talk.el.hidden = top.hidden = !inSession;
     dock.hidden = !(inSession || (ui.screen === 'start' && !ui.setup));
     if (change.has('ui', 'open', 'sessions', 'projects', 'session')) drawHead();
     if (change.has('ui', 'open', 'items', 'session')) drawCounts();
@@ -373,9 +396,11 @@ export async function mountWith(root, ctx, engine) {
     if (inSession) { call('talk', change); call('asks', change); }
     if (!dock.hidden) call('composer', change);
     if (inSession && !loading && ui.side.open) call('side', change);
+    else if (!inSession || !ui.side.open) views.side?.hide();            // nothing is drawn in a closed panel
     if (inSession && state.open?.id !== shownSession) { shownSession = state.open?.id ?? null; scrolling.home(); }
     else if (inSession) settle();
     if (!inSession) { shownSession = null; scrolling.look(); }
+    abilities.update(change);
     rect.again();
   }
   function call(name, change) {
@@ -385,19 +410,32 @@ export async function mountWith(root, ctx, engine) {
   function drawHead() {
     const session = ui.screen === 'session' ? state.open?.session : null;
     title.textContent = session ? kit.cleanText(session.name, 120) || t('nameless') : t('pageName');
-    tools.hidden = !session;
+    tools.hidden = !session;                         // the start page has a search and "Abilities" of its own
   }
+  let countedIn = null;
+  /** The numbers on the header's buttons. In the conversation on show a number counts up, and its button shows that something came in. */
   function drawCounts() {
     const { open } = state;
-    const last = open ? model.resultOf(open.items, model.lastRequest(open.items)) : null;     // none while it works
+    const same = Boolean(open) && countedIn === open.id && !open.loading;
+    countedIn = open && !open.loading ? open.id : null;
+    const request = open ? model.lastRequest(open.items) : 0;
+    const last = open ? model.resultOf(open.items, request) : null;                           // none while it works
     const result = last?.gone ? null : last;                                                  // or when it was set back
-    const files = result?.files || 0;
+    const files = result?.files ?? (last ? 0 : writtenSoFar(open?.items, request).length);
     const look = model.countChecks(result?.checks).look;
     const mark = (id, value, label) => {
       const entry = tabButtons.get(id);
+      const was = entry.value;
+      if (value === was) return;
+      entry.value = value;
       entry.count.hidden = !value;
-      entry.count.textContent = value ? fmt.num(value) : '';
       entry.el.setAttribute('aria-label', value ? label : entry.label);
+      const write = (n) => { entry.count.textContent = n ? fmt.num(n) : ''; };
+      if (!same || value < was) { parts.countUp(entry.count, value, value, write); return; }
+      write(was || 1);                                   // no empty badge before the first picture
+      parts.countUp(entry.count, was || 1, value, write);
+      // A dot that is on its way makes a ring when it arrives (talk-work.mjs, talk-end.mjs).
+      if (result && !app.querySelector('.hs-code-flow')) parts.pulse(entry.el, { tone: id === 'checks' ? 'signal' : 'ok' });
     };
     mark('changes', files, t('headChangesCount', { count: files }));
     mark('checks', look, t('headChecksLook', { count: look }));
@@ -504,6 +542,13 @@ export async function mountWith(root, ctx, engine) {
     event.preventDefault();
     if (!views.side.escape()) closeByHand();
   }
+  /** Command and F is the shell's key for "the search field of this page". Here that is all conversations, unless the projects show a field of their own. */
+  function onFind(event) {
+    if (event.key.toLowerCase() !== 'f' || !event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !state.sessions.length) return;
+    if (document.querySelector('.hs-k-pop, .hs-k-pal-layer, .hs-k-sheet-layer > *') || app.querySelector('.hs-k-search-input')?.offsetParent) return;
+    event.preventDefault();
+    search.open();
+  }
 
   // ---------- coming and going ----------
   /** Behind a hidden page Capiz tells nothing about the open conversation. An answer on the side would be lost, so it is waited for. */
@@ -561,6 +606,7 @@ export async function mountWith(root, ctx, engine) {
         rect.show();
         document.addEventListener('keydown', beforeEscape, true);
         document.addEventListener('keydown', onEscape);
+        document.addEventListener('keydown', onFind, true);
         if (back) {
           ready = comeBack(back).catch(() => {}).finally(appear);
           setTimeout(appear, STAY);
@@ -576,6 +622,7 @@ export async function mountWith(root, ctx, engine) {
       rect.hide();
       document.removeEventListener('keydown', beforeEscape, true);
       document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('keydown', onFind, true);
       parts.motion(false);
       for (const view of Object.values(views)) view.hide?.();
     },

@@ -4,6 +4,7 @@
 2 user      And about bakeries.
 2 answer    Shop shop green stone garden. Paper road river road bread table winter. Heavy music quiet …(2485) [stop]
 2 result    completed files 0 point true checks  | Shop shop green stone garden. Paper road river road bread table winter. Heavy music quiet …(600)
+2 shortened from 11104 to 9855 tokens
 0 user      /compact
 0 notice    info  Already compacted
 # phases: asleep starting idle saving working wrapping idle saving working wrapping idle saving working wrapping idle

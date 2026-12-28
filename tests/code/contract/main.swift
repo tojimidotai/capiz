@@ -37,6 +37,10 @@ struct Commands: CodeShape { var commands: [CodeCommand] }
 struct Points: CodeShape { var points: [CodeRestorePoint] }
 struct Checks: CodeShape { var checks: [CodeCheck] }
 struct Files: CodeShape { var files: [CodePicked] }
+struct Services: CodeShape { var services: [CodeService] }
+struct Lessons: CodeShape { var entries: [CodeLesson] }
+struct Ended: CodeShape { var stopped: Bool }
+struct Gone: CodeShape { var removed: Bool }
 
 let answers: [String: any CodeShape.Type] = [
     "hello": CodeHello.self, "watch": CodeSnapshot.self, "items": CodeItemPage.self, "output": CodeOutput.self, "prefs.set": CodePrefs.self,
@@ -48,7 +52,10 @@ let answers: [String: any CodeShape.Type] = [
     "compact": Started.self, "aside": Aside.self, "aside.stop": Empty.self, "helper.stop": Sent.self, "helper.tell": Sent.self,
     "commands": Commands.self, "changes": CodeChanges.self, "diff": CodeDiff.self, "restore.list": Points.self, "restore.look": CodeBackPlan.self,
     "restore.go": CodeBackDone.self, "checks.run": Checks.self, "preview.find": CodeFound.self, "preview.open": CodePreviewState.self,
-    "preview.place": Empty.self, "preview.set": CodePreviewState.self, "preview.close": Empty.self, "show": Empty.self, "open": Opened.self, "pick": Files.self
+    "preview.place": Empty.self, "preview.set": CodePreviewState.self, "preview.close": Empty.self, "show": Empty.self, "open": Opened.self, "pick": Files.self,
+    "project.trust": CodeProject.self, "abilities": CodeAbilitiesList.self, "skill.set": Empty.self, "server.add": Empty.self, "server.set": Empty.self, "server.remove": Empty.self,
+    "rules": CodeRules.self, "rules.set": CodeRules.self, "services": Services.self, "services.stop": Ended.self, "find": CodeFindings.self,
+    "git": CodeGitState.self, "git.begin": CodeGitState.self, "git.save": CodeGitState.self, "memory": Lessons.self, "memory.remove": Gone.self, "picture": CodeImage.self
 ]
 let mayBeNull: Set = ["code.watch", "code.project.add"]
 
@@ -102,11 +109,12 @@ func event(_ e: [String: Any]) throws -> CodeEvent {
     case "preview": return .preview(try decode(e["preview"], CodePreviewState.self))
     case "point": return .point(try decode(e["point"], CodePoint.self))
     case "restore": return .restore(project: e["project"] as! String)
+    case "abilities": return .abilities
     case let other: throw CodeError(.bad_request, detail: "unknown event \(other)")
     }
 }
 let known: Set = ["omp", "omlx", "key", "project", "projectGone", "session", "sessionGone", "ask", "askGone", "item", "text", "out", "live", "check",
-                  "commands", "aside", "draft", "preview", "point", "restore"]
+                  "commands", "aside", "draft", "preview", "point", "restore", "abilities"]
 let events = read("events.json", as: [String: [[String: Any]]].self)
 check(Set(events.keys) == known, "events without an example: \(Set(events.keys).symmetricDifference(known).sorted())")
 for (name, examples) in events {

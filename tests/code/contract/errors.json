@@ -32,5 +32,8 @@
   {"code": "ask_gone", "text": "This question is no longer open.", "button": null, "details": false},
   {"code": "not_now", "text": "That is not possible right now.", "button": null, "details": false},
   {"code": "need_click", "text": "Please click the button again.", "button": null, "details": false},
+  {"code": "git_missing", "text": "Saving versions needs Apple's Command Line Tools. They are not on this Mac yet.", "button": null, "details": false},
+  {"code": "name_taken", "text": "There is already one with this name.", "button": null, "details": false},
+  {"code": "not_yours", "text": "You wrote this file yourself, or another program did. Capiz leaves it as it is.", "button": null, "details": false},
   {"code": "bad_request", "text": "Something in Capiz went wrong.", "button": null, "details": false}
 ]

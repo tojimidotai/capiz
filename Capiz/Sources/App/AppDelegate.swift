@@ -199,7 +199,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                                 visit: { await preview.probe($0, path: $1) })
         let center = CodeCenter(CodeCenter.Parts(store: store, omp: omp, omlx: omlx, restore: restore, preview: preview, session: { info, host in
             CodeSession(info, host: host, parts: CodeSession.Parts(link: OmpProcess(shell: shell), store: store, restore: restore, checks: checks))
-        }))
+        }, abilities: CodeAbilities(agent: store.folder.appendingPathComponent("omp", isDirectory: true)), services: CodeServices(runner: runner), git: CodeGit(runner: runner),
+           environment: { OmpSettings.quietEnvironment(data: store.folder, shell: await shell.environment()) }))
         center.push = { [weak self] batch, done in CodeBridge.push(batch, into: self?.mainWindow.webView, done) }
         center.tell = { notice in
             Notifier.shared.notify(body: ["kind": notice.kind.rawValue], title: notice.title, text: notice.text, identifier: notice.id,

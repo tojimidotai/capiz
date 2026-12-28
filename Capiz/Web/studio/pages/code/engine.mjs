@@ -15,7 +15,8 @@
 //          Read only. Shapes as in 7.3; aside = { id, question, text, done, error? }. An item that changes becomes a new object
 //          and keeps its place. open.loading: the session was chosen, its content is on the way (items are still empty).
 // notes    { all: true } or { key, id?, add? }, always after the state has changed. Keys: the names in `state`, and for the
-//          open session: session, items, text, out, live, aside, commands; restore (id = project), draft (id = session).
+//          open session: session, items, text, out, live, aside, commands; restore (id = project), draft (id = session),
+//          abilities (skills, connected tools, rules or running servers changed: whoever shows them asks again).
 //          `items` without an id: look at the whole list.
 // drafts   What Capiz wants in the composer: { text, images }, from omp, from a request that was set back, or a message that the agent never
 //          read. takeDraft(session) gives it once.
@@ -26,6 +27,8 @@ export const COMMANDS = Object.freeze([
   'session.retry', 'send', 'stop', 'queue.remove', 'answer', 'mode.set', 'model.set', 'plan.set', 'goal.set', 'compact',
   'aside', 'aside.stop', 'helper.stop', 'helper.tell', 'commands', 'changes', 'diff', 'restore.list', 'restore.look',
   'restore.go', 'checks.run', 'preview.find', 'preview.open', 'preview.place', 'preview.set', 'preview.close', 'show', 'open', 'pick',
+  'project.trust', 'abilities', 'skill.set', 'server.add', 'server.set', 'server.remove', 'rules', 'rules.set', 'services', 'services.stop',
+  'find', 'git', 'git.begin', 'git.save', 'memory', 'memory.remove', 'picture',
 ]);
 const actionName = (command) => command.replace(/\.([a-z])/g, (_, letter) => letter.toUpperCase());
 
@@ -201,6 +204,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     preview: (e) => set('preview', e.preview),
     point: (e) => set('point', e.point),
     restore: (e) => note({ key: 'restore', id: e.project }),
+    abilities: () => note({ key: 'abilities' }),
     draft(e) { state.drafts[e.session] = { text: e.text, images: e.images || [] }; note({ key: 'draft', id: e.session }); },
   };
 
@@ -286,6 +290,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     omlxFind: (answer) => set('omlx', answer),
     omlxLoad: (answer) => set('omlx', answer),
     projectAdd(answer) { if (answer) on.project({ project: answer }); },
+    projectTrust(answer) { on.project({ project: answer }); },
     projectRemove(answer, payload) { if (answer.removed) projectGone(payload.project); },
     sessionNew: takeSession,
     sessionRename: takeSession,

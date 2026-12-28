@@ -7,6 +7,10 @@ export default {
   talkEmptyText: 'Say it below in your own words. Capiz saves a copy of the folder before each request, so you can go back.',
   talkEmptyTextPlain: 'Say it below in your own words.',
 
+  // Always in sight: who answers
+  talkCloud: '{model} answers here. It is not on this Mac.',
+  talkCloudWhy: 'What you write and the files it reads go to {provider} on the internet.',
+
   // What you said
   talkCopy: 'Saved copy',
   talkCopyHint: 'Copy saved before this request. See what going back would do',
@@ -17,6 +21,19 @@ export default {
   talkImages: { one: '{count} picture', other: '{count} pictures' },
   talkMore: 'Show all',
   talkLess: 'Show less',
+
+  // Copy
+  talkCopyText: 'Copy',
+  talkCopyCode: 'Copy this code',
+  talkCopyCommand: 'Copy this command',
+  talkCopyOut: 'Copy what it wrote',
+  talkCopied: 'Copied',
+  talkCopyFailed: 'That could not be copied',
+
+  // The conversation was shortened for the model
+  talkShortened: 'Older parts were shortened, {before} to {after}',
+  talkShortenedPlain: 'Older parts were shortened',
+  talkShortenedWhy: 'The agent goes on with a summary of them. You still see everything here.',
 
   // Earlier requests
   talkOlder: 'Show earlier requests',
@@ -67,7 +84,15 @@ export default {
   talkThought: 'Thought about it',
   talkFolded: 'What it did so far',
 
+  // Pictures the agent looked at
+  talkSeen: 'It looked at',
+  talkPicture: 'Picture',
+  talkPictureOf: 'Picture: {name}',
+  talkPictureGone: 'It can’t be shown. Click to try again.',
+  talkPictureClose: 'Close',
+
   // Helpers
+  talkCrew: 'Helpers',
   talkHelperNameless: 'Helper',
   talkHelperWorking: 'Working',
   talkHelperDone: 'Finished',
@@ -87,6 +112,20 @@ export default {
   talkLogEmpty: 'No steps yet.',
   talkLogOlder: { one: 'Show {count} earlier step', other: 'Show {count} earlier steps' },
   talkStepNameless: 'Working on a step',
+  talkToolWebSearch: 'Search the web',
+  talkToolWeb: 'Read a page on the web',
+  talkToolBrowser: 'Use the browser',
+  talkToolCheckPage: 'Looks at the page',
+  talkToolRead: 'Read a file',
+  talkToolWrite: 'Write a file',
+  talkToolEdit: 'Change a file',
+  talkToolSearch: 'Search the project',
+  talkToolEval: 'Run some code',
+  talkToolTask: 'Work with helpers',
+  talkToolPicture: 'Make a picture',
+  talkToolGit: 'Look at the project online',
+  talkToolMemory: 'Use what it remembers',
+  talkToolOther: 'Use the tool {name}',
   talkStepWriting: 'Getting it ready',
   talkStepWaiting: 'Waiting for you',
   talkStepRunning: 'Running',
@@ -128,6 +167,18 @@ export default {
   talkOpenPage: 'Open in the browser',
   talkOpenApp: 'Open {name}',
   talkSeeChange: { one: 'See the change', other: 'See the changes' },
+  talkReview: 'Have it checked',
+  talkReviewHint: 'It looks at its work again and tells you what it finds. It is asked not to change anything.',
+  talkVersion: 'Save version',
+  talkVersionHint: 'Keep the project as it is now, with a few words about it',
+  talkVersionTitle: 'Save this version',
+  talkVersionLabel: 'Name what works now',
+  talkVersionHelp: { one: '{count} changed file goes in. It stays on this Mac.', other: '{count} changed files go in. They stay on this Mac.' },
+  talkVersionFirst: 'This is the first version, so the whole project goes in. Files with passwords like .env stay out: Capiz adds a small file named .gitignore for that if there is none. It stays on this Mac.',
+  talkVersionEmpty: 'Write a few words first.',
+  talkVersionSave: 'Save version',
+  talkVersionCancel: 'Cancel',
+  talkVersionSaved: 'Version saved',
   talkGoBack: 'Go back to before this',
   talkGoBackShort: 'Go back',
   talkCarryOn: 'Continue',
@@ -157,6 +208,7 @@ export default {
   // Texts that go to the agent (shown in the field or as your message)
   talkSayCarryOn: 'Please continue where you stopped.',
   talkSayFix: 'Capiz checked the project. This needs a look:\n{list}\nPlease fix it.',
+  talkSayReview: 'Please look at your last work again with fresh eyes, as if somebody else had made it. Look for real mistakes: what does not work, what is missing, what I did not ask for. Do not change anything. Tell me in plain words what you found, the most important first. If all is well, just say so.',
   talkSayExplain: 'Explain in simple words what you changed and how I can try it.',
 
   // Your messages that wait

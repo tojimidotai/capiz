@@ -36,10 +36,23 @@ const preview = kit.h('div', { id: 'demoPreview', hidden: true, attrs: { 'aria-h
 document.body.append(preview);
 function placePreview({ x, y, w, h, radius, visible }) {
   preview.hidden = !visible;
-  Object.assign(preview.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `0 0 ${radius}px ${radius}px` });
+  Object.assign(preview.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${radius}px` }); // all four corners, as Capiz does it
+}
+/** What code.picture gives: a small drawing instead of the bridge's single dot. */
+function picture() {
+  const canvas = kit.h('canvas', { attrs: { width: 480, height: 300 } });
+  const pen = canvas.getContext('2d');
+  const box = (color, ...rect) => { pen.fillStyle = color; pen.fillRect(...rect); };
+  box('#f6f7f9', 0, 0, 480, 300);
+  box('#2b3440', 0, 0, 480, 44);
+  box('#ffffff', 24, 68, 200, 88);
+  box('#ffffff', 256, 68, 200, 88);
+  [150, 96, 122].forEach((wide, i) => box(['#4c8dff', '#2fb67c', '#e0a030'][i], 24, 184 + i * 34, wide * 2, 18));
+  return { mime: 'image/png', base64: canvas.toDataURL('image/png').split(',')[1] };
 }
 const engine = createEngine({ call(command, payload) {
   if (command === 'code.preview.place') placePreview(payload);
+  if (command === 'code.picture') return Promise.resolve(picture());
   return bridge.call(command, payload);
 } });
 

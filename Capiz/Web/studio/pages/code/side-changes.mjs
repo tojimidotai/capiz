@@ -12,6 +12,7 @@ export function createChanges(ctx, tools) {
   const el = tools.pane('changes', body);
   const answers = new Map();           // key → { state: 'waiting' | 'ready' | 'failed', data, error }
   const openFiles = new Set();         // "request/path" of the files whose lines are open
+  let rows = { at: '', seen: false, files: new Map() };        // the files of the request on show, by path; seen: they were drawn before
   let now = null;
   let drawn = '';
 
@@ -51,18 +52,18 @@ export function createChanges(ctx, tools) {
     };
     return { panel, load };
   }
-  function file(change, { session, request, project, live }) {
+  function file(change, { session, request, project, live }, told) {
     const { name, folder } = fileParts(change.path);
     const shown = kit.cleanText(name, 120);
     const full = kit.cleanText(change.path, 300);
-    const text = h('p', null, h('b', { text: shown, title: full }), h('small', null, folder ? h('span', { text: `${kit.cleanText(folder, 160)}/` }) : null, folder ? ' ' : null, facts(change)));
+    const text = h('p', null, h('b', { text: shown, title: full }), h('small', null, folder ? h('span', { text: `${kit.cleanText(folder, 160)}/` }) : null, folder ? ' ' : null, told));
     const isFolder = Number.isFinite(change.folder);
     const about = kit.button({ label: t('sideAsk'), kind: 'plain', size: 'small', className: 'hs-code-side-ask', ariaLabel: t('sideAskAbout', { name: shown }), onClick: () => tools.tell({ text: t('sideAskText', { path: full }), append: true }) });
     const top = h('div', { class: 'hs-code-side-file-top' }, text, isFolder ? null : about);
     const item = h('li', { class: 'hs-code-side-file' }, top);
     if (live) return item;
     if (isGitData(change.path)) {
-      text.querySelector('small').lastChild.textContent = t(change.kind === 'removed' ? 'sideGitRemoved' : 'sideGitChanged');
+      told.textContent = t(change.kind === 'removed' ? 'sideGitRemoved' : 'sideGitChanged');
       about.el.remove();
       top.append(kit.button({ icon: 'reveal', size: 'small', title: t('sideGitCopy'), ariaLabel: t('sideGitCopy'), onClick: () => tools.show(project, change.path, request) }).el);
       return item;
@@ -80,7 +81,35 @@ export function createChanges(ctx, tools) {
     item.append(panel);
     return item;
   }
-  const files = (changes, about) => tools.portions(h('ul', { class: 'hs-code-side-files' }), changes, (change) => file(change, about));
+  /** A file that did not change keeps its element: a movement, the focus or open lines in it go on. */
+  function row(change, about) {
+    const key = JSON.stringify([change, Boolean(about.live)]);
+    const known = rows.files.get(change.path);
+    if (known?.key === key) return known.item;
+    const told = document.createTextNode(facts(change));
+    const item = file(change, about, told);
+    rows.files.set(change.path, { key, item, told, change, before: known?.change || null, news: true });
+    return item;
+  }
+  const files = (changes, about) => tools.portions(h('ul', { class: 'hs-code-side-files' }), changes, (change) => row(change, about));
+  /** What came while the person watches comes up, one after the other, and its numbers count on from where they were. */
+  function arrive() {
+    let turn = 0;
+    for (const entry of rows.files.values()) {
+      const { item, told, change, before, news } = entry;
+      entry.news = false;
+      if (!news || !rows.seen) continue;
+      if (!before) { parts.rise(item, turn); turn += 1; }
+      if (change.binary || Number.isFinite(change.folder) || isGitData(change.path)) continue;
+      const { add = 0, del = 0 } = change;
+      const [plus, minus] = [Math.min(add, before?.add || 0), Math.min(del, before?.del || 0)];
+      const from = plus + minus;
+      const between = (a, b, part) => b && Math.max(1, Math.round(a + (b - a) * part));
+      const write = (n) => { const part = add + del > from ? (n - from) / (add + del - from) : 1; told.textContent = facts({ ...change, add: between(plus, add, part), del: between(minus, del, part) }); };
+      write(from);
+      parts.countUp(item, from, add + del, write);
+    }
+  }
 
   // ---------- the pane ----------
   function draw() {
@@ -93,10 +122,16 @@ export function createChanges(ctx, tools) {
     const asked = result ? `${session.id}:${request}:${result.id}:${result.at}:${result.files}:${result.state}` : '';
     const entry = result ? answers.get(asked) || ask(asked, session.id, request) : null;
     const written = running || (entry && entry.state !== 'waiting') ? writtenSoFar(open.items, request) : [];
+    const at = `${session.id}:${request}`;
+    if (rows.at !== at) rows = { at, seen: false, files: new Map() };
+    const there = running || entry?.state === 'ready';
     const key = JSON.stringify([session.id, request, running, about.older, about.gone, asked, entry?.state, entry?.error?.message, running ? written : 0]);
-    if (key === drawn) return;
-    drawn = key;
-    kit.keepFocus(body, () => body.replaceChildren(...content({ about, result, entry, written, open })));
+    if (key !== drawn) {
+      drawn = key;
+      tools.redraw(body, () => body.replaceChildren(...content({ about, result, entry, written, open })));
+      arrive();
+    }
+    rows.seen ||= there;
   }
   function content({ about, result, entry, written, open }) {
     const { request, running, older, gone } = about;
@@ -135,5 +170,7 @@ export function createChanges(ctx, tools) {
       now = state;
       if (change.has('ui', 'open', 'items', 'session')) draw();
     },
+    leave() { rows.seen = false; },
+    hide() { rows.seen = false; },
   };
 }

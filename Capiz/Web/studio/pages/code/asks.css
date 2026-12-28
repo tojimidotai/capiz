@@ -20,6 +20,8 @@ html.hs-studio .hs-code-ask-fact > dt { color: var(--hs-text-3); white-space: no
 html.hs-studio .hs-code-ask-fact > dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 html.hs-studio .hs-code-ask-fact > dd:nth-child(2):last-child { grid-column: 2 / -1; }
 html.hs-studio .hs-code-ask-fact > .hs-code-ask-copy { grid-column: 3; margin: -2px -6px -2px 0; }
+html.hs-studio .hs-code .hs-code-ask-copy > .hs-k-btn { color: var(--hs-text-2); }
+html.hs-studio .hs-code .hs-code-ask-copy > .hs-k-btn:not(:disabled):hover { color: var(--hs-text); }
 html.hs-studio .hs-code-ask-fact > .hs-code-ask-wide { grid-column: 1 / -1; margin-top: 7px; }
 html.hs-studio .hs-code-ask-why { white-space: pre-line; }
 html.hs-studio .hs-code-ask-why > small { display: block; margin-top: 1px; }
@@ -93,6 +95,14 @@ html.hs-studio .hs-code-ask-table th { color: var(--hs-text-2); font-weight: 500
 html.hs-studio .hs-code .hs-code-ask-shortinput { box-sizing: border-box; max-width: 480px; }
 html.hs-studio .hs-code .hs-code-ask-wideinput { box-sizing: border-box; min-height: 66px; }
 html.hs-studio .hs-code-ask-needed { margin-inline-start: 6px; color: var(--hs-text-3); font: calc(11.5px * var(--hs-z))/1.3 var(--hs-font); }
+
+/* "No, because…": the reason is written in the card, so the question stays in sight. */
+html.hs-studio .hs-code-ask-because { display: grid; gap: 6px; max-width: 620px; }
+html.hs-studio .hs-code-ask-because > div { display: flex; flex-wrap: wrap; gap: 8px; }
+html.hs-studio .hs-code .hs-code-ask-because .hs-code-ask-input { flex: 1 1 220px; width: auto; min-width: 0; max-width: none; }
+
+/* A picture of an answered card fades where the card stood. */
+html.hs-studio .hs-code .hs-code-ask-leaving { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; transform-origin: 50% 0; pointer-events: none; }
 
 /* "Sending…", "did not work". */
 html.hs-studio .hs-code .hs-code-ask-note { display: flex; align-items: flex-start; gap: 6px; color: var(--hs-text-2); font: calc(12.5px * var(--hs-z))/1.4 var(--hs-font); }

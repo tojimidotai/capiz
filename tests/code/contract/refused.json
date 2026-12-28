@@ -58,5 +58,16 @@
   {"command": "code.show", "payload": {"place": "omp", "copy": 3}},
   {"command": "code.show", "payload": {"project": "shop-1", "copy": 3}},
   {"command": "code.show", "payload": {"project": "shop-1", "path": ".git", "copy": 0}},
-  {"command": "code.open", "payload": {"project": "shop-1", "path": "a/../b"}}
+  {"command": "code.open", "payload": {"project": "shop-1", "path": "a/../b"}},
+  {"command": "code.project.trust", "payload": {"project": "shop-1"}},
+  {"command": "code.server.add", "payload": {"name": "../x", "kind": "program", "target": "node"}},
+  {"command": "code.server.add", "payload": {"name": "x", "kind": "other", "target": "node"}},
+  {"command": "code.skill.set", "payload": {"name": "-rf", "on": true}},
+  {"command": "code.services.stop", "payload": {"name": "--all", "folder": "~/x"}},
+  {"command": "code.find", "payload": {"text": "a"}},
+  {"command": "code.git.save", "payload": {"project": "shop-1", "text": ""}},
+  {"command": "code.git.begin", "payload": {"project": "shop-1", "text": ""}},
+  {"command": "code.prefs.set", "payload": {"helpers": 9}},
+  {"command": "code.picture", "payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": "i-8", "n": -1}},
+  {"command": "code.memory.remove", "payload": {"project": "shop-1", "id": "../x"}}
 ]

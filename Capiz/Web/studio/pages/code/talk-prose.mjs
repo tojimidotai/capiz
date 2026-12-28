@@ -3,7 +3,7 @@
 
 import { settledUntil } from './talk-model.mjs';
 
-export function createProse({ kit, h }, { className = '' } = {}) {
+export function createProse({ kit, h, copy }, { className = '' } = {}) {
   const el = h('div', { class: ['hs-code-talk-prose', className], hidden: true });
   let id = null;
   let text = '';
@@ -19,7 +19,7 @@ export function createProse({ kit, h }, { className = '' } = {}) {
     if (el.hidden) { reset(); id = null; return; }
     if (item.id !== id) { reset(); id = item.id; }
     if (item.done) {
-      if (!whole || item.text !== text) { el.replaceChildren(kit.markdown(item.text)); text = item.text; whole = true; open = null; }
+      if (!whole || item.text !== text) { el.replaceChildren(copy.dress(kit.markdown(item.text))); text = item.text; whole = true; open = null; }
       return;
     }
     if (item.text === text && !whole) return;
@@ -27,7 +27,7 @@ export function createProse({ kit, h }, { className = '' } = {}) {
     text = item.text;
     const until = settledUntil(text, settled);
     if (until > settled) {
-      const ready = kit.markdown(text.slice(settled, until));
+      const ready = copy.dress(kit.markdown(text.slice(settled, until)));
       if (open) open.replaceWith(ready); else el.append(ready);
       open = null;
       settled = until;

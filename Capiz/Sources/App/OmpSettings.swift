@@ -6,15 +6,29 @@ enum OmpSettings {
     static func arguments(_ plan: OmpStartPlan) -> [String] {
         ["--mode", "rpc-ui", "--cwd", plan.project.path, "--config", sessionFile(plan).path, "--session-dir", conversations(plan).path,
          "--session-id", plan.ompSession, "--model", "omlx/" + plan.model, "--thinking", plan.thinking, "--append-system-prompt", aboutFile(plan).path]
+            + (plan.trusted ? [] : ["--no-extensions"] + owners(plan))
+            + (plan.guarded ? ["--no-lsp"] + (knowsUntrusted(plan.version) ? ["--untrusted-project"] : []) : [])
+    }
+
+    /// `--no-extensions` is for every folder without the owner's yes, also one that brings nothing: omp loads what comes into the project while it runs, and the
+    /// agent may write files there without asking. It also leaves out the owner's own extensions in Capiz's folder for omp, so these are named.
+    private static func owners(_ plan: OmpStartPlan) -> [String] {
+        let folder = agent(plan.data).appendingPathComponent("extensions", isDirectory: true).path
+        return (try? FileManager.default.contentsOfDirectory(atPath: folder))?.contains { !$0.hasPrefix(".") } == true ? ["--extension", folder] : []
+    }
+
+    /// An older omp would not start with an argument that it does not know.
+    private static func knowsUntrusted(_ version: String) -> Bool {
+        !version.split(separator: ".").map { Int($0) ?? 0 }.lexicographicallyPrecedes([19, 8, 15])
     }
 
     /// The folder in which omp is launched. It stays empty: omp would read a `.env` in it.
     static func neutral(_ plan: OmpStartPlan) -> URL { plan.data.appendingPathComponent("neutral", isDirectory: true) }
     static func sessionFile(_ plan: OmpStartPlan) -> URL { plan.folder.appendingPathComponent("capiz.yml") }
-    static func aboutFile(_ plan: OmpStartPlan) -> URL { agent(plan).appendingPathComponent("capiz-about.md") }
+    static func aboutFile(_ plan: OmpStartPlan) -> URL { agent(plan.data).appendingPathComponent("capiz-about.md") }
     private static func conversations(_ plan: OmpStartPlan) -> URL { plan.folder.appendingPathComponent("omp", isDirectory: true) }
-    private static func agent(_ plan: OmpStartPlan) -> URL { plan.data.appendingPathComponent("omp", isDirectory: true) }
-    private static func root(_ plan: OmpStartPlan) -> URL { plan.data.appendingPathComponent("omp-root", isDirectory: true) }
+    private static func agent(_ data: URL) -> URL { data.appendingPathComponent("omp", isDirectory: true) }
+    private static func root(_ data: URL) -> URL { data.appendingPathComponent("omp-root", isDirectory: true) }
 
     // MARK: - Environment
 
@@ -30,16 +44,30 @@ enum OmpSettings {
 
     /// `shell` = the environment of the owner's own shell (`OmpShell`).
     static func environment(_ plan: OmpStartPlan, shell: [String: String]) -> [String: String] {
-        var env = shell.filter { name, _ in !left.contains(name) && !name.hasPrefix("CAPIZ_") && !name.hasPrefix("HS_") }
-        let home = env["HOME"] ?? NSHomeDirectory()
-        env["HOME"] = home
+        var env = places(plan.data, shell: plan.onlyMac ? withoutKeys(shell) : shell)
         // Another engine gets a variable of its own and never a key. All omps share one models.yml: one that still has oMLX's key and reads the file for the
         // other engine finds a name there that it does not know, and sends that name instead of the key.
         if plan.other != nil { env[otherKey] = noKey } else { env["CAPIZ_OMLX_KEY"] = plan.key.isEmpty ? noKey : plan.key }
-        env["PI_CODING_AGENT_DIR"] = agent(plan).path
-        env["PI_NATIVES_DIR"] = root(plan).appendingPathComponent("natives").path
+        return env
+    }
+
+    /// For `omp ps`: it finds the servers of the sessions, because its folders are theirs. It asks no model, so it gets no key at all.
+    static func quietEnvironment(data: URL, shell: [String: String]) -> [String: String] { places(data, shell: withoutKeys(shell)) }
+
+    /// With the key of a company in its environment, omp would offer the models of that company too.
+    private static func withoutKeys(_ shell: [String: String]) -> [String: String] {
+        shell.filter { name, _ in !["_API_KEY", "_OAUTH_TOKEN", "_ACCESS_TOKEN"].contains(where: name.hasSuffix) }
+    }
+
+    /// The owner's environment, with Capiz's own folders for omp.
+    private static func places(_ data: URL, shell: [String: String]) -> [String: String] {
+        var env = shell.filter { name, _ in !left.contains(name) && !name.hasPrefix("CAPIZ_") && !name.hasPrefix("HS_") }
+        let home = env["HOME"] ?? NSHomeDirectory()
+        env["HOME"] = home
+        env["PI_CODING_AGENT_DIR"] = agent(data).path
+        env["PI_NATIVES_DIR"] = root(data).appendingPathComponent("natives").path
         // omp takes this one only as a path below the home folder. The other two do not cover its logs and its helper program.
-        let base = real(home) + "/", place = real(root(plan).path)
+        let base = real(home) + "/", place = real(root(data).path)
         if place.hasPrefix(base) { env["PI_CONFIG_DIR"] = String(place.dropFirst(base.count)) }
         return env
     }
@@ -79,15 +107,57 @@ enum OmpSettings {
 
         """
 
+    /// Every tool of omp that does more than read the project (see `docs/tools` of omp).
+    private static let actingTools = [
+        "bash", "eval", "write", "edit", "ast_edit", "task", "computer", "debug", "dsm", "lsp", "web_search", "github", "gitlab", "generate_image",
+        "security_scan", "tts", "learn", "manage_skill", "memory_edit", "retain"
+    ]
+
     /// One file for each session, because a running omp takes over what changes in it. No time limits: local models can be slow.
     static func session(_ plan: OmpStartPlan) -> String {
-        var tools: [String: Any] = ["approvalMode": plan.mode.omp]
+        // The owner's mode decides, not a word that the project has in its own settings. null takes that word away; "prompt" would also take away the
+        // button "for this session".
+        var approval: [String: Any] = Dictionary(uniqueKeysWithValues: actingTools.map { ($0, NSNull()) })
         // A browser is only used from inside a program, and that program was shown and allowed. Without this line each of its steps asks
         // again: nine questions for one look at a page. "Ask me first" keeps them.
-        if plan.mode != .askFirst { tools["approval"] = ["browser": "allow"] }
-        return json(["startup": ["checkUpdate": false, "setupWizard": false, "quiet": true], "update": ["auto": false],
-              "providers": ["streamFirstEventTimeoutSeconds": 0, "streamIdleTimeoutSeconds": 0],
-              "modelRoles": ["default": "omlx/" + plan.model], "tools": tools])
+        approval["browser"] = plan.mode == .askFirst ? NSNull() : "allow"
+        // Capiz's own look at a page of the project. It only gives back text.
+        if plan.checkPage { approval["check_page"] = "allow" }
+        // It starts what the project's `dap.json` names, so it asks there also at full speed.
+        if plan.guarded { approval["debug"] = "prompt" }
+        var file: [String: Any] = [
+            "startup": ["checkUpdate": false, "setupWizard": false, "quiet": true], "update": ["auto": false],
+            "providers": ["streamFirstEventTimeoutSeconds": 0, "streamIdleTimeoutSeconds": 0],
+            "modelRoles": ["default": "omlx/" + plan.model], "tools": ["approvalMode": plan.mode.omp, "approval": approval],
+            "task": ["maxConcurrency": plan.helpers], "memory": ["backend": plan.memory ? "local" : "off"]
+        ]
+        if plan.memory {
+            file["autolearn"] = ["enabled": true]
+            file["memories"] = ["maxRolloutsPerStartup": 0]     // else omp reads through old conversations in the background, with the same model
+        }
+        if !plan.trusted {
+            // Each of these lets omp start a program out of the project by itself: its servers, its language tools (also when only `node_modules` has them), and
+            // its Python and shell. They also count before what the owner has in omp's own `config.yml`, which can't be told apart here.
+            file["mcp"] = ["enableProjectConfig": false]
+            file["lsp"] = ["projectConfig": false, "localBinaries": false, "workspaceDiagnostics": false]
+            file["eval"] = ["py": true, "js": true]
+            file["python"] = ["interpreter": ""]
+            file["shellPath"] = NSNull()
+        }
+        if plan.guarded {
+            // The project's settings can allow single commands. This one comes before them, and the first that fits counts.
+            if plan.ownSettings { file["bash"] = ["patterns": [["match": "*", "approval": "prompt"]]] }
+        }
+        if plan.onlyMac {
+            file["enabledModels"] = ["omlx/*"]                  // also another engine is called so, see `models`
+            file["images"] = ["questionRouting": "active"]      // else a question about a picture may go to another model
+        }
+        if !plan.webSearch { file["web_search"] = ["enabled": false] }
+        if !plan.skillsOff.isEmpty {
+            file["disabledExtensions"] = plan.skillsOff.map { "skill:" + $0 }
+            file["enabledExtensions"] = [String]()              // a project could switch them on again with this
+        }
+        return json(file)
     }
 
     /// The first line of `models.yml`. Without it the file belongs to the owner, and Capiz leaves it alone.
@@ -153,13 +223,13 @@ enum OmpSettings {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: plan.project.path, isDirectory: &isFolder), isFolder.boolValue
         else { throw CodeError(.folder_gone) }
-        for folder in [agent(plan), root(plan), neutral(plan), conversations(plan)] {
+        for folder in [agent(plan.data), root(plan.data), neutral(plan), conversations(plan)] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         }
-        var folder = root(plan), values = URLResourceValues()
+        var folder = root(plan.data), values = URLResourceValues()
         values.isExcludedFromBackup = true      // logs and a big library that omp can make again
         try? folder.setResourceValues(values)
-        let config = agent(plan).appendingPathComponent("config.yml"), models = agent(plan).appendingPathComponent("models.yml")
+        let config = agent(plan.data).appendingPathComponent("config.yml"), models = agent(plan.data).appendingPathComponent("models.yml")
         if !FileManager.default.fileExists(atPath: config.path) { try replace(config, self.config) }
         let old = try? String(contentsOf: models, encoding: .utf8), new = self.models(plan)
         let ours = old?.hasPrefix(marker + "\n") ?? !FileManager.default.fileExists(atPath: models.path)

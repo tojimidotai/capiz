@@ -1,6 +1,8 @@
 // Capiz › Code: the small pieces of the conversation around the cards: what the person said (with its saved copy), notices,
 // messages that wait, a question on the side, the goal. Texts of tools and commands are plain text, never markdown.
 
+import { cloudOf } from './model.mjs';
+import { EASE } from './motion.mjs';
 import { createProse } from './talk-prose.mjs';
 
 const LONG = 900;
@@ -52,8 +54,37 @@ export function createSaid(ctx, help) {
     };
   }
 
+  /** Two lines close to one: older parts were shortened for the model. It stays at its place in the conversation. */
+  function shortened(item) {
+    const size = (tokens) => fmt.compact(tokens).toLowerCase();
+    const text = item.before > 0 && item.after > 0 ? t('talkShortened', { before: size(item.before), after: size(item.after) }) : t('talkShortenedPlain');
+    const side = () => {
+      const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      for (const [name, value] of [['viewBox', '0 0 100 12'], ['preserveAspectRatio', 'none'], ['aria-hidden', 'true']]) drawing.setAttribute(name, value);
+      for (const d of ['M0 1H62C82 1 80 6 100 6', 'M0 11H62C82 11 80 6 100 6']) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        line.setAttribute('d', d);
+        line.setAttribute('vector-effect', 'non-scaling-stroke');
+        drawing.append(line);
+      }
+      return drawing;
+    };
+    const words = h('p', { text });
+    const el = h('div', { class: 'hs-code-talk-short', role: 'note' }, side(), h('div', null, words, h('small', { text: t('talkShortenedWhy') })), side());
+    return {
+      el, help() {},
+      arrive() {
+        if (parts.still) return;
+        const how = { duration: 420, easing: EASE };
+        for (const [i, line] of [...el.querySelectorAll('path')].entries()) line.animate([{ transform: `translateY(${i % 2 ? 5 : -5}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], how);
+        words.parentElement.animate([{ opacity: 0 }, { opacity: 1 }], { ...how, delay: 160, fill: 'backwards' });
+      },
+    };
+  }
+
   /** A notice: a text of Capiz for its code, or omp's own words (also the answer of a "/" command). */
   function notice(item) {
+    if (item.mark === 'shortened') return shortened(item);
     const told = item.code ? page.errorText(item.code) : null;
     const own = String(item.text || '').trim();
     const plain = !told && item.level === 'info';
@@ -183,5 +214,24 @@ export function createSaid(ctx, help) {
     };
   }
 
-  return { bubble, notice, queue, aside, goal, when };
+  /** A model on the internet answers. This line stays in sight above the conversation for as long as that is so. */
+  function cloud() {
+    const who = h('b');
+    const text = h('p');
+    const el = h('div', { class: 'hs-code-talk-cloud', role: 'note', hidden: true }, kit.icon('globe', { size: 16 }), h('div', null, who, text), kit.button({ label: t('talkChooseModel'), size: 'small', onClick: () => page.openMenu('model') }).el);
+    return {
+      el,
+      /** name: "provider/model", or nothing. */
+      update(name) {
+        el.hidden = !name;
+        if (!name) return;
+        const { provider, model } = cloudOf(kit.cleanText(name, 160));
+        who.textContent = t('talkCloud', { model: fmt.modelName(model) });
+        who.title = name;
+        text.textContent = t('talkCloudWhy', { provider });
+      },
+    };
+  }
+
+  return { bubble, notice, queue, aside, goal, cloud, when };
 }

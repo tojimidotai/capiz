@@ -66,6 +66,19 @@ export function sinceResult(talk) {
 
 const RUNS = new Set(['writing', 'waiting', 'running']);
 
+/** The tools that run inside a command, by what they do for a person. Another one is called by its name. */
+const REAL = [
+  [/^web_search$/, 'talkToolWebSearch'], [/^(fetch|web_)/, 'talkToolWeb'], [/^browser$/, 'talkToolBrowser'], [/^check_page$/, 'talkToolCheckPage'], [/^read$/, 'talkToolRead'],
+  [/^write$/, 'talkToolWrite'], [/^(edit|ast_edit)$/, 'talkToolEdit'], [/^(grep|glob|find|search|ast_grep|lsp)$/, 'talkToolSearch'], [/^(eval|debug)$/, 'talkToolEval'],
+  [/^(task|wait)$/, 'talkToolTask'], [/^generate_image$/, 'talkToolPicture'], [/^(github|gitlab)$/, 'talkToolGit'], [/^(learn|recall|retain|reflect|memory_edit)$/, 'talkToolMemory'],
+];
+const ONLY_COMMAND = /^Runs? a command$/;
+/** What a step is called: { text } in the agent's words, or { key, name } when it has none that say more than "a command". */
+export function titleOf(step) {
+  if (step.real && (!step.title || ONLY_COMMAND.test(step.title))) return { text: '', key: REAL.find(([test]) => test.test(step.real))?.[1] || 'talkToolOther', name: step.real };
+  return { text: step.title || '', key: 'talkStepNameless', name: '' };
+}
+
 /**
  * The sentence of the working card: { key } for a fixed text or { text } for the title of the running step, with the mood
  * of the mark. Only what is known: between two steps it says that the next one is being decided.
@@ -84,7 +97,7 @@ export function headlineOf(open, talk) {
   for (let i = items.length - 1; i >= 0 && !(step && !step.helper); i -= 1) {
     if (items[i].kind === 'step' && RUNS.has(items[i].state) && (!step || !items[i].helper)) step = items[i];
   }
-  if (step) return { text: step.title || '', key: 'talkStepNameless', mood: 'live' };
+  if (step) return { ...titleOf(step), mood: 'live' };
   if (open?.session?.background) return { key: 'talkNowBackground', mood: 'calm' };
   const last = items.findLast((item) => item.kind !== 'notice');
   if (!last || last.kind === 'user') return { key: 'talkNowReading', mood: 'live' };
@@ -118,6 +131,36 @@ export function todoRows(live, { all = false, max = 8 } = {}) {
 /** The last steps of the agent itself, for a request without a to-do list. */
 export function recentSteps(talk, max = 4) {
   return sinceResult(talk).filter((item) => item.kind === 'step' && !item.helper).slice(-max);
+}
+
+/**
+ * The steps that came to a good end since the last look: { now, done }. `before` is the `now` of that look; without one nothing is news.
+ * Only the end of a long request can still change, so only that is read.
+ */
+export function finishedSince(items, before, max = 60) {
+  const now = new Map(items.slice(-max).filter((item) => item.kind === 'step').map((item) => [item.id, item]));
+  return { now, done: before ? [...now.values()].filter((step) => step.state === 'done' && before.get(step.id)?.state !== 'done') : [] };
+}
+const WRITES = new Set(['write', 'edit', 'ast_edit']);
+/** Whether a finished step changed files. */
+export const changesFiles = (step) => (step.add || 0) + (step.del || 0) > 0 || WRITES.has(step.real || step.tool);
+
+/**
+ * Who has a seat in the crew: ids, in the engine's order. Who has a seat keeps it, so no tile jumps; when there are more than `max`,
+ * somebody who works gets the seat of somebody who is done.
+ */
+export function crewSeats(before, helpers, max = 6) {
+  const working = new Set(helpers.filter((helper) => helper.state === 'working').map((helper) => helper.id));
+  const order = helpers.map((helper) => helper.id);
+  const seats = before.filter((id) => order.includes(id)).slice(0, max);
+  const next = order.length > max ? [...working, ...order.filter((id) => !working.has(id))] : order;
+  for (const id of next) {
+    if (seats.includes(id)) continue;
+    if (seats.length < max) { seats.push(id); continue; }
+    const free = working.has(id) ? seats.findIndex((seat) => !working.has(seat)) : -1;
+    if (free >= 0) seats[free] = id;
+  }
+  return before.length ? seats : seats.sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
 
 /** Few steps and at most one file: one line is enough, the answer itself stands above it. */
@@ -189,9 +232,10 @@ export function settledUntil(text, from = 0) {
 }
 
 const TOOL_ICONS = [
+  [/^check_page$/, 'capture'],
   [/^(bash|shell|ssh|python|eval)$/, 'terminal'], [/^(edit|ast_edit|patch|notebook)$/, 'edit'], [/^write$/, 'file'], [/^read$/, 'eye'],
   [/^(grep|glob|find|search|ast_grep|lsp|ls)$/, 'search'], [/^(web_|fetch|browser)/, 'globe'], [/^(task|agent|irc|job)/, 'agents'],
-  [/^todo/, 'code:checklist'], [/^ask$/, 'code:question'], [/^goal/, 'code:goal'], [/image|screenshot|inspect/, 'image'], [/^mcp_/, 'plug'], [/skill/, 'spark'],
+  [/^todo/, 'code:checklist'], [/^ask$/, 'code:question'], [/^goal/, 'code:goal'], [/image|screenshot|inspect/, 'image'], [/^mcp_/, 'plug'], [/skill/, 'skills'],
 ];
 export const toolIcon = (tool) => TOOL_ICONS.find(([test]) => test.test(String(tool || '')))?.[1] || 'spark';
 

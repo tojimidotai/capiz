@@ -1,25 +1,28 @@
 // Capiz › Code: the saved copies as a line of requests (CODE-PLAN.md 6.3; look: "Journey" of the design). Oldest first, like
 // the conversation beside it. A small stop stands for a copy, a big one for a request; parts that were set back branch off to
 // the side. "Go back to here" first shows what would change (restore.look). That list is the question: its button goes back.
+// Above them stand the versions, which the person names (side-versions.mjs).
 
+import { ring, svg } from './side-draw.mjs';
+import { createVersions } from './side-versions.mjs';
 import { fileParts, historyRows, plannedFiles, wayForward, whyNotBack } from './side-model.mjs';
 
-const SVG = 'http://www.w3.org/2000/svg';
 const SWAY = [3, -4, 4, -3, 3, -2];    // the line bends a little, like a trail on a map
 const REASONS = { busy: 'sideBusy', other: 'sideBusyOther', broken: 'sideBroken', going: 'sideGoing', gone: 'headPlaceGone' };
 const PORTION = 60;
 
 export function createHistory(ctx, tools) {
   const { kit, h, t, parts, act, page, state, model } = ctx;
-  const lines = document.createElementNS(SVG, 'svg');
-  lines.setAttribute('class', 'hs-code-side-lines');
-  lines.setAttribute('aria-hidden', 'true');
+  const lines = svg('svg', { class: 'hs-code-side-lines', 'aria-hidden': 'true' });
   const list = h('ol');
   const path = h('div', { class: 'hs-code-side-path' }, list);
   path.prepend(lines);
   const body = h('div', { class: 'hs-code-side-scroll' });
   const foot = h('div', { class: 'hs-code-side-foot', role: 'status' });
-  const el = tools.pane('history', body, foot);
+  // What stands above the line may grow; who is at its end stays there.
+  const versions = createVersions(ctx, tools, { around(change) { const end = body.scrollHeight - body.clientHeight - body.scrollTop < 4; change(); if (end) body.scrollTop = body.scrollHeight; } });
+  const title = h('div', { class: 'hs-code-side-copies' }, h('h3', { text: t('sideCopies') }), h('p', { text: t('sideVersionsAbout') }));
+  const el = tools.pane('history', versions.el, body, foot);
 
   let project = null;
   let points = null;                   // { state: 'waiting' | 'ready' | 'failed', list, error }
@@ -49,7 +52,7 @@ export function createHistory(ctx, tools) {
     if (turn === asked) draw();
   }
 
-  function enter(id) { project = id; points = null; looking = null; kept = []; most = PORTION; toEnd = true; lost = false; drawn = ''; }
+  function enter(id) { project = id; points = null; looking = null; kept = []; most = PORTION; toEnd = true; lost = false; drawn = ''; versions.enter(id); }
 
   // ---------- going back ----------
   async function look(request, { partly = false } = {}) {
@@ -176,6 +179,7 @@ export function createHistory(ctx, tools) {
     const folder = state.projects.find((entry) => entry.id === project);
     const why = whyNotBack(state);
     const none = folder?.copies === 'none';
+    versions.draw(['busy', 'other', 'going'].includes(why) ? why : '');
     const line = () => (points?.state === 'ready' ? historyRows(points.list, { open, sessions: state.sessions, max: most }) : { rows: [], hidden: 0 });
     let { rows, hidden } = line();
     if (looking && points?.state === 'ready' && !rows.some((row) => row.type === 'copy' && row.request === looking.request)) {
@@ -192,7 +196,7 @@ export function createHistory(ctx, tools) {
           let turn = 0;
           list.replaceChildren(...(hidden ? [h('li', { class: 'hs-code-side-earlier' }, kit.button({ label: t('sideEarlier', { count: hidden }), size: 'small', kind: 'plain', onClick: () => { most += 200; draw(); } }).el)] : []),
             ...rows.map((row) => draws(row, why, row.type === 'request' ? turn++ : turn)));
-          body.replaceChildren(...(lost ? [tools.banner({ tone: 'warn', text: t('sideCopyGone'), live: true })] : []), path);
+          body.replaceChildren(...(lost ? [tools.banner({ tone: 'warn', text: t('sideCopyGone'), live: true })] : []), title, path);
         } else body.replaceChildren(...rest({ none, folder }));
         foot.replaceChildren(...below({ why, forward, rows }));
       });
@@ -232,16 +236,8 @@ export function createHistory(ctx, tools) {
   }
 
   // ---------- the drawn line behind the stops ----------
-  const mark = (tag, attrs) => { const node = document.createElementNS(SVG, tag); for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value)); return node; };
   const bend = (a, b) => { const tall = (b.y - a.y) * 0.45; return `C${a.x} ${a.y + tall} ${b.x} ${b.y - tall} ${b.x} ${b.y}`; };
   const through = (stops) => (stops.length > 1 ? `M${stops[0].x} ${stops[0].y}${stops.slice(1).map((stop, i) => bend(stops[i], stop)).join('')}` : '');
-  /** One height line of a map around a place. */
-  function ring(at, radius, seed) {
-    const count = 22;
-    const dots = Array.from({ length: count }, (_, k) => { const a = (k / count) * Math.PI * 2; const r = radius * (1 + 0.07 * Math.sin(2 * a + seed) + 0.045 * Math.sin(3 * a - seed)); return [at.x + r * Math.cos(a), at.y + r * Math.sin(a)]; });
-    const mid = (p, q) => `${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`;
-    return `M${mid(dots[count - 1], dots[0])}${dots.map((p, k) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, dots[(k + 1) % count])}`).join('')}Z`;
-  }
   function drawLines() {
     if (!path.isConnected || el.hidden) return;
     const box = path.getBoundingClientRect();
@@ -254,21 +250,21 @@ export function createHistory(ctx, tools) {
     const end = walked[walked.length - 1];
     const last = all.length ? main[main.length - 1] : null;
     const nodes = [];
-    const ink = mark('linearGradient', { id: 'hsCodeSideInk', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 0, y2: end ? Math.max(1, end.y) : 1 });
-    ink.append(mark('stop', { offset: 0, class: 'is-accent' }), mark('stop', { offset: 0.55, class: 'is-accent' }), mark('stop', { offset: 1, class: 'is-ok' }));
+    const ink = svg('linearGradient', { id: 'hsCodeSideInk', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 0, y2: end ? Math.max(1, end.y) : 1 });
+    ink.append(svg('stop', { offset: 0, class: 'is-accent' }), svg('stop', { offset: 0.55, class: 'is-accent' }), svg('stop', { offset: 1, class: 'is-ok' }));
     nodes.push(ink);
-    if (last?.matches('.is-here, .is-now')) [15, 19.5, 24].forEach((radius, i) => nodes.push(mark('path', { class: 'ring', d: ring(end, radius, 1 + i * 0.4), opacity: [0.55, 0.34, 0.18][i] })));
-    if (walked.length > 1) nodes.push(mark('path', { class: 'walked', d: through(walked) }));
+    if (last?.matches('.is-here, .is-now')) [15, 19.5, 24].forEach((radius, i) => nodes.push(svg('path', { class: 'ring', d: ring(end, radius, 1 + i * 0.4), opacity: [0.55, 0.34, 0.18][i] })));
+    if (walked.length > 1) nodes.push(svg('path', { class: 'walked', d: through(walked) }));
     // What was set aside leaves the line at the stop before it and runs beside it.
     let from = null;
     all.forEach((node, index) => {
       if (!beside(node)) { from = null; return; }
       const at = spot(node);
       const start = from || (index ? spot(all[index - 1]) : null);
-      if (start) nodes.push(mark('path', { class: 'side', d: `M${start.x} ${start.y}${bend(start, at)}` }));
+      if (start) nodes.push(svg('path', { class: 'side', d: `M${start.x} ${start.y}${bend(start, at)}` }));
       from = at;
     });
-    if (end) nodes.push(mark('path', { class: 'ahead', d: `M${end.x} ${end.y + 14}L${end.x} ${Math.round(box.height)}` }));
+    if (end) nodes.push(svg('path', { class: 'ahead', d: `M${end.x} ${end.y + 14}L${end.x} ${Math.round(box.height)}` }));
     lines.replaceChildren(...nodes);
   }
 
@@ -281,7 +277,7 @@ export function createHistory(ctx, tools) {
       if (!project) return;
       const wanted = state.ui.side.request;
       if (wanted !== marked) { marked = wanted; if (!looking) toEnd = true; }
-      if (change.all || !points || change.has('restore')) void load({ quiet: true });
+      if (change.all || !points || change.has('restore')) { void load({ quiet: true }); versions.load(); }
       else if (change.has('ui', 'open', 'session', 'sessions', 'projects') || (change.has('items') && (!change.items.size || [...change.items].some((item) => ['user', 'result'].includes(state.open.find(item)?.kind))))) draw();
     },
     leave() { lost = false; cancelAnimationFrame(frame); frame = 0; },

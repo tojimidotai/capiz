@@ -8,13 +8,16 @@ html.hs-studio .hs-code .hs-code-start-view { gap: 0; padding-bottom: 18px; }
 html.hs-studio .hs-code .hs-code-start-title { font: 700 calc(30px * var(--hs-z))/1.2 var(--hs-font); letter-spacing: -0.022em; text-wrap: balance; }
 html.hs-studio .hs-code .hs-code-start-note { max-width: 100ch; margin-top: 8px; color: var(--hs-text-2); font: calc(14px * var(--hs-z))/1.5 var(--hs-font); text-wrap: pretty; }
 html.hs-studio .hs-code-start-row { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 30px 0 10px; }
+html.hs-studio .hs-code-start-row > .hs-code-grow { flex: 1 1 0; }
 html.hs-studio .hs-code-start-hello[hidden] + .hs-code-start-setup + .hs-code-start-row { margin-top: 26px; }
 html.hs-studio .hs-code .hs-code-start-row > .hs-code-caption { align-self: flex-end; padding-bottom: 3px; }
 /* No project yet: one sentence and the button, together. */
 html.hs-studio .hs-code-start-row.is-first { flex-wrap: wrap; justify-content: flex-start; margin-top: 22px; }
 html.hs-studio .hs-code-start-row.is-first > :is(.hs-code-caption, .hs-code-grow) { display: none; }
 html.hs-studio .hs-code .hs-code-start-row.is-first > .hs-code-start-empty { flex: 1 0 100%; margin-bottom: 6px; }
-html.hs-studio .hs-code-start-row.is-first > .hs-code-start-gear { order: 1; }
+html.hs-studio .hs-code-start-row.is-first > :is(.hs-code-start-gear, .is-plain) { order: 1; }
+html.hs-studio .hs-code .hs-code-start-row > .is-plain { padding-inline: 8px; color: var(--hs-text-2); }
+html.hs-studio .hs-code .hs-code-start-row > .is-plain:is(:hover, :active) { color: var(--hs-text); }
 html.hs-studio .hs-code .hs-code-start-empty { color: var(--hs-text-2); line-height: 1.5; }
 
 /* Projects as cards */
@@ -66,6 +69,21 @@ html.hs-studio .hs-code-start-more-row { display: flex; justify-content: center;
 /* Ideas above the composer */
 html.hs-studio .hs-code-start-ideas { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 13px; }
 
+/* A folder that brings things which act by themselves: a calm card above the composer, and what stays of it as one line. */
+html.hs-studio .hs-code-start-trust { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-bottom: 10px; padding: 12px 14px 10px; border: 1px solid var(--hs-border); border-radius: var(--code-r-card); background: var(--hs-surface); box-shadow: var(--hs-shadow-1); }
+html.hs-studio .hs-code-start-trust-sign { height: calc(20px * var(--hs-z)); display: grid; place-items: center; color: var(--hs-text-2); }
+html.hs-studio .hs-code-start-trust > div { display: grid; gap: 7px; min-width: 0; }
+html.hs-studio .hs-code .hs-code-start-trust h3 { font: 600 calc(13px * var(--hs-z))/calc(20px * var(--hs-z)) var(--hs-font); }
+html.hs-studio .hs-code .hs-code-start-trust p { max-width: 82ch; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.45 var(--hs-font); text-wrap: pretty; }
+html.hs-studio .hs-code .hs-code-start-trust .hs-code-start-trust-note { color: var(--hs-warn-text); }
+html.hs-studio .hs-code-start-trust-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin: 0; font: calc(12px * var(--hs-z))/1.5 var(--hs-font); }
+html.hs-studio .hs-code-start-trust-rows > dt { color: var(--hs-text-3); }
+html.hs-studio .hs-code-start-trust-rows > dd { margin: 0; color: var(--hs-text); overflow-wrap: anywhere; }
+html.hs-studio .hs-code-start-trust .hs-code-actions { align-items: center; margin-top: 2px; }
+html.hs-studio .hs-code-start-trust .hs-code-actions > .hs-code-grow { flex: 1 1 0; }
+html.hs-studio .hs-code .hs-code-start-trust-line { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 0 4px; padding: 0 0 0 14px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code-start-trust-line > .hs-k-icon { flex: none; color: var(--hs-text-3); }
+
 /* Set-up */
 html.hs-studio .hs-code-start-setup { margin-top: 26px; }
 html.hs-studio .hs-code-start-hello[hidden] + .hs-code-start-setup { margin-top: 0; }
@@ -111,5 +129,6 @@ html.hs-studio .hs-code-start-tool-below > .hs-k-field { width: 100%; max-width:
 }
 @container hs-code-talk (max-width: 520px) {
   html.hs-studio .hs-code .hs-code-start-title { font-size: calc(25px * var(--hs-z)); }
+  html.hs-studio .hs-code-start-row > .is-plain > .hs-k-btn-label { display: none; }
   html.hs-studio .hs-code-start-line > .hs-code-start-open > span:not(.is-warn) { visibility: hidden; }
 }

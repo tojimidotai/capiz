@@ -31,10 +31,11 @@ func answerItem(_ name: String, _ text: String) -> CodeItem { CodeItem(id: name,
     let commands = read("commands.json", as: [String: [[String: Any]]].self)
     // Answers that are no shape of CodeTypes: their keys must be those of the example.
     let plain: Set = ["project.remove", "session.delete", "send", "stop", "answer", "compact", "aside", "aside.stop", "helper.stop", "helper.tell",
-                      "commands", "restore.list", "checks.run", "preview.place", "preview.close", "show", "open", "pick", "queue.remove", "omlx.open"]
+                      "commands", "restore.list", "checks.run", "preview.place", "preview.close", "show", "open", "pick", "queue.remove", "omlx.open",
+                      "abilities", "skill.set", "server.add", "server.set", "server.remove", "services", "services.stop", "memory", "memory.remove"]
     for (name, examples) in commands {
         for (n, example) in examples.enumerated() {
-            let world = World(), short = String(name.dropFirst(5)), body = example["payload"] as! [String: Any]
+            let world = World(real: true), short = String(name.dropFirst(5)), body = example["payload"] as! [String: Any]
             var mine = info(1); mine.id = body["session"] as? String ?? examplesSession
             world.store.sessions = [mine]
             world.store.prefs.mode = .fullSpeed
@@ -45,9 +46,11 @@ func answerItem(_ name: String, _ text: String) -> CodeItem { CodeItem(id: name,
                 _ = await world.call("stop", ["session": examplesSession])
                 let kind: CodeAsk.Kind = body["yes"] != nil ? .confirm : body["data"] != nil ? .form : .choose
                 world.made[examplesSession]?.asks = [CodeAsk(id: body["ask"] as! String, session: examplesSession, kind: kind, title: "?", at: 1,
-                                                             options: (body["value"] as? String).map { [CodeAsk.Option(value: $0, label: $0)] })]
+                                                             options: (body["value"] as? String).map { [CodeAsk.Option(value: $0, label: $0, tone: $0 == "Deny" ? .deny : .plain)] })]
             }
             if short == "preview.open" { _ = await world.call("preview.find", ["project": "shop-1"]) }
+            if short == "server.add" { world.write("data/omp/mcp.json", "{}") }
+            if short == "project.trust" { _ = await world.call("abilities", ["project": "shop-1"]) }        // the page has shown what the folder brings
             world.clicks = 1
             let (answer, error) = await world.call(short, body)
             let sleeping = ["output"].contains(short)
@@ -164,6 +167,144 @@ func answerItem(_ name: String, _ text: String) -> CodeItem { CodeItem(id: name,
     same(await world.says("send", with(["text": "a", "when": "now"])), "not_now", "read-only refuses")
     same(await world.says("hello"), "ok", "read-only: hello")
     same(took(), [], "read-only starts nothing")
+}
+
+/// What lets the agent do more needs a real click of its own. What lets it do less never does.
+@MainActor func loosening() async {
+    let world = World(["shop-1", "shop-1"], real: true), shop = ["project": "shop-1"]
+    let strict = CodePrefs(mode: .askFirst, onlyMac: true, webSearch: false, checkPage: false), loose = CodePrefs(memory: true)
+    _ = await world.call("hello"); await settle()
+    func trust(_ use: Bool) -> [String: Any] { ["project": "shop-1", "use": use] }
+    func turn(_ name: String, _ on: Bool) -> [String: Any] { ["name": name, "on": on] }
+    for (command, body) in [("project.trust", trust(true)), ("server.add", ["name": "files", "kind": "program", "target": "npx"]), ("server.set", turn("calendar", true)),
+                            ("skill.set", turn("greeting", true)), ("prefs.set", ["onlyMac": false]), ("prefs.set", ["webSearch": true]), ("prefs.set", ["checkPage": true]),
+                            ("prefs.set", ["memory": true]), ("prefs.set", ["onlyMac": true, "webSearch": false, "memory": true]), ("git.begin", shop),
+                            ("git.save", ["project": "shop-1", "text": "Prices"]), ("services.stop", ["name": "web", "folder": "~/shop"])] as [(String, [String: Any])] {
+        world.store.prefs = strict
+        _ = took()
+        same(await world.says(command, body), "need_click", "\(command) \(body) without a click")
+        same(took(), [], "\(command) \(body) without a click does nothing"); same(world.store.prefs, strict, "nor to the settings")
+        same(await world.says(command, body, clicks: 1), "ok", "\(command) \(body) with a click")
+        same(world.clicks, 0, "\(command) \(body) uses the click up")
+    }
+    for (command, body) in [("project.trust", trust(false)), ("server.set", turn("calendar", false)), ("server.remove", ["name": "calendar"]), ("skill.set", turn("greeting", false)),
+                            ("prefs.set", ["onlyMac": true]), ("prefs.set", ["webSearch": false]), ("prefs.set", ["checkPage": false]), ("prefs.set", ["memory": false]),
+                            ("prefs.set", ["webSearch": true, "memory": true, "onlyMac": false, "helpers": 8])] as [(String, [String: Any])] {
+        world.store.prefs = loose
+        same(await world.says(command, body), "ok", "\(command) \(body) is not looser")
+    }
+
+    // No, and why not. The words go to the agent, so somebody has to be there, as for `code.send`: Return in a text field is no click.
+    let mine = await world.session(1), other = await world.session(2)
+    func answer(_ more: [String: Any], _ why: String = "Use the list.") -> [String: Any] { ["session": id(1), "ask": "q-1", "because": why].merging(more) { $1 } }
+    mine.awake(); mine.asks = [approve()]; await settle(); _ = took()
+    for yes in [["value": "Approve"], ["value": "Else"], ["yes": true]] as [[String: Any]] { same(await world.says("answer", answer(yes), clicks: 1), "bad_request", "a reason with \(yes)") }
+    world.here = false; same(await world.says("answer", answer(["value": "Deny"]), clicks: 1), "need_click", "a reason with nobody there"); world.here = true
+    same(took(), [], "nothing was answered or sent")
+    same(await world.says("answer", answer(["value": "Deny"])), "ok", "no, and why")
+    same(took(), ["answer q-1 value(\"Deny\")", "send Use the list. now 0"], "first the refusal, then the words")
+    mine.asks = [CodeAsk(id: "q-1", session: id(1), kind: .confirm, title: "?", at: 1)]
+    same(await world.says("answer", answer(["yes": false], " /drop ")), "ok", "words that look like a command")
+    same(took(), ["answer q-1 yes(false)", "send No: /drop now 0"], "stay words")
+    mine.awake(); mine.asks = [approve()]; other.busy = true; _ = took(); _ = world.events()
+    same(await world.says("answer", answer(["cancel": true])), "ok", "the words can't be sent")
+    same(took(), ["answer q-1 cancel"], "the refusal counts"); same(world.events().first { $0["t"] as? String == "draft" }?["text"] as? String, "Use the list.", "and they are not lost")
+}
+
+/// What a folder brings along runs only after a yes, and the yes is for exactly what was shown.
+@MainActor func trust() async {
+    let world = World(["shop-1", "shop-1", "p-2"], real: true), mine = await world.session(1), other = await world.session(2); _ = await world.session(3)
+    _ = await world.call("hello"); await settle()
+    func start(_ n: Int = 1) async -> String {
+        switch await world.center.startPlan(for: id(n)) {
+        case .success(let plan): return (plan.guarded ? "guarded" : "normal") + (plan.ownSettings ? ", own settings" : "")
+        case .failure(let error): return error.code.rawValue
+        }
+    }
+    func seen() async -> [String: Any] { await world.call("abilities", ["project": "shop-1"]).answer as? [String: Any] ?? [:] }
+    func word() async -> String { await seen()["trust"] as? String ?? "-" }
+    func say(_ use: Bool, _ project: String = "shop-1") async -> String {
+        world.clicks = 1
+        let (answer, error) = await world.call("project.trust", ["project": project, "use": use])
+        return error ?? (answer as? [String: Any])?["trust"] as? String ?? "-"
+    }
+    same((await seen()["brings"] as? [[String: Any]])?.map { "\($0["kind"]!) \(($0["names"] as! [String]).joined(separator: " "))" },
+         ["settings .omp/config.yml", "programs .omp/hooks/pre/check.ts", "servers stock"], "what it brings")
+    same([await word(), await start()], ["ask", "guarded, own settings"], "nobody has said anything")
+    same([await start(3), await say(true, "p-2")], ["normal", "not_now"], "a folder that brings nothing")
+    same([await say(true), await start(), await word()], ["yes", "normal, own settings", "yes"], "yes")
+
+    mine.awake(); other.awake(); await settle(); _ = took(); _ = world.events()
+    world.write("shop-1/.omp/hooks/pre/check.ts", "export default 2")
+    same([await start(), await word()], ["guarded, own settings", "ask"], "a changed file: asked again, and guarded until then")
+    await settle()
+    same(took().filter { $0.hasPrefix("renew") }, ["renew 2"], "the other omp of this folder starts again too")
+    let events = world.events()
+    same((events.first { $0["t"] as? String == "project" }?["project"] as? [String: Any])?["trust"] as? String, "ask", "the page hears it"); check(events.contains { $0["t"] as? String == "abilities" }, "all of it")
+    world.write("shop-1/.vscode/mcp.json", "{}")
+    same([await say(true), await start()], ["ask", "guarded, own settings"], "a yes does not count for what came after the look")
+    same([await say(true), await start()], ["yes", "normal, own settings"], "but for this one")
+
+    await settle(); _ = took()
+    other.info.guarded = true
+    same([await say(false), await start(), await word()], ["no", "guarded, own settings", "no"], "no")
+    await settle(); same(took().filter { $0.hasPrefix("renew") }, ["renew 1"], "who runs without these things already can go on")
+
+    // A yes opens no folder that is refused.
+    same(await say(true), "yes", "yes once more"); await settle(); same(took().filter { $0.hasPrefix("renew") }.sorted(), ["renew 1", "renew 2"], "and now all get these things")
+    for code in [CodeErrorCode.folder_denied, .folder_gone] {
+        world.store.failing["shop-1"] = code; _ = took()
+        same([await say(true), await start(), await world.says("abilities", ["project": "shop-1"]), await world.says("rules.set", ["project": "shop-1", "text": "a"]),
+              await world.says("git.begin", ["project": "shop-1"], clicks: 1)], Array(repeating: code.rawValue, count: 5), "\(code)")
+        check(!took().contains { $0.hasPrefix("trust") }, "\(code): nothing is noted")
+    }
+    world.store.failing = [:]
+    for path in [".omp", ".mcp.json", ".vscode"] { try? FileManager.default.removeItem(atPath: world.root + "/shop-1/" + path) }
+    same([await start(), await word()], ["normal", "-"], "all of it is gone")
+
+    // The settings of the owner go along with every start.
+    world.store.prefs = CodePrefs(contextCap: 32_768, onlyMac: true, webSearch: false, helpers: 2, checkPage: false, memory: true); world.store.skillsOff = ["greeting"]
+    guard case .success(let plan) = await world.center.startPlan(for: id(1)) else { return check(false, "no start") }
+    same([plan.onlyMac, plan.webSearch, plan.checkPage, plan.memory], [true, false, false, true], "the switches"); same([plan.contextCap, plan.helpers], [32_768, 2], "the numbers")
+    same(plan.skillsOff, ["greeting"], "the skills"); same(plan.version, "19.8.14", "the version of omp")
+}
+
+@MainActor func abilities() async {
+    let world = World(["shop-1", "p-2"], real: true), mine = await world.session(1); _ = await world.session(2)
+    _ = await world.call("hello"); for project in ["shop-1", "p-2"] { _ = await world.call("abilities", ["project": project]) }
+    _ = world.events(); _ = took()
+    // omp reads all of this only at its start.
+    for (command, body, renewed) in [("skill.set", ["name": "greeting", "on": false], ["renew 1", "renew 2"]), ("server.remove", ["name": "calendar"], ["renew 1", "renew 2"]),
+                                     ("rules.set", ["project": "p-2", "text": "Be brief."], ["renew 2"]), ("prefs.set", ["helpers": 2], ["renew 1", "renew 2"]),
+                                     ("prefs.set", ["thinking": "low", "checksAuto": false], [])] as [(String, [String: Any], [String])] {
+        same(await world.says(command, body), "ok", command); await settle()
+        same(took().filter { $0.hasPrefix("renew") }.sorted(), renewed, "\(command) \(body): who starts again")
+        same(world.kinds(), command == "prefs.set" ? [] : ["abilities"], "\(command): the page hears it")
+    }
+    same(await world.says("server.remove", ["name": "calendar"]), "not_now", "a server that is not there"); await settle(); same(took() + world.kinds(), [], "changes nothing")
+
+    func services() async -> [String] { ((await world.call("services").answer as? [String: Any])?["services"] as? [[String: Any]] ?? []).map { "\($0["name"]!) \($0["project"] ?? "-") \($0["state"]!)" } }
+    same(await services(), ["web shop-1 running", "api - failed"], "running servers, and whose they are"); same(world.runner.environment, ["QUIET": "1"], "omp gets no key for that")
+    same(await world.says("services.stop", ["name": "web", "folder": "~/shop"], clicks: 1), "ok", "one ends")
+    same(took(), ["omp ps stop web --dir=\(NSHomeDirectory())/shop"], "that one"); same(world.kinds(), ["abilities"], "and the page asks again")
+    world.omp.state.version = nil; same(await services(), [], "no omp, no servers")
+
+    // Half a change is no version.
+    world.runner.isBorn = false; mine.busy = true
+    for (command, body) in [("git.begin", ["project": "shop-1"]), ("git.save", ["project": "shop-1", "text": "Prices"])] { same(await world.says(command, body, clicks: 1), "other_running", "\(command) while something works") }
+    same(await world.says("git", ["project": "shop-1"]), "ok", "a look is possible"); mine.busy = false
+    same(await world.says("git.begin", ["project": "shop-1"], clicks: 1), "ok", "the first version"); world.runner.isNew = true
+    same(await world.says("git.begin", ["project": "shop-1", "text": "Prices"]), "need_click", "a name needs the click too")
+    same(await world.says("git.save", ["project": "shop-1", "text": "Prices"], clicks: 1), "ok", "the next one"); same(took(), ["git --message=First version", "git --message=Prices"], "are saved")
+
+    // Capiz's own tool for the agent: only pages inside the project, and only text comes back.
+    let outside = world.root + "/p-2/index.html"
+    for (path, page) in [(nil, "index.html"), ("./index.html", "index.html"), (world.root + "/shop-1/index.html", "index.html"), (outside, nil), ("../p-2/index.html", nil), (".mcp.json", nil), ("b.html", nil)] as [(String?, String?)] {
+        let answer = await world.center.checkPage(path, for: id(1))
+        same(took(), page.map { ["probe \($0)"] } ?? [], "a look at \(path ?? "-")"); same(answer.isError, page == nil, "\(path ?? "-"): \(answer.text)")
+    }
+    world.preview.seen = CodePageProbe(opened: true, missing: ["a\nb.css"], errors: ["x is not defined"], width: 520)
+    same(await world.center.checkPage(nil, for: id(1)).text, "This file did not load: a b.css\nScript error: x is not defined\nThe page is 520 points wide on a phone that has 390.", "a line for each finding")
 }
 
 @MainActor func batches() async {
@@ -775,6 +916,9 @@ Task { @MainActor in
     await contract()
     await sizes()
     await clicks()
+    await loosening()
+    await trust()
+    await abilities()
     await batches()
     await rules()
     await rest()

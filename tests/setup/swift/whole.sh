@@ -6,7 +6,7 @@ source "${0:A:h}/../../../tools/env.sh"
 HERE="${0:A:h}/whole"; SRC="$HS_ROOT/Capiz/Sources/App"; BIN="$HS_ROOT/.cache/test-bin/setup whole"     # with a space, like the real data folder
 rm -rf "$BIN"; mkdir -p "$BIN/home" "$TMPDIR" "$CLANG_MODULE_CACHE_PATH"
 swiftc -target arm64-apple-macos14.0 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -swift-version 5 -Onone -DHS_DEV \
-  "$SRC"/{CodeTypes,CodeStore,CodeCenter,OmpInstall,OmlxClient,ListenerOwner,OmpFrames,OmpSettings,OmpProcess,SetupTypes,SetupCatalog,CheckedFetch,EngineInstall,EngineProcess,ModelStore,SetupOther,SetupCenter}.swift \
+  "$SRC"/{CodeTypes,CodeStore,CodeFiles,CodeTrust,CodeAbilities,CodeServices,CodeGit,CodeSearch,CodeCenter,OmpInstall,OmlxClient,ListenerOwner,OmpFrames,OmpSettings,OmpProcess,SetupTypes,SetupCatalog,CheckedFetch,EngineInstall,EngineProcess,ModelStore,SetupOther,SetupCenter}.swift \
   "$HS_ROOT/tests/stage2/f0fix/tests/swift/stubs.swift" "$HS_ROOT/tests/code/swift/setup/kit.swift" "$HERE/main.swift" -o "$BIN/whole" 2>&1 \
   | grep -v "search path '/Library/Developer/CommandLineTools" | grep -v "^$"
 [[ -x "$BIN/whole" ]] || { echo "✗ test build failed"; exit 1; }

@@ -24,7 +24,8 @@
   "project": [
     {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}},
     {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": true, "copies": "ok", "sessions": 2, "updated": 1787000000000}},
-    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "none", "sessions": 2, "updated": 1787000000000, "copiesWhy": "copies_none"}}
+    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "none", "sessions": 2, "updated": 1787000000000, "copiesWhy": "copies_none"}},
+    {"t": "project", "project": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000, "brings": [{"kind": "settings", "names": [".omp/config.yml"]}, {"kind": "programs", "names": [".omp/hooks/pre/check.ts"]}, {"kind": "servers", "names": ["stock"]}], "trust": "ask"}}
   ],
   "projectGone": [
     {"t": "projectGone", "id": "shop-1"}
@@ -41,7 +42,8 @@
     {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "waiting", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 1, "unread": false, "background": false}},
     {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "broken", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "error": "start_failed"}},
     {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": true}},
-    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "idle", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": true, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}}
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "idle", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": true, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}},
+    {"t": "session", "session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "cloud": "openai/gpt-6", "guarded": true}}
   ],
   "sessionGone": [
     {"t": "sessionGone", "id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}
@@ -84,7 +86,9 @@
     {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-15", "kind": "notice", "request": 3, "at": 1787000001500, "level": "info", "text": "Plan mode on."}},
     {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-16", "kind": "notice", "request": 3, "at": 1787000001600, "level": "error", "code": "model_error", "text": "500 the mock model is broken"}},
     {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-17", "kind": "result", "request": 3, "at": 1787000001700, "state": "completed", "summary": "The page is there.", "files": 2, "ms": 41250, "checks": [{"id": "page-opens", "title": "The page opens", "state": "ok", "onClick": false}, {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}, {"id": "python", "title": "Python files are readable", "state": "skipped", "note": "No Python 3.10 or newer was found.", "onClick": false}, {"id": "tests", "title": "Run the project's tests", "state": "skipped", "note": "Only after a click.", "onClick": true}], "point": true}},
-    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-18", "kind": "result", "request": 3, "at": 1787000001800, "state": "stopped", "summary": "", "files": 0, "ms": 900, "checks": [], "point": false}}
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-18", "kind": "result", "request": 3, "at": 1787000001800, "state": "stopped", "summary": "", "files": 0, "ms": 900, "checks": [], "point": false}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-90", "kind": "step", "request": 3, "at": 1787000001000, "tool": "edit", "title": "Adding the link", "target": "index.html", "state": "done", "long": true, "add": 1, "del": 1, "ms": 140, "real": "web_search", "pictures": 1}},
+    {"t": "item", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": {"id": "i-91", "kind": "notice", "request": 3, "at": 1787000000000, "level": "info", "mark": "shortened", "before": 98000, "after": 21000}}
   ],
   "text": [
     {"t": "text", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "id": "i-4", "add": " then the link"}
@@ -95,7 +99,8 @@
   "live": [
     {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"phase": "working", "since": 1787000000000, "steps": 4, "queue": [{"id": "w-1", "text": "Then tidy up.", "when": "after"}], "todos": [{"name": "Build", "tasks": [{"text": "Add a menu", "state": "done"}, {"text": "Add a footer", "state": "now"}, {"text": "Write it down", "state": "open"}, {"text": "Add a map", "state": "dropped"}]}], "helpers": [{"id": "h-1", "name": "Links", "state": "working", "note": "Reading the page"}, {"id": "h-2", "name": "Pictures", "state": "stopped"}], "context": {"used": 20480, "max": 131072, "percent": 15.6}, "speed": {"tokens": 860, "ms": 20500.5, "last": 41.5}, "plan": {"on": false}, "goal": {"objective": "Every page has a title", "state": "active", "used": 1200, "budget": 50000}, "loop": false, "tidying": false, "retry": {"attempt": 2, "at": 1787000008000}}},
     {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"steps": 5, "goal": null}},
-    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"tidying": true}}
+    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"tidying": true}},
+    {"t": "live", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "set": {"helpers": [{"id": "h-1", "name": "Links", "state": "working", "note": "Reading the page", "task": "Check every link", "steps": 3, "since": 1787000000000}]}}
   ],
   "check": [
     {"t": "check", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "request": 3, "check": {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}},
@@ -123,5 +128,8 @@
   "draft": [
     {"t": "draft", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "Add a price page."},
     {"t": "draft", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "text": "", "images": [{"mime": "image/png", "base64": "iVBORw0KGgo="}]}
+  ],
+  "abilities": [
+    {"t": "abilities"}
   ]
 }

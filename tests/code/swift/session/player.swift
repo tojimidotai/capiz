@@ -189,10 +189,10 @@ struct Scene {
         out.append("# copies: \(desk.restore.log.joined(separator: ", "))")
         let live = desk.session.live
         out += live.todos.map { "# to-do \($0.name): \($0.tasks.map { "\($0.text) (\($0.state))" }.joined(separator: ", "))" }
-        out += live.helpers.map { "# helper \($0.name): \($0.state) \($0.note ?? "")" }
+        out += live.helpers.map { "# helper \($0.name): \($0.state) \($0.note ?? "") | \($0.task ?? "-") | steps \($0.steps ?? -1)" }
         if let goal = live.goal { out.append("# goal: \(goal.objective) (\(goal.state))") }
         let info = desk.session.info
-        out.append("# session: \(info.name), \(info.model), \(info.thinking), plan \(live.plan.on), steps \(live.steps), last \(info.last.map { "\($0.request) \($0.state) files \($0.files)" } ?? "-")")
+        out.append("# session: \(info.name), \(info.model), \(info.thinking), plan \(live.plan.on), steps \(live.steps), last \(info.last.map { "\($0.request) \($0.state) files \($0.files)" } ?? "-")\(info.cloud.map { ", cloud \($0)" } ?? "")")
         return out.joined(separator: "\n") + "\n"
     }
 }
@@ -215,7 +215,8 @@ enum Show {
         case .answer(let v): return head + "answer    \(short(v.text)) [\(v.end?.rawValue ?? "")]\(v.done ? "" : " …")"
         case .step(let v):
             let numbers = v.add.map { " +\($0) -\(v.del ?? 0)" } ?? ""
-            return head + "step      \(v.tool) \(v.state.rawValue) | \(short(v.title)) | \(short(v.target ?? "-"))\(numbers)\(v.long ? " long" : "")\(v.tail.map { " | \(short($0, 60))" } ?? "")"
+            return head + "step      \(v.tool)\(v.real.map { " (\($0))" } ?? "") \(v.state.rawValue) | \(short(v.title)) | \(short(v.target ?? "-"))\(numbers)\(v.long ? " long" : "")\(v.pictures.map { " +\($0) pictures" } ?? "")\(v.tail.map { " | \(short($0, 60))" } ?? "")"
+        case .notice(let v) where v.mark != nil: return head + "\(v.mark!.rawValue) from \(v.before ?? -1) to \(v.after ?? -1) tokens"
         case .notice(let v): return head + "notice    \(v.level.rawValue) \(v.code?.rawValue ?? "")\(v.text.map { " \(short($0))" } ?? "")"
         case .result(let v): return head + "result    \(v.state.rawValue) files \(v.files) point \(v.point) checks \(v.checks.map { "\($0.id):\($0.state.rawValue)" }.joined(separator: ",")) | \(short(v.summary))"
         }

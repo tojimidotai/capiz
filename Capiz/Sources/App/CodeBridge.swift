@@ -92,27 +92,40 @@ final class CodeBridge {
         if CodeRule.all[command]?.click == true { return .click }
         let v = CodeValues(body: body)
         switch command {
-        case "code.send", "code.aside", "code.helper.tell": return .here
+        case "code.send", "code.aside", "code.helper.tell", "code.rules.set": return .here         // words that the agent follows
         case "code.goal.set": return ["create", "resume"].contains(v.text("action")) ? .here : .free
         case "code.preview.open": return v.has("port") ? .here : .free
         case "code.mode.set":
             guard let info = center.info(v.text("session")) else { throw CodeError(.not_now) }
             return v.mode.map { $0.rank > info.mode.rank } == true ? .click : .free
-        case "code.prefs.set": return v.mode.map { $0.rank > center.prefs.mode.rank } == true ? .click : .free
+        case "code.prefs.set":
+            let now = center.prefs, off = ["webSearch": now.webSearch, "checkPage": now.checkPage, "memory": now.memory].filter { !$0.value }.keys
+            let isLooser = v.mode.map { $0.rank > now.mode.rank } == true || (now.onlyMac && v.flag("onlyMac") == false) || off.contains { v.flag($0) == true }
+            return isLooser ? .click : .free
+        case "code.project.trust": return v.flag("use") == true ? .click : .free
+        case "code.skill.set", "code.server.set": return v.flag("on") == true ? .click : .free
+        case "code.services.stop": return .click                // it ends a program, also one that another omp has started
         case "code.checks.run":
             guard let ids = v.texts("ids") else { return .free }
             let harmless = Set(center.lastChecks(v.text("session")).filter { !$0.onClick }.map(\.id))
             return harmless.isSuperset(of: ids) ? .free : .click
         case "code.answer":
             guard let ask = center.ask(v.text("session"), v.text("ask")) else { throw CodeError(.ask_gone) }
-            return CodeBridge.gate(v, ask)
+            guard v.has("because") else { return CodeBridge.gate(v, ask) }
+            // The reason is a message to the agent, so somebody has to be there, as for `code.send`.
+            guard CodeBridge.refuses(v, ask) else { throw CodeError(.bad_request) }
+            return .here
         default: return .free
         }
     }
 
+    private static func refuses(_ v: CodeValues, _ ask: CodeAsk) -> Bool {
+        v.has("cancel") || v.flag("yes") == false || (v.has("value") && ask.options?.first { $0.value == v.text("value") }?.tone == .deny)
+    }
+
     /// Refusing is always free. For an approval and a plan everything that is not a refusal counts as allowing.
     private static func gate(_ v: CodeValues, _ ask: CodeAsk) -> Gate {
-        if v.has("cancel") || v.flag("yes") == false { return .free }
+        if refuses(v, ask) { return .free }
         if v.flag("yes") == true { return .click }
         guard v.has("value"), let option = ask.options?.first(where: { $0.value == v.text("value") }) else { return .here }
         switch option.tone {
@@ -139,6 +152,11 @@ final class CodeBridge {
                 prefs.thinking = v.may("thinking") ?? prefs.thinking
                 prefs.contextCap = v.int("contextCap") ?? prefs.contextCap
                 prefs.checksAuto = v.flag("checksAuto") ?? prefs.checksAuto
+                prefs.onlyMac = v.flag("onlyMac") ?? prefs.onlyMac
+                prefs.webSearch = v.flag("webSearch") ?? prefs.webSearch
+                prefs.helpers = v.int("helpers") ?? prefs.helpers
+                prefs.checkPage = v.flag("checkPage") ?? prefs.checkPage
+                prefs.memory = v.flag("memory") ?? prefs.memory
             }.json
         case "code.omp.download": return center.download(latest: v.text("version") == "latest").json
         case "code.omp.cancel": return center.cancelDownload().json
@@ -153,6 +171,7 @@ final class CodeBridge {
             guard let folder = try await atDesk({ await $0.chooseFolder() }) else { return NSNull() }
             return try center.addProject(folder).json
         case "code.project.remove": return ["removed": try await removeProject(project)]
+        case "code.project.trust": return try await center.setTrust(project, use: v.flag("use") ?? false).json
         case "code.session.new": return try center.newSession(project: project, name: v.may("name")).json
         case "code.session.rename": return try center.rename(session, v.text("name")).json
         case "code.session.delete": return ["removed": try await removeSession(session)]
@@ -167,7 +186,7 @@ final class CodeBridge {
             guard let waiting = try await center.unqueue(session, v.text("id")) else { return ["removed": false] }
             return ["removed": true, "waiting": waiting.json] as Body
         case "code.answer":
-            try await center.answer(session, v.text("ask"), v.reply)
+            try await center.answer(session, v.text("ask"), v.reply, because: v.may("because"))
             return ["sent": true]
         case "code.mode.set": return try await center.set(session, mode: v.mode ?? .askFirst).json
         case "code.model.set": return try await center.set(session, model: v.text("model"), thinking: v.may("thinking")).json
@@ -210,6 +229,23 @@ final class CodeBridge {
             guard let info = center.info(session) else { throw CodeError(.not_now) }
             let folder = try? center.folder(info.project)
             return ["files": CodeFiles.picked(try await atDesk { await $0.chooseFiles(in: folder) }).map(\.json)]
+
+        case "code.abilities": return try await center.abilities(v.may("project")).json
+        case "code.skill.set": center.setSkill(v.text("name"), on: v.flag("on") ?? false); return Body()
+        case "code.server.add": try center.addServer(v.server); return Body()
+        case "code.server.set": try center.setServer(v.text("name"), on: v.flag("on") ?? false); return Body()
+        case "code.server.remove": try center.removeServer(v.text("name")); return Body()
+        case "code.rules": return try center.rules(v.may("project")).json
+        case "code.rules.set": return try center.setRules(v.may("project"), v.text("text")).json
+        case "code.services": return ["services": try await center.runningServices().map(\.json)]
+        case "code.services.stop": return ["stopped": try await center.stopService(v.text("name"), folder: v.text("folder"))]
+        case "code.memory": return ["entries": try center.lessons(project).map(\.json)]
+        case "code.memory.remove": return ["removed": try center.forget(project, v.text("id"))]
+        case "code.find": return center.find(v.text("text")).json
+        case "code.picture": return try center.picture(session, v.text("item"), v.int("n") ?? 0).json
+        case "code.git": return try await center.versions(project).json
+        case "code.git.begin": return try await center.beginVersions(project, text: v.may("text")).json
+        case "code.git.save": return try await center.saveVersion(project, v.text("text")).json
         default: throw CodeError(.bad_request)
         }
     }
@@ -310,6 +346,11 @@ private struct CodeValues {
         if let value = may("value") { return .value(value) }
         if let data = body["data"] as? [String: Any] { return .form(data) }
         return .cancel
+    }
+    /// One that the owner adds, so it is his and on.
+    var server: CodeServer {
+        CodeServer(name: text("name"), kind: may("kind").flatMap(CodeServer.Kind.init(rawValue:)) ?? .program, target: text("target"), args: texts("args"),
+                   on: true, from: .own)
     }
     var goal: CodeGoalStep {
         switch text("action") {

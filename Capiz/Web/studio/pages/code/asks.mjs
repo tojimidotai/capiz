@@ -4,6 +4,7 @@
 
 import * as logic from './asks-logic.mjs';
 import { createCard } from './asks-cards.mjs';
+import { leave, placeOf } from './asks-leave.mjs';
 
 /** After a tick omp asks the same list again; until then (at most this long) the card stays where it is. */
 const HOLD = 1500;
@@ -15,7 +16,7 @@ export function create(ctx) {
   const others = h('div', { class: 'hs-code-ask-others', hidden: true });
   const el = h('div', { class: 'hs-code-view hs-code-ask-view', hidden: true }, stage, others, told);
 
-  const cards = new Map();             // ask id → { card, shownAt, answered }
+  const cards = new Map();             // ask id → { card, shownAt, answered, ticked, hadFocus, place }
   const copies = new Map();            // `${project} ${request}` → { state, at }
   let session = null;
   let shown = null;                    // the entry on show
@@ -24,6 +25,7 @@ export function create(ctx) {
   let holdTimer = 0;
   let clock = 0;
   let visible = false;
+  let settled = false;                 // the conversation was on screen before: what comes now arrives
 
   // ---------- answering ----------
   async function send(entry, payload, button = null, after = null, undo = null) {
@@ -33,6 +35,7 @@ export function create(ctx) {
     entry.answered = true;
     entry.ticked = logic.optionsOf(card.ask).marks.some((option) => option.value === payload.value);
     entry.hadFocus = card.el.contains(document.activeElement);
+    entry.place = placeOf(card.el);                              // when the answer has arrived, its place is gone already
     const { ask } = card;
     card.busy(true, button);
     try {
@@ -85,7 +88,7 @@ export function create(ctx) {
     let entry = cards.get(ask.id);
     const same = entry && (entry.card.ask === ask || JSON.stringify(entry.card.ask) === JSON.stringify(ask));
     if (same) return entry;
-    entry = { card: null, shownAt: 0, answered: false, ticked: false, hadFocus: false };
+    entry = { card: null, shownAt: 0, answered: false, ticked: false, hadFocus: false, place: null };
     entry.card = createCard(ctx, ask, {
       send: (...args) => send(entry, ...args),
       look: () => {
@@ -105,9 +108,11 @@ export function create(ctx) {
     const before = shown;
     const followFocus = before?.hadFocus || (before && before.card.el.contains(document.activeElement));
     shown = entry;
+    if (before?.answered && before.card.ask.session === session) leave(before.card.el, before.place, parts);
     stage.replaceChildren(...(entry ? [entry.card.el] : []));
     if (entry) {
       entry.shownAt = performance.now();
+      if (settled) queueMicrotask(() => { if (shown === entry) parts.rise(entry.card.el); });          // its place is in sight only after all views have drawn
       setTimeout(() => { if (shown === entry) told.textContent = entry.card.told({ fresh: true }); }, 150);
     } else told.textContent = '';
     // The card that had the focus is gone: go on at the next question's heading, else at the conversation.
@@ -130,7 +135,7 @@ export function create(ctx) {
   function draw() {
     const { open } = state;
     const list = open && !open.loading ? open.asks : [];          // a card needs the steps of its conversation (asks-cards.mjs, cutRow)
-    if (session !== (open?.id ?? null)) { session = open?.id ?? null; chosen = null; endHold(); show(null); }
+    if (session !== (open?.id ?? null)) { session = open?.id ?? null; chosen = null; settled = false; endHold(); show(null); }
     // Cards live as long as their question, also while the person looks at another conversation: what was typed stays.
     const alive = new Set(state.asks.map((ask) => ask.id));
     for (const [id, entry] of cards) if (!alive.has(id) && entry !== shown) cards.delete(id);
@@ -156,6 +161,7 @@ export function create(ctx) {
     show(entry);
     drawOthers(rest);
     el.hidden = !front;
+    settled = Boolean(open) && !open.loading;
     tickOn();
   }
 

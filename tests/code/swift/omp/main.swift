@@ -49,6 +49,7 @@ Task {
     let clock = Date()
     framesTests()
     settingsTests()
+    abilitySettingsTests()
     otherEngineTests()
     async let runner: Void = runnerTests()
     async let shell: Void = shellTests()

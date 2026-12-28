@@ -1,6 +1,7 @@
 // Capiz › Code: the side panel (VIEWS.md). One view at a time: the page of the project, the changed files, the
-// checks that Capiz ran itself, and the saved copies. The frame draws the panel, its divider and the buttons in the header.
-//   side-preview · side-changes · side-checks · side-history · side-tools (shared parts) · side-model (pure logic)
+// checks that Capiz ran itself, and the versions and saved copies. The frame draws the panel, its divider and the buttons in the header.
+//   side-preview · side-changes · side-checks · side-history · side-versions · side-draw (lines) · side-tools (shared parts) ·
+//   side-model (pure logic)
 
 import { createPreview } from './side-preview.mjs';
 import { createChanges } from './side-changes.mjs';

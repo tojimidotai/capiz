@@ -13,7 +13,7 @@ while [[ "${1:-}" == -* ]]; do case "$1" in -O) flags=(-O) ;; --dev) dev=(-DHS_D
 (( $# >= 3 )) || { sed -n 2,10p "$0"; exit 2; }
 set="$1"; out="$2"; shift 2
 small=(CodeTypes CodeStore ListenerOwner OmlxClient ChatTypes)
-wide=($small CodeFiles CodeCenter CodeBridge CodeSession CodeReducer CodeRestore CodeChecks CodePreview OmpFrames OmpSettings OmpProcess SecurityPolicy DevHarness
+wide=($small CodeFiles CodeTrust CodeAbilities CodeServices CodeGit CodeSearch CodeCenter CodeBridge CodeSession CodeReducer CodeRestore CodeChecks CodePreview OmpFrames OmpSettings OmpProcess SecurityPolicy DevHarness
       ReadOnlyGuard GatewayAuth ControlSocket NetworkPolicy NotifyRoute SecurityRules SecurityLog EngineSignature GatewayService DropPolicy DropIntake)
 case "$set" in
   small) names=($small); files=() ;;

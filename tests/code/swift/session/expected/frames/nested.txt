@@ -1,6 +1,6 @@
 1 user      How much tea is there?
 1 answer    I ask the store. []
-1 step      bash done | Counting the tea | mcp__stock_count --product tea | 12 pieces of tea⏎
+1 step      bash (mcp__stock_count) done | Counting the tea | mcp__stock_count --product tea | 12 pieces of tea⏎
 1 answer    There are 12 pieces of tea. [stop]
 1 answer    done [stop]
 1 result    completed files 0 point true checks  | done

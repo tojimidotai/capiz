@@ -80,6 +80,9 @@ export default {
 
   asksYes: 'Yes, go ahead',
   asksNo: 'No',
+  asksBecause: 'No, because…',
+  asksBecauseLabel: 'It hears this together with your no.',
+  asksBecausePlace: 'What should it do instead?',
   asksAll_command: 'Yes to all commands in this conversation',
   asksAll_program: 'Yes to all such programs in this conversation',
   asksAll_edit: 'Yes to all changes in this conversation',
@@ -107,6 +110,9 @@ export default {
   asksPlanEmpty: 'The text of the plan is missing.',
   asksPlanYes: 'Build it',
   asksPlanChange: 'Change the plan…',
+  asksPlanChangeLabel: 'It hears this and changes the plan. Nothing is built yet.',
+  asksPlanChangePlace: 'What should be different?',
+  asksPlanLater: 'Tell it later',
 
   // Its questions
   asksBare: 'It has a question',

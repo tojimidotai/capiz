@@ -1,7 +1,7 @@
 {
   "code.hello": [
-    {"payload": {}, "answer": {"v": 1, "seq": 7, "omp": {"state": "ready", "version": "19.8.14", "tested": "19.8.14"}, "omlx": {"state": "ready", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": false, "sees": true, "context": 32768, "thinking": ["off"]}]}, "key": {"saved": true}, "prefs": {"mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1"}, "projects": [{"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}], "sessions": [{"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, {"id": "7d1e9c40-8f5b-4b7a-8a34-2c5f9be0d822", "project": "shop-1", "name": "Older", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}], "asks": [{"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}]}},
-    {"payload": {}, "answer": {"v": 1, "seq": 0, "omp": {"state": "none", "tested": "19.8.14"}, "omlx": {"state": "unknown", "models": []}, "key": {"saved": false}, "prefs": {"mode": "ask-commands", "model": "", "thinking": "medium", "contextCap": 131072, "checksAuto": true}, "projects": [], "sessions": [], "asks": []}}
+    {"payload": {}, "answer": {"v": 1, "seq": 7, "omp": {"state": "ready", "version": "19.8.14", "tested": "19.8.14"}, "omlx": {"state": "ready", "port": 8000, "models": [{"id": "mock-coder", "name": "mock-coder", "loaded": true, "loading": false, "sees": false, "context": 131072, "thinking": ["off", "low", "medium", "high"]}, {"id": "mock-eyes", "name": "mock-eyes", "loaded": false, "loading": false, "sees": true, "context": 32768, "thinking": ["off"]}]}, "key": {"saved": true}, "prefs": {"mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1", "onlyMac": false, "webSearch": true, "helpers": 4, "checkPage": true, "memory": false}, "projects": [{"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000}], "sessions": [{"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, {"id": "7d1e9c40-8f5b-4b7a-8a34-2c5f9be0d822", "project": "shop-1", "name": "Older", "phase": "asleep", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false, "last": {"request": 3, "state": "completed", "files": 2, "ok": 3, "look": 1, "skipped": 1}}], "asks": [{"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}]}},
+    {"payload": {}, "answer": {"v": 1, "seq": 0, "omp": {"state": "none", "tested": "19.8.14"}, "omlx": {"state": "unknown", "models": []}, "key": {"saved": false}, "prefs": {"mode": "ask-commands", "model": "", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "onlyMac": false, "webSearch": true, "helpers": 4, "checkPage": true, "memory": false}, "projects": [], "sessions": [], "asks": []}}
   ],
   "code.watch": [
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"session": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "ask-commands", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}, "items": [{"id": "i-1", "kind": "user", "request": 3, "at": 1787000000100, "text": "Add a price page.", "images": 1, "point": {"tag": "button", "selector": "#menu > button", "text": "Open menu", "rect": [12, 40.5, 96, 32]}}, {"id": "i-2", "kind": "user", "request": 3, "at": 1787000000200, "text": "Make it red.", "gone": true}, {"id": "i-3", "kind": "thinking", "request": 3, "at": 1787000000300, "text": "The page has no prices yet.", "done": true, "ms": 820}, {"id": "i-4", "kind": "answer", "request": 3, "at": 1787000000400, "text": "I add the page.\n\n- first the list", "done": false}, {"id": "i-5", "kind": "answer", "request": 3, "at": 1787000000500, "text": "The page is there.", "done": true, "end": "stop"}, {"id": "i-6", "kind": "answer", "request": 3, "at": 1787000000600, "text": "The page has these parts: one, two", "done": true, "end": "length"}, {"id": "i-7", "kind": "step", "request": 3, "at": 1787000000700, "tool": "write", "title": "Writing the page", "target": "prices.html", "state": "writing", "long": false}, {"id": "i-8", "kind": "step", "request": 3, "at": 1787000000800, "tool": "bash", "title": "Counting the files", "target": "ls | wc -l", "state": "waiting", "long": false}, {"id": "i-9", "kind": "step", "request": 3, "at": 1787000000900, "tool": "bash", "title": "Running the tests", "target": "npm test", "state": "running", "tail": "ok 1\nok 2\n", "long": false}, {"id": "i-10", "kind": "step", "request": 3, "at": 1787000001000, "tool": "edit", "title": "Adding the link", "target": "index.html", "state": "done", "long": true, "add": 1, "del": 1, "ms": 140}, {"id": "i-11", "kind": "step", "request": 3, "at": 1787000001100, "tool": "bash", "title": "Building", "target": "./build.sh", "state": "failed", "tail": "[exit code 3]", "long": false, "ms": 2020}, {"id": "i-12", "kind": "step", "request": 3, "at": 1787000001200, "tool": "bash", "title": "Deleting the folder", "target": "rm -r old", "state": "refused", "long": false}, {"id": "i-13", "kind": "step", "request": 3, "at": 1787000001300, "tool": "bash", "title": "Waiting", "target": "sleep 60", "state": "stopped", "long": false}, {"id": "i-14", "kind": "step", "request": 3, "at": 1787000001400, "tool": "read", "title": "Reading the page", "target": "index.html", "state": "done", "long": false, "helper": "h-1"}, {"id": "i-15", "kind": "notice", "request": 3, "at": 1787000001500, "level": "info", "text": "Plan mode on."}, {"id": "i-16", "kind": "notice", "request": 3, "at": 1787000001600, "level": "error", "code": "model_error", "text": "500 the mock model is broken"}, {"id": "i-17", "kind": "result", "request": 3, "at": 1787000001700, "state": "completed", "summary": "The page is there.", "files": 2, "ms": 41250, "checks": [{"id": "page-opens", "title": "The page opens", "state": "ok", "onClick": false}, {"id": "page-phone", "title": "Fits a phone", "state": "look", "note": "The page is 520 points wide on a phone.", "onClick": false}, {"id": "python", "title": "Python files are readable", "state": "skipped", "note": "No Python 3.10 or newer was found.", "onClick": false}, {"id": "tests", "title": "Run the project's tests", "state": "skipped", "note": "Only after a click.", "onClick": true}], "point": true}, {"id": "i-18", "kind": "result", "request": 3, "at": 1787000001800, "state": "stopped", "summary": "", "files": 0, "ms": 900, "checks": [], "point": false}], "older": true, "asks": [{"id": "q-1", "session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "kind": "approve", "title": "Run a command", "at": 1787000000001, "item": "i-8", "tool": "bash", "command": "ls | wc -l", "folder": ".", "cut": false, "options": [{"value": "Approve", "label": "Approve", "tone": "allow"}, {"value": "Approve bash for this session", "label": "Approve bash for this session", "tone": "allow-session"}, {"value": "Deny", "label": "Deny", "tone": "deny"}], "start": 0}], "live": {"phase": "working", "since": 1787000000000, "steps": 4, "queue": [{"id": "w-1", "text": "Then tidy up.", "when": "after"}], "todos": [{"name": "Build", "tasks": [{"text": "Add a menu", "state": "done"}, {"text": "Add a footer", "state": "now"}, {"text": "Write it down", "state": "open"}, {"text": "Add a map", "state": "dropped"}]}], "helpers": [{"id": "h-1", "name": "Links", "state": "working", "note": "Reading the page"}, {"id": "h-2", "name": "Pictures", "state": "stopped"}], "context": {"used": 20480, "max": 131072, "percent": 15.6}, "speed": {"tokens": 860, "ms": 20500.5, "last": 41.5}, "plan": {"on": false}, "goal": {"objective": "Every page has a title", "state": "active", "used": 1200, "budget": 50000}, "loop": false, "tidying": false, "retry": {"attempt": 2, "at": 1787000008000}}}},
@@ -16,8 +16,9 @@
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"text": "error: cannot open the settings\n", "cut": false}}
   ],
   "code.prefs.set": [
-    {"payload": {"mode": "ask-first"}, "answer": {"mode": "ask-first", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1"}},
-    {"payload": {"model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false}, "answer": {"mode": "ask-commands", "model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false, "lastProject": "shop-1"}}
+    {"payload": {"mode": "ask-first"}, "answer": {"mode": "ask-first", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1", "onlyMac": false, "webSearch": true, "helpers": 4, "checkPage": true, "memory": false}},
+    {"payload": {"model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false}, "answer": {"mode": "ask-commands", "model": "mock-eyes", "thinking": "off", "contextCap": 32768, "checksAuto": false, "lastProject": "shop-1", "onlyMac": false, "webSearch": true, "helpers": 4, "checkPage": true, "memory": false}},
+    {"payload": {"onlyMac": true, "webSearch": false, "helpers": 2, "checkPage": false, "memory": true}, "answer": {"mode": "ask-first", "model": "mock-coder", "thinking": "medium", "contextCap": 131072, "checksAuto": true, "lastProject": "shop-1", "onlyMac": true, "webSearch": false, "helpers": 2, "checkPage": false, "memory": true}}
   ],
   "code.omp.download": [
     {"payload": {"version": "tested"}, "answer": {"state": "downloading", "tested": "19.8.14", "size": 362722368, "got": 0}},
@@ -84,7 +85,8 @@
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-7", "yes": true}, "answer": {"sent": true}},
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-11", "data": {"title": "Corner shop", "count": 6, "pages": ["home", "prices"]}}, "answer": {"sent": true}},
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-13", "data": {"dark": true, "blog": false}}, "answer": {"sent": true}},
-    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-5", "cancel": true}, "answer": {"sent": true}}
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-5", "cancel": true}, "answer": {"sent": true}},
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "ask": "q-1", "value": "Deny", "because": "Use the list in prices.csv instead."}, "answer": {"sent": true}}
   ],
   "code.mode.set": [
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "mode": "full-speed"}, "answer": {"id": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "project": "shop-1", "name": "Add a price page", "phase": "working", "mode": "full-speed", "model": "mock-coder", "thinking": "medium", "created": 1787000000000, "updated": 1787000005000, "asks": 0, "unread": false, "background": false}}
@@ -166,5 +168,64 @@
   ],
   "code.pick": [
     {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11"}, "answer": {"files": [{"path": "/Users/me/Pictures/logo.png", "name": "logo.png", "size": 20480, "image": true}]}}
+  ],
+  "code.project.trust": [
+    {"payload": {"project": "shop-1", "use": true}, "answer": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000, "brings": [{"kind": "settings", "names": [".omp/config.yml"]}, {"kind": "programs", "names": [".omp/hooks/pre/check.ts"]}, {"kind": "servers", "names": ["stock"]}], "trust": "yes"}},
+    {"payload": {"project": "shop-1", "use": false}, "answer": {"id": "shop-1", "name": "shop", "place": "~/Projects/shop", "missing": false, "copies": "ok", "sessions": 2, "updated": 1787000000000, "brings": [{"kind": "settings", "names": [".omp/config.yml"]}, {"kind": "programs", "names": [".omp/hooks/pre/check.ts"]}, {"kind": "servers", "names": ["stock"]}], "trust": "no"}}
+  ],
+  "code.abilities": [
+    {"payload": {}, "answer": {"skills": [{"name": "greeting", "about": "Writes a greeting", "on": true, "from": "own"}], "servers": [{"name": "calendar", "kind": "address", "target": "https://calendar.example.com/mcp", "on": true, "from": "own"}]}},
+    {"payload": {"project": "shop-1"}, "answer": {"skills": [{"name": "shop-words", "on": false, "from": "project"}], "servers": [{"name": "stock", "kind": "program", "target": "node", "args": ["stock.mjs"], "on": true, "from": "project"}], "trust": "ask", "brings": [{"kind": "settings", "names": [".omp/config.yml"]}, {"kind": "programs", "names": [".omp/hooks/pre/check.ts"]}, {"kind": "servers", "names": ["stock"]}]}}
+  ],
+  "code.skill.set": [
+    {"payload": {"name": "greeting", "on": false}, "answer": {}}
+  ],
+  "code.server.add": [
+    {"payload": {"name": "calendar", "kind": "address", "target": "https://calendar.example.com/mcp"}, "answer": {}},
+    {"payload": {"name": "files", "kind": "program", "target": "npx", "args": ["-y", "some-server"]}, "answer": {}}
+  ],
+  "code.server.set": [
+    {"payload": {"name": "calendar", "on": false}, "answer": {}}
+  ],
+  "code.server.remove": [
+    {"payload": {"name": "calendar"}, "answer": {}}
+  ],
+  "code.rules": [
+    {"payload": {}, "answer": {"text": "Always answer in plain words.", "exists": true, "place": "RULES.md"}},
+    {"payload": {"project": "shop-1"}, "answer": {"text": "", "exists": false, "place": "~/Projects/shop/.omp/RULES.md"}}
+  ],
+  "code.rules.set": [
+    {"payload": {"text": "Always answer in plain words."}, "answer": {"text": "Always answer in plain words.", "exists": true, "place": "RULES.md"}},
+    {"payload": {"project": "shop-1", "text": ""}, "answer": {"text": "", "exists": false, "place": "~/Projects/shop/.omp/RULES.md"}}
+  ],
+  "code.services": [
+    {"payload": {}, "answer": {"services": [{"name": "web", "folder": "~/Projects/shop", "project": "shop-1", "state": "running", "since": 1787000000000}, {"name": "api", "folder": "~/Projects/other", "state": "failed"}]}}
+  ],
+  "code.services.stop": [
+    {"payload": {"name": "web", "folder": "~/Projects/shop"}, "answer": {"stopped": true}}
+  ],
+  "code.find": [
+    {"payload": {"text": "price"}, "answer": {"hits": [{"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": "i-1", "request": 3, "at": 1787000000000, "text": "Add a price page."}], "more": false}}
+  ],
+  "code.git": [
+    {"payload": {"project": "shop-1"}, "answer": {"state": "ready", "branch": "main", "files": 2, "versions": [{"id": "a1b2c3d", "text": "First version", "at": 1787000000000}]}},
+    {"payload": {"project": "shop-1"}, "answer": {"state": "none", "files": 0, "versions": []}},
+    {"payload": {"project": "shop-1"}, "answer": {"state": "blocked", "files": 0, "versions": []}}
+  ],
+  "code.git.begin": [
+    {"payload": {"project": "shop-1", "text": "The budget works"}, "answer": {"state": "ready", "branch": "main", "files": 0, "versions": [{"id": "a1b2c3d", "text": "The budget works", "at": 1787000000000}]}},
+    {"payload": {"project": "shop-1"}, "answer": {"state": "ready", "branch": "main", "files": 0, "versions": [{"id": "a1b2c3d", "text": "First version", "at": 1787000000000}]}}
+  ],
+  "code.git.save": [
+    {"payload": {"project": "shop-1", "text": "Prices added"}, "answer": {"state": "ready", "branch": "main", "files": 0, "versions": [{"id": "b2c3d4e", "text": "Prices added", "at": 1787000000000}]}}
+  ],
+  "code.memory": [
+    {"payload": {"project": "shop-1"}, "answer": {"entries": [{"id": "l-1", "text": "Prices have two digits after the point."}]}}
+  ],
+  "code.memory.remove": [
+    {"payload": {"project": "shop-1", "id": "l-1"}, "answer": {"removed": true}}
+  ],
+  "code.picture": [
+    {"payload": {"session": "0b6f3c1e-52a4-4d0e-9a53-6f1f0c9a7e11", "item": "i-8", "n": 0}, "answer": {"mime": "image/png", "base64": "iVBORw0KGgo="}}
   ]
 }

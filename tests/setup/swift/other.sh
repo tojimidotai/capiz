@@ -10,7 +10,7 @@ rm -rf "$BIN"; mkdir -p "$BIN/home" "$TMPDIR" "$CLANG_MODULE_CACHE_PATH"
 for place in one/ollama two/ollama three/llama-server four/helper five/omp-darwin-arm64; do
   mkdir -p "$BIN/engines/${place:h}"; clang -target arm64-apple-macos14.0 -Wall -O1 "$KIT/fake_engine.c" -o "$BIN/engines/$place" || { echo "✗ a stand-in could not be built"; rm -rf "$BIN"; exit 1; }
 done
-SOURCES=(CodeTypes CodeStore CodeCenter OmpInstall OmlxClient ListenerOwner SetupTypes SetupCatalog CheckedFetch EngineInstall ModelStore SetupOther SetupCenter SetupBridge
+SOURCES=(CodeTypes CodeStore CodeFiles CodeTrust CodeAbilities CodeServices CodeGit CodeSearch CodeCenter OmpInstall OmlxClient ListenerOwner SetupTypes SetupCatalog CheckedFetch EngineInstall ModelStore SetupOther SetupCenter SetupBridge
          CodePreview CodeChecks OmpFrames OmpSettings OmpProcess)
 swiftc -target arm64-apple-macos14.0 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -swift-version 5 -Onone \
   "$SRC/"${^SOURCES}.swift "$HS_ROOT/tests/code/swift/setup/kit.swift" "${HERE:h}/center/stands.swift" "$HERE/"*.swift -o "$BIN/other" 2>&1 \

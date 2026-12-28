@@ -1,7 +1,7 @@
 // Capiz › Code: the list behind "/". It opens over the composer while the person types, so the letters stay in the
 // field: the arrow keys choose, Return takes, Escape closes. kit.popover can't be used here, it takes the focus.
 
-import { OWN, readSlash, slashGroups, hiddenCommands } from './composer-logic.mjs';
+import { OWN, HERE, readSlash, slashGroups, hiddenCommands } from './composer-logic.mjs';
 
 /**
  * ctx: the view's. field: the text field. host: the composer's card. facts() → { session, busy }.
@@ -9,7 +9,9 @@ import { OWN, readSlash, slashGroups, hiddenCommands } from './composer-logic.mj
  */
 export function createSlash(ctx, { field, host, facts, take, changed }) {
   const { h, t, kit, act, page, parts } = ctx;
-  const own = OWN.map((entry) => ({ ...entry, title: t(`composerSlash_${entry.name}`) }));
+  const titled = (entry) => ({ ...entry, title: t(`composerSlash_${entry.name}`) });
+  const own = OWN.map(titled);
+  const places = HERE.map(titled);
   const list = h('div', { class: 'hs-code-comp-slash-list', id: 'hsCodeSlash', role: 'listbox', aria: { label: t('composerSlash') } });
   const note = h('div', { class: 'hs-code-comp-slash-note', role: 'status' });
   const el = h('div', { class: 'hs-code-pop hs-code-comp-slash', hidden: true, on: { mousedown: (event) => event.preventDefault() } }, list, note);
@@ -58,6 +60,7 @@ export function createSlash(ctx, { field, host, facts, take, changed }) {
     on: { click: () => pick(row), pointermove: () => { if (rows[at]?.row !== row) choose(rows.findIndex((entry) => entry.row === row)); } },
   }, kit.icon(row.glyph, { size: 16 }),
   h('span', { class: 'hs-code-menu-text' }, h('span', { text: kit.cleanText(row.title, 160) })),
+  row.asks ? h('span', { class: 'hs-code-comp-asks', title: t('composerSlashAsks') }, kit.icon('shield', { size: 12 }), h('span', { class: 'hs-code-unseen', text: t('composerSlashAsks') })) : null,
   h('small', { class: 'hs-code-menu-hint', text: row.off ? t('composerSlashIdle') : kit.cleanText(row.hint, 60) }));
 
   function pick(row) {
@@ -78,8 +81,8 @@ export function createSlash(ctx, { field, host, facts, take, changed }) {
     const key = JSON.stringify([session, busy, typed, all, commands.length, Boolean(entry?.error), Boolean(entry?.commands)]);
     if (!force && key === drawn) return;
     drawn = key;
-    const mine = session ? own : own.filter((entry) => entry.fresh);
-    const groups = slashGroups({ commands, ...typed, all, busy, own: mine });
+    const [mine, here] = [own, places].map((list) => (session ? list : list.filter((entry) => entry.fresh)));
+    const groups = slashGroups({ commands, ...typed, all, busy, own: mine, here });
     const nodes = [];
     rows = [];
     const add = (row) => { const node = option(row, rows.length); rows.push({ el: node, row }); return node; };
@@ -88,8 +91,8 @@ export function createSlash(ctx, { field, host, facts, take, changed }) {
       const head = group.head ? h('p', { class: 'hs-code-menu-head', id: `hsCodeSlashHead${i}`, text: t(group.head) }) : null;
       nodes.push(h('div', { role: 'group', aria: { labelledby: head?.id } }, head, ...group.rows.map(add)));
     });
-    if (!typed.word && !typed.command && !all && hiddenCommands(commands, mine)) {
-      nodes.push(h('div', { class: 'hs-code-menu-line', attrs: { 'aria-hidden': 'true' } }), add({ id: 'all', more: true, glyph: 'list', title: t('composerSlashAll'), hint: String(commands.length) }));
+    if (!typed.word && !typed.command && !all) {
+      nodes.push(h('div', { class: 'hs-code-menu-line', attrs: { 'aria-hidden': 'true' } }), add({ id: 'all', more: true, glyph: 'list', title: t('composerSlashAll'), hint: String(rows.length + hiddenCommands(commands, mine, here)) }));
     }
     const top = list.scrollTop;
     list.replaceChildren(...nodes);

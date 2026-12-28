@@ -1,6 +1,6 @@
 /* Capiz › Code: the side panel (B4). Loaded after page.css, which has the tokens, the resets and the shared parts.
    Class names start with hs-code-side-; every rule starts with html.hs-studio.
-   1 panes, heads, banners · 2 preview · 3 lists and rows · 4 changes · 5 checks · 6 history · 7 narrow */
+   1 panes, heads, banners · 2 preview · 3 lists and rows · 4 changes · 5 checks · 6 history, versions · 7 narrow */
 
 /* ---------- 1. Panes ---------- */
 html.hs-studio .hs-code-side { container: hs-code-side / inline-size; display: flex; min-width: 0; }
@@ -26,6 +26,7 @@ html.hs-studio .hs-code .hs-code-side-foot > .hs-code-pick { flex: none; max-wid
 
 /* ---------- 2. Preview ---------- */
 html.hs-studio .hs-code-side-bar { display: flex; align-items: center; gap: 8px; flex: none; height: 38px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code-side-bar > .hs-code-grow { flex: 1 1 0; }
 html.hs-studio .hs-code-side-tools { display: flex; gap: 2px; }
 html.hs-studio .hs-code-side-tools > .hs-k-btn.is-plain:not(:disabled) { color: var(--hs-text-2); }
 html.hs-studio .hs-code-side-tools > .hs-k-btn.is-plain:not(:disabled):hover { color: var(--hs-text); }
@@ -36,16 +37,56 @@ html.hs-studio .hs-code .hs-code-side-point[aria-pressed="true"] { border-color:
 html.hs-studio .hs-code-side-point[aria-pressed="true"] > .hs-k-icon { color: inherit; }
 html.hs-studio .hs-code .hs-code-side-sizes .hs-k-seg-item { min-width: 30px; height: 20px; padding: 0 7px; }
 html.hs-studio .hs-code-side-stage { display: grid; flex: 1 1 auto; min-height: 0; background: var(--code-deep); }
-html.hs-studio .hs-code-side-device { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-html.hs-studio .hs-code-side-device > i { display: none; }
-html.hs-studio .hs-code-side-web { display: grid; flex: 1 1 auto; place-items: center; min-width: 0; min-height: 0; padding: 24px; color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); text-align: center; }
+/* The page stands in a narrow frame: its edge has room to tell what happens, and nothing moves when it does. */
+html.hs-studio .hs-code-side-device { --frame: 0px; position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; padding: 8px; }
+html.hs-studio .hs-code-side-strip { display: none; }
+html.hs-studio .hs-code-side-web { display: grid; border-radius: 7px; flex: 1 1 auto; place-items: center; min-width: 0; min-height: 0; padding: 24px; color: var(--hs-text-3); font-size: calc(12px * var(--hs-z)); text-align: center; }
 html.hs-studio .hs-code-side-web > p { max-width: 26ch; }
 /* A phone is 390 points wide; in a narrow panel the drawing is smaller. The ring is its edge. */
 html.hs-studio .hs-code-side-stage.is-phone { place-items: center; }
-html.hs-studio .is-phone > .hs-code-side-device { width: min(390px, 100% - 34px); height: min(790px, 100% - 34px); border-radius: 30px; background: var(--hs-surface-raised); box-shadow: 0 0 0 6px var(--hs-surface-raised), 0 0 0 7px color-mix(in srgb, var(--hs-border) 70%, var(--hs-text)), var(--hs-shadow-3); }
-html.hs-studio .is-phone > .hs-code-side-device > i { display: grid; place-items: center; flex: none; height: 26px; }
-html.hs-studio .is-phone > .hs-code-side-device > i::before { content: ""; width: 64px; height: 6px; margin-bottom: 4px; border-radius: 3px; background: rgba(var(--hermes-fg-rgb), 0.2); }
+html.hs-studio .is-phone > .hs-code-side-device { width: min(390px, 100% - 34px); height: min(790px, 100% - 34px); padding: 0; border-radius: 30px; background: var(--hs-surface-raised); box-shadow: 0 0 0 6px var(--hs-surface-raised), 0 0 0 7px color-mix(in srgb, var(--hs-border) 70%, var(--hs-text)), var(--hs-shadow-3); }
+html.hs-studio .is-phone .hs-code-side-strip { display: grid; place-items: center; flex: none; height: 26px; }
+html.hs-studio .is-phone .hs-code-side-strip::before { content: ""; width: 64px; height: 6px; margin-bottom: 4px; border-radius: 3px; background: rgba(var(--hermes-fg-rgb), 0.2); }
 html.hs-studio .is-phone > .hs-code-side-device > .hs-code-side-web { border-radius: 0 0 30px 30px; background: var(--hs-surface); }
+/* The edge (side-draw.mjs). Calm it is a hairline; while the page is built two sweeps go round it, the outer one a little behind;
+   when the page is there one line closes; while the agent looks at it a thin line passes down. All of it lies beside the page. */
+html.hs-studio .hs-code-side-device > :is(.hs-code-side-edge, .hs-code-side-scan) { position: absolute; inset: var(--frame); pointer-events: none; }
+html.hs-studio .is-phone > .hs-code-side-device { --frame: -9px; }
+html.hs-studio .hs-code-side-edge { width: calc(100% - 2 * var(--frame)); height: calc(100% - 2 * var(--frame)); }
+html.hs-studio .hs-code-side-edge rect { --in: 5.5px; --round: 9.5px; x: var(--in); y: var(--in); width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); rx: var(--round); fill: none; stroke: var(--hs-accent); stroke-width: 1.5; stroke-linecap: round; }
+html.hs-studio .hs-code-side-edge .far { --in: 2.5px; --round: 12.5px; }
+html.hs-studio .is-phone .hs-code-side-edge rect { --round: 33.5px; }
+html.hs-studio .is-phone .hs-code-side-edge .far { --round: 36.5px; }
+html.hs-studio .hs-code-side-edge .calm { stroke: var(--hs-border); stroke-width: 1; transition: stroke 420ms var(--hs-ease-out); }
+html.hs-studio .is-phone .hs-code-side-edge .calm { opacity: 0; }
+html.hs-studio :is([data-edge="building"], .is-looked-at) > .hs-code-side-edge .calm { stroke: color-mix(in srgb, var(--hs-accent) 46%, transparent); opacity: 1; }
+html.hs-studio .hs-code-side-edge .sweep { stroke: url("#hsCodeInk"); opacity: 0; transition: opacity 420ms var(--hs-ease-out); }
+html.hs-studio .hs-code-side-edge .tail { --from: 26; stroke-dasharray: 26 74; }
+html.hs-studio .hs-code-side-edge .body { --from: 14; stroke-dasharray: 14 86; }
+html.hs-studio .hs-code-side-edge .head { --from: 5; stroke-dasharray: 5 95; stroke-width: 2; }
+html.hs-studio [data-edge="building"] > .hs-code-side-edge .sweep { animation: hs-code-side-round 4.8s steps(144) infinite; }
+html.hs-studio [data-edge="building"] > .hs-code-side-edge .far { animation-delay: -4.55s; }
+html.hs-studio [data-edge="building"] > .hs-code-side-edge .near { opacity: 0.45; }
+html.hs-studio [data-edge="building"] > .hs-code-side-edge .near.head { opacity: 1; }
+html.hs-studio [data-edge="building"] > .hs-code-side-edge .far { opacity: 0.38; }
+html.hs-studio .hs-code-side-edge .close { opacity: 0; stroke: url("#hsCodeInk"); stroke-dasharray: 100 100; stroke-dashoffset: 100; transition: opacity 420ms var(--hs-ease-out), stroke-dashoffset 0s 420ms; }
+html.hs-studio [data-edge="new"] > .hs-code-side-edge .close { opacity: 1; stroke-dashoffset: 0; transition: opacity 80ms linear, stroke-dashoffset 620ms var(--hs-ease-out); }
+html.hs-studio .hs-code-side-scan { overflow: hidden; border-radius: 13px; opacity: 0; transition: opacity 280ms var(--hs-ease-out); }
+html.hs-studio .is-phone .hs-code-side-scan { border-radius: 39px; }
+html.hs-studio .is-looked-at > .hs-code-side-scan { opacity: 1; }
+html.hs-studio .hs-code-side-scan::before { content: ""; position: absolute; inset: 0; border-bottom: 1.5px solid var(--hs-ok); background: linear-gradient(transparent 88%, color-mix(in srgb, var(--hs-ok) 30%, transparent)); transform: translateY(-100%); }
+html.hs-studio .is-looked-at > .hs-code-side-scan::before { animation: hs-code-side-pass 2.8s steps(48) infinite; }
+/* Without movement the tinted line says it alone. */
+html.hs-reduced-motion.hs-studio .hs-code-side-edge .sweep { display: none; }
+@media (prefers-reduced-motion: reduce) { html.hs-studio .hs-code-side-edge .sweep { display: none; } }
+@keyframes hs-code-side-round { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: calc(var(--from) - 100); } }
+@keyframes hs-code-side-pass { 0% { opacity: 0; transform: translateY(-100%); } 8% { opacity: 1; } 66% { opacity: 1; transform: none; } 76%, 100% { opacity: 0; transform: none; } }
+/* What the agent's look at the page found: in the line below, for a moment. */
+html.hs-studio .hs-code .hs-code-side-found { display: flex; flex: 1 1 auto; gap: 6px; min-width: 0; margin-inline-start: -4px; padding: 3px 20px 3px 3px; overflow: auto hidden; border-radius: 12px; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+html.hs-studio .hs-code-side-found > li { box-sizing: border-box; flex: none; max-width: 240px; height: 22px; padding: 0 9px; overflow: hidden; border: 1px solid var(--hs-border); border-radius: 11px; background: var(--hs-surface-sunken); color: var(--hs-text); font: calc(11.5px * var(--hs-z))/20px var(--hs-font); text-overflow: ellipsis; white-space: nowrap; }
+/* No page yet, but one is on its way. */
+html.hs-studio .hs-code-side-sketch { width: 224px; max-width: 100%; height: auto; margin-bottom: 8px; overflow: visible; }
+html.hs-studio .hs-code-side-sketch path { fill: var(--hs-accent); stroke: url("#hsCodeInk"); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 html.hs-studio .hs-code-side-foot.is-pointing { background: var(--hs-accent-soft); color: var(--hs-text); }
 html.hs-studio .hs-code-side-foot.is-pointing > .hs-k-btn.is-plain { color: var(--hs-text); }
 
@@ -95,6 +136,28 @@ html.hs-studio .hs-code-side-checks-foot { display: flex; align-items: center; g
 html.hs-studio .hs-code-side-checks-foot small { color: var(--hs-text-3); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); }
 
 /* ---------- 6. History ---------- */
+/* Versions: what the person named, with a seal each. They stay in sight above the line of copies. */
+html.hs-studio .hs-code-side-versions { display: grid; flex: none; gap: 9px; padding: 13px 14px 12px; border-bottom: 1px solid var(--hs-sep); }
+html.hs-studio .hs-code :is(.hs-code-side-versions, .hs-code-side-copies) h3 { outline: none; font: 600 calc(13px * var(--hs-z))/1.4 var(--hs-font); }
+html.hs-studio .hs-code-side-versions-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+html.hs-studio .hs-code-side-versions-head > small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); font-variant-numeric: tabular-nums; text-align: end; }
+html.hs-studio .hs-code-side-name { display: flex; gap: 8px; }
+html.hs-studio .hs-code-side-name > .hs-k-btn { flex: none; }
+html.hs-studio .hs-code-side-seals { max-height: 182px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(var(--hermes-fg-rgb), 0.22) transparent; }
+html.hs-studio .hs-code-side-seals > li { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+html.hs-studio .hs-code-side-seals b { flex: 1 1 auto; min-width: 0; overflow: hidden; font: 500 calc(13px * var(--hs-z))/1.4 var(--hs-font); text-overflow: ellipsis; white-space: nowrap; }
+html.hs-studio .hs-code-side-seals small { flex: none; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.4 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio .hs-code-side-seal { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: 18px; height: 18px; margin: 2px; border: 1px solid color-mix(in srgb, var(--hs-accent) 60%, transparent); border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; color: var(--hs-text-2); }
+html.hs-studio .hs-code-side-seal::after { content: ""; position: absolute; inset: -4px; border: 1px solid color-mix(in srgb, var(--hs-accent) 34%, transparent); border-radius: 53% 47% 49% 51% / 48% 52% 47% 53%; }
+html.hs-studio .is-newest > .hs-code-side-seal { border-color: transparent; background: linear-gradient(150deg, var(--hs-accent), var(--hs-ok)); color: var(--hs-surface); }
+html.hs-studio .hs-code .hs-code-side-more-seals { justify-self: start; margin-inline-start: -9px; }
+html.hs-studio .hs-code-side-begin { display: flex; gap: 14px; }
+html.hs-studio .hs-code-side-begin > div { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+html.hs-studio .hs-code .hs-code-side-begin p { color: var(--hs-text-2); font-size: calc(12.5px * var(--hs-z)); line-height: 1.45; }
+html.hs-studio .hs-code-side-begin .hs-k-btn { margin-top: 7px; }
+html.hs-studio .hs-code-side-seal.is-empty { width: 24px; height: 24px; border-style: dashed; }
+html.hs-studio .hs-code-side-copies { display: grid; gap: 2px; margin-inline-start: 14px; }
+html.hs-studio .hs-code .hs-code-side-copies > p { color: var(--hs-text-2); font-size: calc(12px * var(--hs-z)); line-height: 1.45; }
 html.hs-studio .hs-code-side-pane.is-history > .hs-code-side-scroll { padding: 10px 12px 0 0; }
 html.hs-studio .hs-code-side-pane.is-history > .hs-code-side-scroll > .hs-code-side-banner { margin-inline-start: 14px; }
 html.hs-studio .hs-code-side-path { position: relative; flex: 1 0 auto; padding-bottom: 46px; }
@@ -162,5 +225,6 @@ html.hs-studio .hs-code-side-foot.is-back > .hs-k-icon { color: var(--hs-ok-text
 }
 /* In a wide panel lines stay readable. */
 @container hs-code-side (min-width: 640px) {
-  html.hs-studio .hs-code-side-pane:not(.is-changes) > .hs-code-side-scroll > * { box-sizing: border-box; width: 100%; max-width: 640px; margin-inline: auto; }
+  html.hs-studio :is(.hs-code-side-pane:not(.is-changes) > .hs-code-side-scroll, .hs-code-side-versions) > :not(.hs-code-unseen) { box-sizing: border-box; width: 100%; max-width: 640px; margin-inline: auto; }
+  html.hs-studio .hs-code-side-versions { padding-inline: 0 12px; }
 }
