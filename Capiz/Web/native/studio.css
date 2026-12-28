@@ -376,6 +376,10 @@ html.hs-desktop .shell::before,
 html.hs-desktop .shell::after {
   left: var(--hs-sidebar-current);
 }
+/* One picture for the whole pane: "Chat" and "Code" bring their own only for where there is no shell (a window of its own, the phone). Two of them broke off below the title bar. */
+html.hs-desktop .shell :is(.hs-lc-art, .hs-code-art) {
+  display: none;
+}
 
 /* ---------- 4. Sidebar ---------- */
 
@@ -510,6 +514,9 @@ html.hs-desktop .hs-icon svg {
 }
 html.hs-desktop .hs-side-label {
   min-width: 0;
+  /* Room for the lower part of g, j and p, which would be cut off. */
+  padding-block: 2px;
+  margin-block: -2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

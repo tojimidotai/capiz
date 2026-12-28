@@ -19,7 +19,7 @@ for name in try FileManager.default.contentsOfDirectory(atPath: from.path) where
     base.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
     // Only where the tile is: its round corners stay round.
     context.compositingOperation = .sourceAtop
-    let band = NSRect(x: 0, y: 0, width: 1024 * s, height: 400 * s)
+    let band = NSRect(x: 0, y: 0, width: 1024 * s, height: 410 * s)
     NSColor(srgbRed: 1, green: 0.62, blue: 0.04, alpha: 1).setFill()
     band.fill(using: .sourceAtop)
     let font = NSFont.systemFont(ofSize: 250 * s, weight: .black)
