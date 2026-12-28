@@ -217,7 +217,7 @@ This page is the only official source of Capiz. A finished app that somebody off
 
 ## More to read
 
-[Agents](docs/agent-pages.md) · [Chat](docs/chat.md) · [Chat on your phone](docs/phone.md) · [Code](docs/code.md) · [Engines and models](docs/engines-and-models.md) · [Security and your data](docs/security.md) · [Build and test](docs/build.md) · [Version history](docs/history.md) · [Report a security problem](SECURITY.md)
+[Agents](docs/agent-pages.md) · [Chat](docs/chat.md) · [Chat on your phone](docs/phone.md) · [Code](docs/code.md) · [Engines and models](docs/engines-and-models.md) · [Security and your data](docs/security.md) · [Build and test](docs/build.md) · [Version history](docs/history.md) · [How to help](CONTRIBUTING.md) · [Report a security problem](SECURITY.md)
 
 ## Credits
 
