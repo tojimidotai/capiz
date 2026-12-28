@@ -64,6 +64,7 @@ function core({ open = 'one', direct = false, busy = false, listed = 'bumble', l
     els: { sessionMenuList: { querySelectorAll: () => [{ dataset: { sessionId: 'two', liveState: 'waiting' } }] } },
     studioNativeLocal: () => local, studioConversationKind: () => (direct ? 'direct' : 'regular'), studioBusy: () => busy,
     sessionDisplayName: (session) => session.title, studioActiveProfileName: () => 'bumble', studioLoadParkedDrafts() {},
+    studioForgetKeptChats: (ids) => log.push(`forget ${[...ids]}`),
     studioSaveParkedDrafts: () => log.push('drafts'), setPackedBrowserSettings: async () => log.push('settings'), renderSessionMenu() {},
     loadSessions: async () => log.push('list'),
     beginHermesBrowserDraft: async () => { log.push('new'); ctx.settings = { ...ctx.settings, sessionId: 'draft' }; },
@@ -85,7 +86,7 @@ test('the chat core says which chat may go, and whether its agent works', () => 
 test('a deleted open chat gives way to a new one and leaves nothing behind; the others stay as they are', async () => {
   const { ctx, log } = core();
   await ctx.studioChatGone(['one'], { deleted: true });
-  assert.deepEqual(log, ['new', 'drafts', 'settings', 'list']);
+  assert.deepEqual(log, ['forget one', 'new', 'drafts', 'settings', 'list']);
   assert.deepEqual(Array.from(ctx.availableSessions, (session) => session.id), ['two']);
   assert.deepEqual({ ...ctx.settings.sessionModelBindings }, { two: 2 });
   assert.deepEqual([...ctx.studioParkedDrafts.keys()], ['chat:bumble:two', 'new:bumble']);
@@ -94,6 +95,6 @@ test('a deleted open chat gives way to a new one and leaves nothing behind; the 
 test('an archived chat keeps its unsent text, and one that is not open opens nothing', async () => {
   const { ctx, log } = core({ open: 'two' });
   await ctx.studioChatGone(['one']);
-  assert.deepEqual(log, ['list']);
+  assert.deepEqual(log, ['forget one', 'list']);
   assert.equal(ctx.studioParkedDrafts.size, 3);
 });

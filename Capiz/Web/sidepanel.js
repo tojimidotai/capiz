@@ -72,6 +72,7 @@ import {
   normalizeHermesModels,
   normalizeHermesProfiles,
   normalizeHermesSessions,
+  sessionsWithRow,
   applySessionModelBindings,
   normalizeHermesSkills,
   normalizeExtensionVersion,
@@ -882,6 +883,7 @@ import {
   shouldShowJumpToLatest,
   transcriptViewKey,
 } from './lib/scroll-latest.mjs';
+import { createKeptChats } from './lib/kept-chats.mjs'; // Capiz
 import { highlightMentions, insertMention } from './lib/room-mentions.mjs';
 import {
   truncateSubmitParams,
@@ -1000,6 +1002,12 @@ let studioNavGeneration = 0; // bumped by every navigation that leaves a direct 
 const studioParkedDrafts = new Map(); // key → { text, attachments, at }
 let studioParkedDraftsLoaded = false;
 let studioDraftSwapDepth = 0;
+let studioDraftSwap = null; // the swap that runs now: { open, fromKey } (studioWithDraftSwap, studioDraftSwapDone)
+let studioHalfOpen = null; // what studioOpenAtOnce made of the chat on screen, until the socket is attached to it
+let studioOpening = null; // { requestId, done, movedTo } while a chat is being opened (openHermesSession)
+let studioShownResult = null; // the answer the messages on screen came from (commitFetchedSessionMessages)
+let studioHeldSend = 0; // the opening a message already waits for (studioChatIsOpen)
+const studioKeptChats = createKeptChats();
 let studioDraftCarryOnce = false; // the To menu's new chat: the next swap moves the draft along (studioNewChatWith)
 let studioDraftFreshOnce = false; // s3-fix2 (rc-4): an explicit new chat (New chat, ⌘N, newChat({profile, draft})) starts clean
 let studioComposerDropKey = null; // N3S-6: { key, at } of the last composer drop target the native side asked for
@@ -8614,6 +8622,7 @@ async function steerCurrentDraft() {
   const text = els.input.value.trim();
   if (!text) return false;
   if (IS_CAPIZ && studioSteerInFlight) return false; // Capiz: one steer at a time
+  if (IS_CAPIZ && studioChatIsOpening() && !(await studioChatIsOpen())) return false;
   const requestId = sessionLoadRequestId;
   returnedSteerDrafts.delete(text);
   if (IS_CAPIZ) {
@@ -9137,6 +9146,9 @@ function nativeCommandCatalogText(surface = 'sidepanel') {
 
 async function executeNativeBrowserCommand(parsedCommand) {
   if (!parsedCommand || parsedCommand.kind !== 'native') return false;
+  const typed = els.input.value;
+  if (IS_CAPIZ && studioChatIsOpening() && !(await studioChatIsOpen())) return false;
+  if (els.input.value !== typed) return false; // changed while it waited: it stays in the field
   const { command, userInput = '' } = parsedCommand;
   const action = command.action;
 
@@ -12389,6 +12401,12 @@ function persistModelRuntimeOptions() {
 }
 
 function setModelRuntimeOption(key, value) {
+  if (IS_CAPIZ && studioChatIsOpening()) { // the running chat hears of it over its socket, which is not attached yet
+    const { sessionId } = settings;
+    const opening = studioOpening;
+    void opening.done.then(() => { if ([sessionId, opening.movedTo].includes(settings.sessionId)) setModelRuntimeOption(key, value); });
+    return;
+  }
   const previousOptions = resolveBrowserEffectiveModelOptions({
     sessionId: settings.sessionId,
     sessionModelOptionBindings: settings.sessionModelOptionBindings,
@@ -21613,12 +21631,12 @@ async function loadSessions({ quiet = false } = {}) {
         .filter((session) => !desiredProfile || !session.profile || session.profile === desiredProfile);
       // Capiz: the 1.0.7 picker list (session.list stored + picker) leaves out sessions that
       // are open on a socket, including the chat shown in this window, so it vanished from the
-      // sidebar once opened. Keep the open chat's last known row (at the top: it was just used).
+      // sidebar once opened. Keep the open chat's last known row, in the place its last message gives it.
       if (studioNativeLocal()) {
         const openId = String(settings.sessionId || '');
         if (openId && !availableSessions.some((session) => session.id === openId)) {
           const previous = previousSessions.find((session) => session.id === openId);
-          if (previous) availableSessions = [previous, ...availableSessions];
+          if (previous) availableSessions = sessionsWithRow([previous, ...availableSessions], previous);
         }
       }
       syncActiveSessionRuntimeFromList();
@@ -22160,7 +22178,7 @@ async function createHermesBrowserSession({ title = makeBrowserSessionTitle(), f
         hidden,
       }] })[0]
         || { id, title, source: source || settings.sessionSource || DEFAULT_SETTINGS.sessionSource, profile: safeActiveProfile(), transport: 'dashboard-ws', hidden };
-      availableSessions = normalizeHermesSessions({ sessions: [session, ...availableSessions.filter((item) => item.id !== id)] });
+      availableSessions = sessionsWithRow(availableSessions, session);
       settings = {
         ...settings,
         sessionId: id,
@@ -22240,7 +22258,7 @@ async function createHermesBrowserSession({ title = makeBrowserSessionTitle(), f
     hidden: (payload.session || payload)?.hidden === true || hidden,
   }] })[0] || (sessionId ? { id: sessionId, title, source: settings.sessionSource, profile: safeActiveProfile(), transport: 'rest', hidden } : null);
   if (!session) throw new Error('Hermes did not return the new Bot Chat.');
-  availableSessions = normalizeHermesSessions({ data: [session, ...availableSessions.filter((item) => item.id !== session.id)] });
+  availableSessions = sessionsWithRow(availableSessions, session);
   settings = {
     ...settings,
     sessionId: session.id,
@@ -22273,6 +22291,7 @@ async function createHermesBrowserSession({ title = makeBrowserSessionTitle(), f
 }
 
 function renderSessionHistoryLoading(session = {}) {
+  if (IS_CAPIZ) return studioShowOpening(session);
   const loading = document.createElement('section');
   loading.className = 'bot-mode-loading-overlay';
   loading.setAttribute('role', 'status');
@@ -22304,8 +22323,165 @@ function renderSessionHistoryLoading(session = {}) {
   els.messages.replaceChildren(loading);
 }
 
+// ---- Capiz: opening a chat ----
+// The chat that was clicked is the open one right away: its name, its row and its own draft. Its messages follow as soon
+// as Hermes hands them over (session.history needs no attached chat), or at once from the copy in memory when it was open
+// a moment ago. Only then the socket attaches to it (session.resume), which nobody has to watch. Until that is done
+// nothing can be sent (studioChatIsOpen): a message must never reach the chat the socket held before.
+
+const STUDIO_OPENING_HINT_MS = 350; // Hermes is usually faster than this, and then there is nothing to say
+
+/** The messages of the chat that was open go; a quiet line says what happens, but only when it takes a while. */
+function studioShowOpening(session = {}) {
+  const requestId = sessionLoadRequestId;
+  hideFirstPrompt();
+  els.messages.replaceChildren();
+  setTimeout(() => {
+    if (requestId !== sessionLoadRequestId || !studioChatIsOpening() || els.messages.childElementCount) return;
+    const hint = document.createElement('p');
+    hint.className = 'hs-loading-hint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = studioT('studio.core.subtitleOpening');
+    hint.title = sessionDisplayName(session);
+    els.messages.append(hint);
+  }, STUDIO_OPENING_HINT_MS);
+}
+
+function studioKeptChatKey(sessionId = '') {
+  return `${studioActiveProfileName()}\n${String(sessionId || '').trim()}`;
+}
+
+function studioForgetKeptChats(ids) {
+  studioKeptChats.forget((key) => ids.has(key.slice(key.indexOf('\n') + 1)));
+}
+
+/** True for a saved chat of the list, on a socket that is up and owns the chats (Hermes on this Mac). */
+function studioCanOpenAtOnce(session = {}) {
+  const client = activeDashboardWsConnection?.client;
+  // A message of the open chat that Hermes has not taken yet (a file still on its way) needs its chat until it has.
+  if (sending && !studioCurrentRunSteerInfo?.submissionId) return false;
+  return IS_CAPIZ && studioNativeLocal() && Boolean(startupReadiness?.ready) && !studioReadOnlyTier()
+    && session.source !== 'hermes_bot_mode' && session.transport !== 'rest'
+    && client?.readyState === 1 && client.readyPayload?.session_authority === true
+    && availableSessions.some((row) => row.id === session.id);
+}
+
+/** Makes `session` the open chat before Hermes was asked anything. Returns what studioOpeningFailed needs to go back. */
+function studioOpenAtOnce(session, { requestId, scopeRevisionId }) {
+  const connection = activeDashboardWsConnection;
+  const { sessionId, sessionTitle, remoteDashboardSession, model, modelContextTokens, thinkingEnabled, reasoningEffort, fastMode } = settings;
+  // A chat that was itself still on the way is nothing to go back to: the one before it is.
+  const half = studioHalfOpen?.id === String(sessionId || '') && studioHalfOpen.connection === connection ? studioHalfOpen : null;
+  const quick = {
+    id: session.id,
+    before: half?.before || { sessionId, sessionTitle, remoteDashboardSession, model, modelContextTokens, thinkingEnabled, reasoningEffort, fastMode },
+    messages: half?.messages || messages,
+    connection,
+    socket: half?.socket || { wsSessionId: connection.wsSessionId, wsStoredSessionId: connection.wsStoredSessionId, profile: connection.profile },
+    read: null,
+    whole: false,
+    switched: String(sessionId || '') !== session.id,
+    painted: Promise.resolve(true),
+  };
+  studioHalfOpen = quick;
+  if (!quick.switched) { // the open chat again: it stays on screen while it is read anew
+    studioDraftFollows(studioDraftKey());
+    return quick;
+  }
+  rememberSessionAssistantStyles(sessionId, messages);
+  const draftKey = studioDraftKey();
+  settings = {
+    ...settings,
+    sessionId: session.id,
+    sessionTitle: session.title || session.id,
+    remoteDashboardSession: { storedSessionId: session.id, gatewayUrl: connection.baseUrl },
+  };
+  // The socket still holds the chat that was open. It forgets it, so that nothing meant for this one can go there.
+  connection.wsSessionId = '';
+  connection.wsStoredSessionId = '';
+  messages = [];
+  studioDraftFollows(draftKey);
+  applyModelBindingForSession(session);
+  applyModelOptionsForSession(session);
+  renderModelOptions(availableModels);
+  activeSessionRuntime = { ...activeSessionRuntime, sessionId: session.id, usedTokens: 0, inputTokens: 0, outputTokens: 0, model: '', provider: '', source: '' };
+  renderContextWindow();
+  updateSessionLabel();
+  renderSessionMenu();
+  updateComposerBusyState();
+  studioShowOpening(session);
+  const rows = studioKeptChats.rows(studioKeptChatKey(session.id));
+  if (rows) {
+    quick.painted = commitFetchedSessionMessages({ contextMessages: rows, messages: rows, session: null }, { sessionId: session.id, requestId, scopeRevisionId })
+      .catch(() => false);
+  }
+  return quick;
+}
+
+/** Hermes would not open it: the chat that was open before comes back, with a word about it. */
+function studioOpeningFailed(quick, session, detail = '') {
+  studioHalfOpen = null;
+  studioForgetKeptChats(new Set([session.id]));
+  // Gone on to a room or to another agent's direct chat meanwhile: that stays on screen.
+  if (activeGroupProjection || studioOpeningProfile || String(settings.sessionId || '') !== session.id) return;
+  if (String(quick.before.sessionId || '') !== session.id) {
+    const draftKey = studioDraftKey();
+    settings = { ...settings, ...quick.before };
+    Object.assign(quick.connection, quick.socket);
+    messages = quick.messages;
+    void saveMessagesForActiveScope().catch(() => {}); // not the messages of the chat that would not open
+    studioDraftFollows(draftKey);
+    renderModelOptions(availableModels);
+    updateSessionLabel();
+    renderSessionMenu();
+    updateComposerBusyState();
+    if (quick.socket.wsSessionId) void attachLiveSessionIfRunning(quick.socket.wsSessionId); // its reply may still be running
+  }
+  renderMessagesFromStorage();
+  studioToast({ kind: 'error', title: translateUiText('Could not open session'), detail: String(detail || '') });
+}
+
+/** A chat was clicked and is not open yet. An opening that another click has overtaken doesn't count. */
+function studioChatIsOpening() {
+  return studioOpening?.requestId === sessionLoadRequestId;
+}
+
+/**
+ * Waits for the chat that is being opened. False when a message must not go out now: another chat was opened meanwhile,
+ * or the same message is waiting already (Return pressed twice). The text stays in the field then.
+ */
+async function studioChatIsOpen() {
+  const opening = studioOpening;
+  if (!studioChatIsOpening()) return true;
+  if (studioHeldSend === opening.requestId) return false;
+  const id = String(settings.sessionId || '');
+  studioHeldSend = opening.requestId;
+  try {
+    await opening.done;
+  } finally {
+    if (studioHeldSend === opening.requestId) studioHeldSend = 0;
+  }
+  if (opening.requestId !== sessionLoadRequestId) return false;
+  const now = String(settings.sessionId || '');
+  return now === id || now === opening.movedTo;
+}
+
 async function openHermesSession(selectedSession) {
   if (typeof studioDraftSwapWanted === 'function' && studioDraftSwapWanted()) return studioWithDraftSwap(() => openHermesSession(...arguments)); // s3-fix (s3-rev-core-1)
+  if (!IS_CAPIZ) return openHermesSessionNow(...arguments);
+  const requestBefore = sessionLoadRequestId;
+  const opened = openHermesSessionNow(...arguments);
+  if (sessionLoadRequestId === requestBefore) return opened; // refused before anything began
+  const opening = { requestId: sessionLoadRequestId, done: opened.catch(() => false), movedTo: '' };
+  studioOpening = opening;
+  try {
+    return await opened;
+  } finally {
+    if (studioOpening === opening) studioOpening = null;
+  }
+}
+
+async function openHermesSessionNow(selectedSession) {
   const { scopeRevisionId = scopeRevision.current() } = arguments[1] || {};
   if (!scopeRevision.isCurrent(scopeRevisionId)) return false;
   // Capiz (Stage 3): any chat other than the direct chat being opened leaves the direct chat or room quietly.
@@ -22331,7 +22507,9 @@ async function openHermesSession(selectedSession) {
   // A chat this browser already continued in a copy opens the copy.
   const forkedCopy = resolveLegacyFork(await readLegacyForks(browserApi.storage.local), session.id);
   if (forkedCopy) session = { ...session, id: forkedCopy.id, title: forkedCopy.title || session.title, source: 'api_server', transport: 'rest' };
-  renderSessionHistoryLoading(session);
+  if (IS_CAPIZ && !isCurrentRequest()) return false;
+  const quick = studioCanOpenAtOnce(session) ? studioOpenAtOnce(session, { requestId, scopeRevisionId }) : null; // Capiz
+  if (!quick) renderSessionHistoryLoading(session);
   // Capiz: file the chat under its owner profile before anything session-bound is sent
   // (history, clarify/approval answers, steer), so the host socket routes it to that profile.
   if (IS_CAPIZ) {
@@ -22373,12 +22551,24 @@ async function openHermesSession(selectedSession) {
   if (dashboardTransport) {
     try {
       const connection = await ensureActiveDashboardWsConnection();
-      const { liveId, storedId, profile: reportedProfile, runtime } = await establishGatewaySession({
+      if (quick) {
+        if (!isCurrentRequest()) return false;
+        quick.read = await fetchSessionMessagesQuietly(session.id, { transport: 'dashboard-ws', connection }).catch(() => null);
+        if (!isCurrentRequest()) return false;
+        if (quick.read) {
+          const shown = commitFetchedSessionMessages(quick.read, { sessionId: session.id, requestId, scopeRevisionId, onlyIfChanged: quick.switched }).catch(() => false);
+          quick.painted = Promise.all([quick.painted, shown]);
+        }
+      }
+      const { liveId, storedId, profile: reportedProfile, runtime, running, messageCount } = await establishGatewaySession({
         client: connection.client,
         storedSessionId: session.id,
         profile: safeActiveProfile(),
+        omitMessages: IS_CAPIZ, // they are read with session.history
       });
       if (!isCurrentRequest()) return false;
+      // What was read before the socket was attached is the whole chat, unless something ran or arrived in between.
+      if (quick) quick.whole = Boolean(quick.read) && storedId === session.id && !running && messageCount !== null && quick.read.count === messageCount;
       // Profile boundary check: a session that the gateway reports under a
       // different profile must not be resumed into the current selection. Fail
       // closed and refuse to bind it (issue #60 review).
@@ -22390,17 +22580,17 @@ async function openHermesSession(selectedSession) {
           `This session belongs to the "${reportedProfile}" profile. Switch to that profile before resuming it.`,
           { translateDetail: false },
         );
+        if (quick) studioOpeningFailed(quick, session);
         return false;
       }
+      studioHalfOpen = null;
       connection.wsSessionId = liveId;
       connection.wsStoredSessionId = storedId;
       connection.profile = safeActiveProfile();
       liveSessionId = liveId;
       session = { ...session, id: storedId, ...sessionFieldsFromRuntime(runtime) };
       rememberLiveSessionAlias(liveId, storedId);
-      availableSessions = normalizeHermesSessions({
-        sessions: [session, ...availableSessions.filter((item) => item.id !== requestedSessionId && item.id !== storedId)],
-      });
+      availableSessions = sessionsWithRow(availableSessions, session, { replaces: requestedSessionId });
       settings = {
         ...settings,
         remoteDashboardSession: {
@@ -22432,7 +22622,8 @@ async function openHermesSession(selectedSession) {
           activeConversationTransport = 'rest';
           activeDashboardWsConnection = null;
         }
-        renderMessagesFromStorage();
+        if (quick) studioOpeningFailed(quick, session, error?.message || String(error));
+        else renderMessagesFromStorage();
         setStatus('error', 'Could not open session', error?.message || String(error), { translateDetail: false });
         return false;
       }
@@ -22443,9 +22634,7 @@ async function openHermesSession(selectedSession) {
     // or the unsaved-draft guard in loadSessionMessages mistakes an id shaped
     // like hermes-browser-extension-<ts>-<hex> for a local draft and shows an
     // empty chat instead of fetching its saved history.
-    availableSessions = normalizeHermesSessions({
-      sessions: [session, ...availableSessions.filter((item) => item.id !== session.id)],
-    });
+    availableSessions = sessionsWithRow(availableSessions, session);
     // REST never says what the chat runs with; a session-authority socket held beside it does.
     // Capiz: a sibling profile's chat is read under its owner profile on the host socket.
     // Capiz: the side-socket runtime read is a session.resume too; skipped when the guard refused the open.
@@ -22457,6 +22646,7 @@ async function openHermesSession(selectedSession) {
   if (!isCurrentRequest()) return false;
   const inheritedModelBinding = settings.sessionModelBindings?.[requestedSessionId];
   const inheritedModelOptions = settings.sessionModelOptionBindings?.[requestedSessionId];
+  const movedFrom = quick && session.id !== requestedSessionId ? studioDraftKey() : ''; // Capiz: Hermes continues the chat under another id
   settings = {
     ...settings,
     sessionId: session.id,
@@ -22468,6 +22658,11 @@ async function openHermesSession(selectedSession) {
       ? { ...(settings.sessionModelOptionBindings || {}), [session.id]: inheritedModelOptions }
       : settings.sessionModelOptionBindings,
   };
+  if (movedFrom) {
+    if (studioChatIsOpening()) studioOpening.movedTo = session.id;
+    studioForgetKeptChats(new Set([requestedSessionId]));
+    studioDraftFollows(movedFrom, { carry: Boolean(els.input?.value || attachments.length) });
+  }
   applyModelBindingForSession(session);
   applyModelOptionsForSession(session);
   renderModelOptions(availableModels);
@@ -22495,7 +22690,9 @@ async function openHermesSession(selectedSession) {
     scopeRevisionId,
     transport: studioReadOnlyRestOpen ? 'studio-readonly' : chatTransportName(),
     connection: activeDashboardWsConnection,
+    ...(quick ? { read: quick.whole ? quick.read : null, onlyIfChanged: true } : {}), // Capiz
   });
+  if (quick) await quick.painted;
   if (!isCurrentRequest()) return false;
   // Re-attach to a run the gateway is still executing for this session (not for a read-only test view: its status read
   // is a session.resume on 1.0.7, which the guard refuses).
@@ -22717,6 +22914,7 @@ async function fetchSessionMessagesQuietly(sessionId, {
       contextMessages,
       messages: contextMessages,
       session: null,
+      count: Number.isInteger(result?.count) ? result.count : null,
     };
   }
   if (IS_CAPIZ && transport === 'studio-readonly') {
@@ -23204,10 +23402,16 @@ async function hydrateArtifactFileCards(root, { scanText = true } = {}) {
   });
 }
 
-async function commitFetchedSessionMessages(result, { sessionId, requestId = null, scopeRevisionId = scopeRevision.current() } = {}) {
+async function commitFetchedSessionMessages(result, { sessionId, requestId = null, scopeRevisionId = scopeRevision.current(), onlyIfChanged = false } = {}) {
   if (!scopeRevision.isCurrent(scopeRevisionId)) return false;
   if (requestId != null && requestId !== sessionLoadRequestId) return false;
   if (String(settings.sessionId || '').trim() !== String(sessionId || '').trim()) return false;
+  if (IS_CAPIZ) {
+    // The copy for the next time this chat is opened. The same messages are not drawn a second time.
+    const unchanged = studioKeptChats.keep(studioKeptChatKey(sessionId), result?.messages) || result === studioShownResult;
+    studioShownResult = result;
+    if (onlyIfChanged && unchanged && messages.length) return true;
+  }
   if (result?.session) applySessionRuntimeSnapshot({
     session: result.session,
     sessionId: result.session.id || sessionId,
@@ -23336,6 +23540,8 @@ async function loadSessionMessages(sessionId = settings.sessionId, {
   scopeRevisionId = scopeRevision.current(),
   transport = usesDashboardWsChatTransport() ? 'dashboard-ws' : 'rest',
   connection = activeDashboardWsConnection,
+  read = null,
+  onlyIfChanged = false,
 } = {}) {
   const expectedSessionId = String(settings.sessionId || '').trim();
   const isCurrentRequest = () => (requestId == null || requestId === sessionLoadRequestId)
@@ -23347,10 +23553,10 @@ async function loadSessionMessages(sessionId = settings.sessionId, {
     return true;
   }
   try {
-    const result = await fetchSessionMessagesQuietly(sessionId, { transport, connection: activeDashboardWsConnection || connection, allPages: true });
+    const result = read || await fetchSessionMessagesQuietly(sessionId, { transport, connection: activeDashboardWsConnection || connection, allPages: true });
     if (!isCurrentRequest()) return false;
     scheduleLiveSessionPoll();
-    const committed = await commitFetchedSessionMessages(result, { sessionId: expectedSessionId, requestId, scopeRevisionId });
+    const committed = await commitFetchedSessionMessages(result, { sessionId: expectedSessionId, requestId, scopeRevisionId, onlyIfChanged });
     const recovery = loadRewindRecovery(composerDraftStorage(), { profile: safeActiveProfile(), sessionId: expectedSessionId });
     if (committed && recovery && els.input && !String(els.input.value || '').trim()) {
       els.input.value = recovery.text;
@@ -23516,7 +23722,7 @@ async function ensureDefaultBrowserSession({ focus = false, scopeRevisionId = sc
       } else {
         const migrated = normalizeHermesSessions({ data: [payload.session || payload] })[0];
         if (migrated) {
-          availableSessions = normalizeHermesSessions({ data: [migrated, ...availableSessions.filter((item) => item.id !== migrated.id)] });
+          availableSessions = sessionsWithRow(availableSessions, migrated);
           updateSessionLabel();
           renderSessionMenu();
           return true;
@@ -29831,6 +30037,7 @@ async function ensureRemoteWsSession(connection) {
   if (connection.wsSessionId) return connection.wsSessionId;
   const binding = currentEffectiveModelBinding();
   const storedSessionId = remoteStoredSessionIdForGateway(settings.remoteDashboardSession, connection.baseUrl);
+  const askedFor = String(settings.sessionId || '');
   const { liveId, storedId } = await establishGatewaySession({
     client: connection.client,
     storedSessionId,
@@ -29843,6 +30050,8 @@ async function ensureRemoteWsSession(connection) {
       profile: safeActiveProfile(),
     },
   });
+  // Capiz: another chat was opened meanwhile. The caller gets the id it asked for; the open chat stays what it is.
+  if (IS_CAPIZ && ![askedFor, storedId].includes(String(settings.sessionId || ''))) return liveId;
   connection.wsSessionId = liveId;
   connection.wsStoredSessionId = storedId;
   connection.profile = desiredProfile;
@@ -29925,6 +30134,7 @@ function browserTurnDisplayParam(text, gatewayUrl = settings.gatewayUrl) {
 async function streamDashboardWsChat(prompt, onDelta, onTool, options = {}) {
   let connection = await ensureActiveDashboardWsConnection();
   let sessionId = await ensureRemoteWsSession(connection);
+  const askedIn = String(settings.sessionId || '');
   let submitPrompt = true;
   let reattachAttempts = 0;
   // A refused submit is re-resumed and resubmitted at most once per turn, and only
@@ -29944,6 +30154,7 @@ async function streamDashboardWsChat(prompt, onDelta, onTool, options = {}) {
     } catch (error) {
       if (classifyPromptRefusal(error) === 'stale-session') {
         if (staleIdResumes >= 1) throw sessionGoneError(error);
+        if (IS_CAPIZ && String(settings.sessionId || '') !== askedIn) throw error; // never sent again into the chat that is open now
         staleIdResumes += 1;
         connection.wsSessionId = '';
         try {
@@ -30836,6 +31047,9 @@ async function fallbackChatCompletions(prompt, turnAttachments = attachments, { 
 }
 
 async function askHermes(userText, turnAttachments = [...attachments], turnOptions = {}) {
+  const typed = IS_CAPIZ && studioChatIsOpening() && !turnOptions.preserveComposer ? { text: els.input.value, attachments } : null;
+  if (IS_CAPIZ && studioChatIsOpening() && !(await studioChatIsOpen())) return false;
+  if (typed && (els.input.value !== typed.text || attachments !== typed.attachments)) return false; // changed while it waited: it stays in the field
   const browserCommand = turnOptions.disableCommandParsing ? null : parseBrowserCommand(userText);
   if (browserCommand?.kind === 'native') {
     return executeNativeBrowserCommand(browserCommand);
@@ -34827,6 +35041,7 @@ async function studioChatGone(sessionIds, { deleted = false } = {}) {
   const ids = new Set([].concat(sessionIds || []).map((id) => String(id || '').trim()).filter(Boolean));
   const open = [...ids].some(studioIsOpenChat);
   availableSessions = availableSessions.filter((session) => !ids.has(session.id));
+  studioForgetKeptChats(ids);
   if (open) await beginHermesBrowserDraft({ focus: false });
   if (deleted) {
     const others = (bindings) => Object.fromEntries(Object.entries(bindings || {}).filter(([id]) => !ids.has(id)));
@@ -35200,6 +35415,21 @@ function studioSwapDraft(fromKey = '', toKey = '', { carry = false, fresh = fals
   return true;
 }
 
+/** The navigation that runs has nothing more to do for the drafts: the next one (New chat, another chat) swaps for itself. */
+function studioDraftSwapDone() {
+  if (!studioDraftSwap?.open) return '';
+  studioDraftSwap.open = false;
+  studioDraftSwapDepth -= 1;
+  return studioDraftSwap.fromKey;
+}
+
+/** The open conversation changed while its navigation still runs: the field shows its draft now, not when that is done. */
+function studioDraftFollows(fromKey, { carry = false } = {}) {
+  const from = studioDraftSwapDone() || fromKey; // a room was left already: the field still holds the room's draft
+  studioBootDraftPending = false;
+  studioSwapDraft(from, studioDraftKey(), { carry });
+}
+
 /** Once startup is done: the open conversation's parked draft (the one saved at quit, if it was typed here) comes back. */
 function studioShowBootDraft() {
   if (!studioBootDraftPending || studioDraftSwapDepth > 0 || !els.input) return false;
@@ -35250,14 +35480,19 @@ async function studioWithDraftSwap(run) {
   const fresh = studioDraftFreshOnce;
   studioDraftFreshOnce = false;
   studioDraftSwapDepth += 1;
+  const swap = { open: true, fromKey };
+  studioDraftSwap = swap;
   try {
     return await run();
   } finally {
-    studioDraftSwapDepth -= 1;
-    try {
-      studioBootDraftPending = false; // a navigation after startup shows the opened conversation's own draft
-      studioSwapDraft(fromKey, studioDraftKey(), { carry, fresh });
-    } catch (error) { console.warn('[Capiz] draft swap failed', error?.message); }
+    if (swap.open) {
+      swap.open = false;
+      studioDraftSwapDepth -= 1;
+      try {
+        studioBootDraftPending = false; // a navigation after startup shows the opened conversation's own draft
+        studioSwapDraft(fromKey, studioDraftKey(), { carry, fresh });
+      } catch (error) { console.warn('[Capiz] draft swap failed', error?.message); }
+    }
   }
 }
 

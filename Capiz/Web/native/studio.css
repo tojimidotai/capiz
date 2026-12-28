@@ -1826,3 +1826,15 @@ html.hs-native.hs-direct-chats body.bot-mode-compact .message-row.room-message .
 @media (min-width: 640px) {
   html.hs-native .onboarding-welcome-greetings { flex-wrap: nowrap; width: max-content; justify-self: center; margin-inline: -60px; white-space: nowrap; }
 }
+
+/* A chat that takes longer than a moment to open says so in one quiet line (sidepanel.js studioShowOpening). */
+html.hs-native .hs-loading-hint {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--hermes-muted);
+  font-size: calc(12px * var(--hermes-text-zoom, 1));
+  animation: hs-loading-hint 180ms ease-out;
+}
+@keyframes hs-loading-hint { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.hs-native .hs-loading-hint { animation: none; } }

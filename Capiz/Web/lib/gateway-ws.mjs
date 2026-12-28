@@ -332,7 +332,7 @@ export function promptSubmitParamsFor(client, params = {}, submissionId = '') {
   return { ...rest, submission_id: rest.submission_id || submissionId || newPromptSubmissionId() };
 }
 
-export async function establishGatewaySession({ client, storedSessionId = '', createParams = {}, profile = '' } = {}) {
+export async function establishGatewaySession({ client, storedSessionId = '', createParams = {}, profile = '', omitMessages = false } = {}) {
   if (!client?.request) throw new Error('Hermes gateway client is required.');
   const requestedId = String(storedSessionId || '').trim();
   const requestedProfile = String(profile || createParams?.profile || '').trim();
@@ -341,6 +341,9 @@ export async function establishGatewaySession({ client, storedSessionId = '', cr
     ? await client.request(WS_METHODS.sessionResume, {
         session_id: requestedId,
         ...(requestedProfile ? { profile: requestedProfile } : {}),
+        // Capiz: the caller reads the messages with session.history. Without this the gateway reads and sends the
+        // whole chat here too, only to be thrown away.
+        ...(omitMessages && client?.readyPayload?.session_authority === true ? { omit_messages: true } : {}),
       })
     // A session authority's canonical session.create has a closed key set (reasoning, not
     // reasoning_effort; service_tier, not fast) and refuses anything else with invalid_params.
@@ -361,7 +364,16 @@ export async function establishGatewaySession({ client, storedSessionId = '', cr
   // A session authority lists the approvals and questions still waiting on the
   // session in its snapshot; they are the same prompts its events announce.
   if (Array.isArray(result?.prompts) && result.prompts.length) client.deliverPrompts?.(result.prompts, liveId);
-  return { action, liveId, storedId, profile: acknowledgedProfile, runtime: sessionRuntimeFromSnapshot(result) };
+  return {
+    action,
+    liveId,
+    storedId,
+    profile: acknowledgedProfile,
+    runtime: sessionRuntimeFromSnapshot(result),
+    // What says whether messages read just before this call are still the whole chat.
+    running: result?.running === true || (Array.isArray(result?.pending) && result.pending.length > 0),
+    messageCount: Number.isInteger(result?.message_count) ? result.message_count : null,
+  };
 }
 
 export function buildDashboardWsUrl(baseUrl, ticket) {

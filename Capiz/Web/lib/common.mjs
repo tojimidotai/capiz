@@ -3511,14 +3511,33 @@ export function normalizeHermesSessions(payload = {}) {
         thresholdTokens: Number(session.threshold_tokens || session.thresholdTokens || 0),
         usagePercent: Number(session.usage_percent || session.usagePercent || 0),
         compressionCount: Number(session.compression_count || session.compressionCount || 0),
-        compressionCountKnown: (session.compression_count ?? session.compressionCount) !== undefined
-          && (session.compression_count ?? session.compressionCount) !== null,
+        compressionCountKnown: typeof session.compressionCountKnown === 'boolean'
+          ? session.compressionCountKnown
+          : (session.compression_count ?? session.compressionCount) !== undefined
+            && (session.compression_count ?? session.compressionCount) !== null,
         // Capiz: picker rows (session.list picker:true) carry last_active_at.
-        lastActive: Number(session.last_active || session.last_active_at || session.started_at || session.updated_at || 0),
-        parentSessionId: session.parent_session_id || null,
+        // Rows that went through here before come back with this function's own names: keep what they say, or every
+        // chat loses its time and the list changes its order.
+        lastActive: Number(session.last_active || session.last_active_at || session.lastActive || session.started_at || session.updated_at || 0),
+        parentSessionId: session.parent_session_id || session.parentSessionId || null,
       };
     })
     .sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+}
+
+/**
+ * The chat list with `session` in it. A chat that is listed already keeps its place: opening it is not activity, only
+ * a message is. One that is not listed yet (just made, or opened from a link) counts as used now. `replaces`: another
+ * id the same chat was listed under.
+ */
+export function sessionsWithRow(sessions = [], session = {}, { replaces = '', now = Date.now() / 1000 } = {}) {
+  const rows = Array.from(sessions || []);
+  const same = (row) => row.id === session.id || (Boolean(replaces) && row.id === replaces);
+  const at = rows.findIndex(same);
+  const others = rows.filter((row) => !same(row));
+  if (at < 0) others.unshift({ ...session, lastActive: session.lastActive || now });
+  else others.splice(at, 0, { ...session, lastActive: session.lastActive || rows[at].lastActive });
+  return normalizeHermesSessions({ sessions: others });
 }
 
 export function applySessionModelBindings(sessions = [], sessionModelBindings = {}) {
