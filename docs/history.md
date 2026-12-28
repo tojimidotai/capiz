@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-Capiz began as a small window for Hermes Agent. These are its steps so far. All of them are developer previews.
+Capiz began as a small window for Hermes Agent. These are its steps so far. Version 0.8.0 is a release candidate, the ones before it are developer previews.
 
 The versions before 0.4.0 were made in a private repository. They are not offered for download, because 0.4.0 also closes weak spots that they still
 had.

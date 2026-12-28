@@ -18,7 +18,7 @@
   </picture>
 </p>
 
-<p align="center"><sub>Developer Preview 0.8.0, for Macs with Apple silicon. There is no ready-made app to download yet: you <a href="#build-it">build it with one script</a>, on macOS 26.2 or newer.<br>Unofficial: not made or endorsed by Nous Research. The pictures show made-up sample data.</sub></p>
+<p align="center"><sub>Release Candidate 0.8.0, for Macs with Apple silicon. There is no ready-made app to download yet: you <a href="#build-it">build it with one script</a>, on macOS 26.2 or newer.<br>Unofficial: not made or endorsed by Nous Research. The pictures show made-up sample data.</sub></p>
 
 ## One window instead of three
 
