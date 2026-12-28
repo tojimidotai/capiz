@@ -6,8 +6,8 @@
 #   build/dev/Capiz.app  dev (-DHS_DEV, bundle id app.capiz.mac.dev, shown as "Capiz Dev"):
 #                                the harness (CAPIZ_DEV=1), CAPIZ_DATA / _WEB_ROOT / _INSPECT,
 #                                HERMES_HOME and the live read-only guard (HS_LIVE_READONLY=1). Tests launch this one.
-#   build/try/Capiz Test.app  try: a copy to try things in by hand, next to the everyday app (a dev build, bundle id
-#                                app.capiz.mac.try). Its data and its own empty Hermes home are in data/try, so it
+#   build/try/Capiz Dev Build.app  try: a copy to try things in by hand, next to the everyday app (a dev build, bundle id
+#                                app.capiz.mac.try). Its icon and its window say DEV. Its data and its own empty Hermes home are in data/try, so it
 #                                starts without Hermes and never touches the real one. Made only when asked for by name.
 #   build/chat-try/Capiz Chat Test.app  chat-try: the same for the section "Chat" (app.capiz.mac.chat-try, data in data/chat-try).
 #
@@ -60,7 +60,7 @@ swiftc -O -module-cache-path "$CLANG_MODULE_CACHE_PATH" "$HS_ROOT/tools/unicode-
 
 build_one() {
   local kind="$1"                          # release | dev | try | chat-try
-  local app bundle_id display defines=() excludes=()
+  local app bundle_id display icon=AppIcon.icns defines=() excludes=()
   # The developer copies never share the release app's folder, nor each other's.
   local data_dir="$DATA_DIR"
   [[ "$kind" == dev ]] && data_dir="${HS_DEV_DATA_DIR:-$HS_ROOT/data/dev}"
@@ -71,7 +71,7 @@ build_one() {
     # sec-build-5: ship only runtime files (no self-test page, internal docs or dev-only pages).
     excludes=(--exclude '/native/selftest.html' --exclude '*.md' --exclude '/studio/pages/_kit/' --exclude '/studio/pages/_host/')
   elif [[ "$kind" == try ]]; then
-    app="$OUT/try/Capiz Test.app"; bundle_id="app.capiz.mac.try"; display="Capiz Test"; defines=(-DHS_DEV)
+    app="$OUT/try/Capiz Dev Build.app"; bundle_id="app.capiz.mac.try"; display="Capiz Dev Build"; defines=(-DHS_DEV); icon=AppIcon-dev.icns
   elif [[ "$kind" == chat-try ]]; then
     app="$OUT/chat-try/Capiz Chat Test.app"; bundle_id="app.capiz.mac.chat-try"; display="Capiz Chat Test"; defines=(-DHS_DEV)
   else
@@ -88,7 +88,7 @@ build_one() {
   mkdir -p "${app:h}"
   rm -rf "$app.tmp"; mkdir -p "$app.tmp/Contents/MacOS" "$app.tmp/Contents/Resources"
   rsync -a --delete --exclude '.DS_Store' $excludes "$HERE/Web/" "$app.tmp/Contents/Resources/Web/"
-  [[ -f "$HERE/Resources/AppIcon.icns" ]] && cp "$HERE/Resources/AppIcon.icns" "$app.tmp/Contents/Resources/"
+  [[ -f "$HERE/Resources/$icon" ]] && cp "$HERE/Resources/$icon" "$app.tmp/Contents/Resources/AppIcon.icns"
   cp "$HERE/../LICENSES.md" "$app.tmp/Contents/Resources/" || { echo "✗ LICENSES.md is missing: the app must carry its notices"; exit 1; }
   sed -e "s#<string>app.capiz.mac</string>#<string>${bundle_id}</string>#" \
       -e "s#<key>CFBundleDisplayName</key><string>Capiz</string>#<key>CFBundleDisplayName</key><string>${display}</string>#" \

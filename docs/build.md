@@ -33,7 +33,7 @@ It makes two apps:
 - `build/dev/Capiz.app` is a developer copy with test switches. It refuses to start on its own, so that it
   can't change your real Hermes by accident.
 
-`HS_BUILD_ONLY=try ./Capiz/build.sh` makes a third one, `build/try/Capiz Test.app`, to try things in. It keeps its data in
+`HS_BUILD_ONLY=try ./Capiz/build.sh` makes a third one, `build/try/Capiz Dev Build.app`, to try things in. It keeps its data in
 `data/try` and does not use your real Hermes. The agent in its Code section still has your full rights.
 `HS_BUILD_ONLY=chat-try ./Capiz/build.sh` makes the same kind of copy for Chat, `build/chat-try/Capiz Chat Test.app`, with its data in
 `data/chat-try`.

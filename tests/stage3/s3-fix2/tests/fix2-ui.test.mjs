@@ -99,7 +99,8 @@ test('M4: the CSS uses the tuned marks (with their old values as fallbacks) and 
 
 // ---------- matrix-b M1, M2 (Swift) ----------
 test('matrix-b M1/M2: the title bar shows no text of its own (macOS still gets the chat name); quick-ask hints use the secondary label colour', () => {
-  const mwc = read('Sources/App/MainWindowController.swift');
+  // The DEV BUILD tab of the copy to try things in stands between #if HS_DEV and #endif: the everyday app has none of it.
+  const mwc = read('Sources/App/MainWindowController.swift').replace(/#if HS_DEV\n[\s\S]*?#endif\n/g, '');
   assert.ok(!/NSTextField|hs\.title/.test(mwc), 'no label in the toolbar, so no capsule around it');
   assert.match(mwc, /window\?\.title = title\.isEmpty \? "Capiz" : title\n\s+window\?\.subtitle = subtitle\n/);
   assert.match(mwc, /\[Item\.sidebar, Item\.newChat, \.flexibleSpace, Item\.search, Item\.settings\]/);

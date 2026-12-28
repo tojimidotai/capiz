@@ -98,6 +98,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
         buildContent()
         attach(initialWebView)
+        #if HS_DEV
+        if DevCode.isTryCopy { DevTag.hang(in: window) }
+        #endif
         restoreFrame()
     }
 
@@ -748,3 +751,33 @@ extension NSColor {
         self.init(srgbRed: r, green: g, blue: b, alpha: a)
     }
 }
+
+#if HS_DEV
+/// The copy to try things in looks like the everyday app, so its window says what it is: a small tab at the top edge, over everything
+/// else. Clicks go through it.
+private final class DevTag: NSView {
+    static func hang(in window: NSWindow) {
+        guard let content = window.contentView else { return }
+        let tag = DevTag(), label = NSTextField(labelWithString: "DEV BUILD")
+        tag.wantsLayer = true
+        tag.layer?.backgroundColor = NSColor(srgbRed: 1, green: 0.62, blue: 0.04, alpha: 1).cgColor
+        tag.layer?.cornerRadius = 6
+        tag.layer?.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        label.font = .systemFont(ofSize: 10, weight: .heavy)
+        label.textColor = NSColor(srgbRed: 0.13, green: 0.07, blue: 0.25, alpha: 1)
+        for view in [tag, label] { view.translatesAutoresizingMaskIntoConstraints = false }
+        tag.addSubview(label)
+        content.addSubview(tag)
+        NSLayoutConstraint.activate([
+            tag.topAnchor.constraint(equalTo: content.topAnchor),
+            tag.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            label.leadingAnchor.constraint(equalTo: tag.leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: tag.trailingAnchor, constant: -10),
+            label.topAnchor.constraint(equalTo: tag.topAnchor, constant: 1),
+            label.bottomAnchor.constraint(equalTo: tag.bottomAnchor, constant: -2),
+        ])
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+#endif
