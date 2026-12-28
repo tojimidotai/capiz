@@ -38,10 +38,18 @@ struct PhoneTailscale {
         guard isName(name), !login.isEmpty, login.utf8.allSatisfy({ (33...126).contains($0) }) else { return .failure(.strange) }
 
         let host = "\(name):\(publicPort)", tcp = (serve["TCP"] as? [String: Any])?[String(publicPort)] as? [String: Any]
-        let web = (serve["Web"] as? [String: Any])?[host] as? [String: Any], handlers = web?["Handlers"] as? [String: Any]
-        let ours = tcp?.count == 1 && (tcp?["HTTPS"] as? Bool) == true && handlers?.count == 1 && (handlers?["/"] as? [String: Any]).map { $0.count == 1 && $0["Proxy"] as? String == target } == true
+        let web = (serve["Web"] as? [String: Any])?[host], ours = isPlain(tcp) && isOurs(web, target)
+        // The Mac had another name when Capiz made the entry: it is Capiz's all the same, and leads nowhere now.
+        let old = (serve["Web"] as? [String: Any] ?? [:]).filter { $0.key.hasSuffix(":\(publicPort)") }.values
+        let left = web == nil && !old.isEmpty && isPlain(tcp) && old.allSatisfy { isOurs($0, target) }
         let funnel = (serve["AllowFunnel"] as? [String: Any])?.contains { $0.key.hasSuffix(":\(publicPort)") && ($0.value as? Bool) != false } ?? false
-        return .success(PhoneNet(name: name, login: login, way: ours ? .ours : tcp == nil && web == nil ? .none : .other, open: funnel))
+        return .success(PhoneNet(name: name, login: login, way: ours ? .ours : (tcp == nil && web == nil) || left ? .none : .other, open: funnel))
+    }
+    private static func isPlain(_ tcp: [String: Any]?) -> Bool { tcp?.count == 1 && tcp?["HTTPS"] as? Bool == true }
+    /// Everything at this address leads to Capiz, and nothing else is there.
+    private static func isOurs(_ web: Any?, _ target: String) -> Bool {
+        guard let handlers = (web as? [String: Any])?["Handlers"] as? [String: Any], handlers.count == 1, let only = handlers["/"] as? [String: Any] else { return false }
+        return only.count == 1 && only["Proxy"] as? String == target
     }
 
     static func isName(_ name: String) -> Bool {
@@ -49,7 +57,7 @@ struct PhoneTailscale {
             && name.utf8.allSatisfy { (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 46 }
     }
 
-    /// The one entry: this port of the Mac's own Tailscale name leads to Capiz. After a click and a question in Capiz's window.
+    /// The one entry: this port of the Mac's own Tailscale name leads to Capiz. The first time after a click and a question in Capiz's window.
     func connect() async -> Bool { await run(["serve", "--bg", "--https=\(PhoneTailscale.publicPort)", target], seconds: 30)?.status == 0 }
     func disconnect() async -> Bool { await run(["serve", "--https=\(PhoneTailscale.publicPort)", "off"], seconds: 15)?.status == 0 }
 

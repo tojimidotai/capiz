@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// The first look at every request, before anything of Capiz is touched. Tailscale puts the names into the headers and takes away what a sender wrote there
 /// himself. Pure, any thread.
@@ -72,6 +72,7 @@ final class PhoneHub {
         case taken                          // its port leads somewhere else
         case open                           // Funnel is on: closed until it is off
         case busy                           // another Capiz has the port on this Mac
+        case stranger                       // something else has it
         case tailscale(PhoneNetProblem)
         case failed
     }
@@ -83,15 +84,23 @@ final class PhoneHub {
     private(set) var state = State.off { didSet { if state != oldValue { onChange() } } }
     private(set) var net: PhoneNet?
     private var server: PhoneServer?, door: PhoneDoor?
+    private var held: PhoneServer?                  // answers nobody, and keeps the port as long as the entry in Tailscale may still lead there
     private var views: [PhoneOutlet] = []           // the oldest one first
     private var round = 0                           // counts the looks, so that a late answer changes nothing
     private var looked: TimeInterval = 0
-    private var timer: Timer?, awake: NSObjectProtocol?, busyAwake = false
+    private var timer: Timer?, awake: NSObjectProtocol?
+    private(set) var busyAwake = false              // this Mac does not go to sleep by itself
     private var paces: [String: PhonePace] = [:]
+    private var mayAdd = false                      // the entry in Tailscale, once for each time that this is turned on: if somebody takes it away later, it stays away
+    private var adding: Task<Bool, Never>?, leaving: Task<Void, Never>?
+    var isCapiz: (Int) -> Bool = PhoneHub.isCapiz
     var onChange: () -> Void = {}
 
+    /// A phone can come in, or will again by itself: then Capiz goes on when its window is closed.
+    var isNeeded: Bool { access.on && !access.phones.isEmpty && [.on, .looking, .tailscale(.off)].contains(state) }
     /// What the phone opens. nil: it can't yet.
     var address: String? { state == .on ? net.map { "https://\($0.name):\(PhoneTailscale.publicPort)/" } : nil }
+    var port: Int { tailscale.port }
     /// Phones that have the page open now.
     var here: Set<String> { Set(views.map(\.phone)) }
 
@@ -108,31 +117,54 @@ final class PhoneHub {
     // MARK: - On and off
 
     /// Capiz has started: on again if it was on.
-    func begin() { if access.on { look() } }
+    func begin() { if access.on { mayAdd = true; look() } }
 
     func turn(_ on: Bool) {
         guard access.turn(on) else { return }
-        if on { look() } else { close(.off) }
+        if on { mayAdd = true; look() } else { leave() }
     }
 
-    func endAll() { close(.off) }
+    /// Capiz quits: the entry in Tailscale goes with it, for which this waits a moment.
+    func endAll() {
+        leave()
+        guard let leaving else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached { await leaving.value; done.signal() }
+        if done.wait(timeout: .now() + 4) == .timedOut { Log.error("phone: the entry in Tailscale could not be taken away in time") }
+    }
 
-    private func close(_ state: State) {
+    /// First nobody comes in any more, then the entry goes, and only then the port is free. Otherwise another program could sit down where the phone looks for Capiz.
+    private func leave() {
+        let adding = self.adding, before = leaving, tailscale = self.tailscale
+        close()
+        guard let held else { return }
+        self.held = nil
+        leaving = Task.detached {
+            await before?.value
+            _ = await adding?.value
+            if case .success(let seen) = await tailscale.look(), seen.way == .ours { _ = await tailscale.disconnect() }
+            held.stop()
+        }
+    }
+
+    private func close() {
         round += 1
         timer?.invalidate()
         timer = nil
-        shut()
+        shut(holding: true)
         if let awake { ProcessInfo.processInfo.endActivity(awake) }
         (awake, busyAwake) = (nil, false)
-        self.state = state
+        state = .off
     }
 
     /// Nobody can come in from here on, and whoever was in is out.
-    private func shut() {
-        server?.stop()
+    private func shut(holding: Bool = false) {
+        if let server { server.mute(); held = server }
+        if !holding { held?.stop(); held = nil }
         (server, door) = (nil, nil)
         for view in views { bridge.center.remove(view) }
         views = []
+        stayAwake()
         access.dropCode()
     }
 
@@ -142,44 +174,87 @@ final class PhoneHub {
         round += 1
         looked = clock()
         let mine = round
-        if server == nil { state = .looking }
+        if state == .off { state = .looking }
         Task { @MainActor in
+            await leaving?.value
             let found = await tailscale.look()
             guard mine == round, access.on else { return }
             decide(found)
         }
     }
 
-    private func decide(_ found: Result<PhoneNet, PhoneNetProblem>) {
-        let next: State
-        switch found {
-        case .failure(let problem): (net, next) = (nil, .tailscale(problem))
-        case .success(let seen):
-            net = seen
-            next = seen.open ? .open : seen.way == .ours ? .on : seen.way == .none ? .way : .taken
+    @MainActor private func decide(_ found: Result<PhoneNet, PhoneNetProblem>) {
+        guard case .success(let seen) = found else {
+            if case .failure(let problem) = found { (net, state) = (nil, .tailscale(problem)) }
+            shut(holding: true)
+            again(Limit.again)
+            return
         }
-        guard next == .on, let net else { shut(); state = next; again(Limit.again); return }
-        let wanted = PhoneDoor(host: "\(net.name):\(PhoneTailscale.publicPort)", login: net.login)
-        if door != wanted {
-            shut()
-            let files = self.files, server = PhoneServer { [weak self] request, line in
-                if let no = wanted.refuses(request) { line.answer(no) }
-                else if request.method == "GET" { line.answer(files.answer(request.path)) }
-                else { DispatchQueue.main.async { if let self { self.take(request, line, wanted) } else { line.end() } } }
-            }
-            do { _ = try server.start(port: UInt16(tailscale.port)) } catch {
-                Log.error("phone: could not listen (\(error))")
-                state = error as? PhoneServer.Problem == .busy ? .busy : .failed
-                again(Limit.again)
-                return
-            }
-            (self.server, door) = (server, wanted)
-            // Without a window macOS would slow Capiz down, and the phone would wait.
-            if awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Chat on the owner's phone") }
-            Log.info("phone: on")
+        net = seen
+        let adds = seen.way == .none && !seen.open && mayAdd && access.agreed
+        guard !seen.open, seen.way == .ours || adds else {
+            shut(holding: seen.way == .ours)
+            state = seen.open ? .open : seen.way == .none ? .way : .taken
+            again(Limit.again)
+            return
         }
+        guard opens(seen) else {
+            // The phone would find a stranger where it looks for Capiz.
+            if state == .stranger, seen.way == .ours {
+                mayAdd = true
+                Log.error("phone: another program has the port, so the entry in Tailscale was taken away")
+                Task { _ = await tailscale.disconnect() }
+            }
+            again(Limit.again)
+            return
+        }
+        if adds { Task { @MainActor in _ = await add() }; return }
+        mayAdd = false
         state = .on
         again(Limit.look)
+    }
+
+    /// Listens for this name and this owner. False: `state` says why not.
+    private func opens(_ net: PhoneNet) -> Bool {
+        let wanted = PhoneDoor(host: "\(net.name):\(PhoneTailscale.publicPort)", login: net.login)
+        if server != nil, door == wanted { return true }
+        shut()
+        let files = self.files, server = PhoneServer(door: { wanted.refuses($0) }) { [weak self] request, line in
+            if request.method == "GET" { line.answer(files.answer(request.path)); return }
+            // Read here and not on the main thread, which all of Capiz shares.
+            guard request.body.count <= (request.path == "/api/call" ? PhoneHTTP.body : 4096) else { line.answer(.error("bad_request", 413)); return }
+            guard let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] else { line.answer(.error("bad_request", 400)); return }
+            DispatchQueue.main.async { if let self { self.take(request, body, line, wanted) } else { line.end() } }
+        }
+        do { _ = try server.start(port: UInt16(tailscale.port)) } catch {
+            Log.error("phone: could not listen (\(error))")
+            state = error as? PhoneServer.Problem != .busy ? .failed : isCapiz(tailscale.port) ? .busy : .stranger
+            return false
+        }
+        (self.server, door) = (server, wanted)
+        // Without a window macOS would slow Capiz down, and the phone would wait.
+        if awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Chat on the owner's phone") }
+        Log.info("phone: on")
+        return true
+    }
+
+    /// The entry in Tailscale, when Capiz listens already. False: Tailscale did not take it.
+    @MainActor private func add() async -> Bool {
+        mayAdd = false
+        round += 1
+        let mine = round, tailscale = self.tailscale, task = Task.detached { await tailscale.connect() }
+        adding = task
+        let done = await task.value
+        adding = nil
+        guard mine == round, access.on else { return done }
+        if done { look() } else { shut(); state = .way; again(Limit.again) }
+        return done
+    }
+
+    /// The port belongs to Capiz itself, which can be open twice (the Dev Build beside the everyday one). What other users of this Mac run is not seen, and so it is none.
+    private static func isCapiz(_ port: Int) -> Bool {
+        let owners = ListenerOwner.listeners(on: port)
+        return !owners.isEmpty && owners.allSatisfy { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier?.hasPrefix("app.capiz.mac") == true }
     }
 
     private func again(_ seconds: TimeInterval) {
@@ -189,17 +264,15 @@ final class PhoneHub {
         self.timer = timer
     }
 
-    /// After the owner's click and his yes.
+    /// After the owner's click and his yes. False: Tailscale did not take the entry. What else can be wrong stands in the window.
     @MainActor func connect() async -> Bool {
-        guard access.on, state == .way else { return false }
-        let done = await tailscale.connect()
-        look()
-        return done
-    }
-    /// Takes the entry out of Tailscale again, only if it is Capiz's own.
-    @MainActor func disconnect() async -> Bool {
-        guard case .success(let seen) = await tailscale.look(), seen.way == .ours else { return false }
-        return await tailscale.disconnect()
+        guard access.on else { return true }
+        await leaving?.value
+        guard case .success(let seen) = await tailscale.look(), access.on, !seen.open, seen.way == .none else { look(); return true }
+        access.agree()
+        net = seen
+        guard opens(seen) else { again(Limit.again); return true }
+        return await add()
     }
 
     // MARK: - What comes in
@@ -210,9 +283,8 @@ final class PhoneHub {
         return pace.takes(clock())
     }
 
-    private func take(_ request: PhoneRequest, _ line: PhoneLine, _ door: PhoneDoor) {
+    private func take(_ request: PhoneRequest, _ body: [String: Any], _ line: PhoneLine, _ door: PhoneDoor) {
         guard self.door == door else { line.end(); return }
-        guard let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] else { line.answer(.error("bad_request", 400)); return }
         do {
             switch request.path {
             case "/api/pair":

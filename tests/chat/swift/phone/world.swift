@@ -8,8 +8,10 @@ let NAME = "mac.tail0abc.ts.net", HOST = "\(NAME):8444", ME = "owner@example.com
 final class FakeTailscale: CodeRunning {
     static let ours: [String: Any] = ["TCP": ["443": ["HTTPS": true], "8444": ["HTTPS": true]],
                                       "Web": ["\(NAME):443": ["Handlers": ["/": ["Proxy": "http://127.0.0.1:9119"]]], HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:PORT"]]]]]
-    var state = "Running", login = ME, serve = FakeTailscale.ours, port = 0, commands: [[String]] = []
-    func run(_ job: CodeJob) async -> CodeJobResult {
+    var state = "Running", login = ME, refuses = false, serve = FakeTailscale.ours, port = 0, commands: [[String]] = []
+    private let one = NSLock()          // Capiz asks two things at once
+    func run(_ job: CodeJob) async -> CodeJobResult { one.withLock { answer(job) } }
+    private func answer(_ job: CodeJob) -> CodeJobResult {
         commands.append(job.arguments)
         func say(_ value: Any, _ before: String = "") -> CodeJobResult {
             CodeJobResult(output: Data((before + text(value).replacingOccurrences(of: "PORT", with: String(port))).utf8), status: 0, cut: false, timedOut: false)
@@ -18,7 +20,10 @@ final class FakeTailscale: CodeRunning {
         case ["status", "--json"]:
             return say(["BackendState": state, "Self": ["DNSName": "\(NAME).", "UserID": 7], "User": ["7": ["LoginName": login], "8": ["LoginName": "guest@example.com"]]], "Warning: client version differs\n")
         case ["serve", "status", "--json"]: return say(serve)
-        case ["serve", "--bg", "--https=8444", "http://127.0.0.1:\(port)"]: serve = FakeTailscale.ours; return say([:])
+        case ["serve", "--bg", "--https=8444", "http://127.0.0.1:\(port)"]:
+            if refuses { return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false) }
+            serve = FakeTailscale.ours
+            return say([:])
         case ["serve", "--https=8444", "off"]: serve = [:]; return say([:])
         default: return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false)
         }
@@ -62,7 +67,7 @@ final class FakeTailscale: CodeRunning {
 
 /// A free port of this Mac.
 func freePort() -> Int {
-    let server = PhoneServer { _, _ in }
+    let server = PhoneServer(door: { _ in nil }) { _, _ in }
     let port = try! server.start(port: 0)
     server.stop()
     return Int(port)
@@ -163,4 +168,12 @@ final class Phone: @unchecked Sendable {
     func call(_ op: String, _ body: [String: Any] = [:], _ change: [String: String?] = [:]) async -> Reply? {
         await ask(port, "POST", "/api/call", ["op": op, "body": body] as [String: Any], ["Authorization": "Bearer \(pass)", "X-Capiz-Page": page].merging(change) { $1 })
     }
+}
+
+/// Nobody is answered, and no other program can listen there.
+func closed(_ port: Int) async -> Bool {
+    guard await ask(port, "GET", "/")?.status == nil else { return false }
+    let other = PhoneServer(door: { _ in nil }) { _, line in line.end() }
+    guard (try? other.start(port: UInt16(port))) == nil else { other.stop(); return false }
+    return true
 }

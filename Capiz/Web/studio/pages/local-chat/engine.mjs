@@ -107,6 +107,7 @@ const AGAIN_MS = 1000;
 const EARLY_MAX = 1200;
 /** `chat.set` takes a draft once a second. */
 const DRAFT_MS = 1000;
+const SURE_MS = 20_000;
 
 const byId = (list, id) => list.find((entry) => entry.id === id);
 const without = (list, gone) => { for (let i = list.length - 1; i >= 0; i -= 1) if (gone(list[i])) list.splice(i, 1); };
@@ -193,7 +194,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     putChat(snapshot.chat);
     state.open = makeOpen(snapshot.chat.id, snapshot, here(snapshot.chat.id));
     // What was typed a moment ago is newer than what Capiz knew when it wrote this.
-    const typed = [waiting, flying].find((draft) => draft?.chat === snapshot.chat.id);
+    const typed = [waiting, flying, asked].find((draft) => draft?.chat === snapshot.chat.id);
     if (typed) state.open.draft = typed.text;
     for (const key of PARTS) note({ key });
   }
@@ -215,6 +216,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
   let timer = null;
   let sent = -Infinity;
   let flying = null;                   // the same, on its way to Capiz
+  let asked = null;                    // the same, on its way as a question: Capiz gets it as a draft again only if the question did not arrive
   function forgetDraft() { waiting = null; clearTimer(timer); timer = null; }
   function flushDraft() {
     if (!waiting) return;
@@ -224,7 +226,8 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     // It is only a draft: the next letter sends it again.
     const mine = { chat, text };
     flying = mine;
-    send('chat.set', { chat, draft: text }).catch(() => {}).then(() => { if (flying === mine) flying = null; });
+    // On the phone the way to Capiz can break: then it waits for the next hello.
+    send('chat.set', { chat, draft: text }).catch((error) => { if (error.message === 'away' && flying === mine) waiting ??= mine; }).then(() => { if (flying === mine) flying = null; });
   }
   /** What stands in the field of the open chat, as often as it changes. It is sent once a second, and before another chat opens. */
   function saveDraft(text) {
@@ -311,10 +314,13 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     seq = null;
     if (greeting) { again = true; return; }
     const wait = greeted + AGAIN_MS - now();
-    if (wait > 0) setTimer(start, wait); else void start();
+    if (wait > 0) setTimer(() => start(), wait); else void start();
   }
 
+  let greets = 0;
   async function greet() {
+    greets += 1;
+    const mine = greets;
     seq = null;
     early = [];
     greeted = now();
@@ -322,10 +328,12 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     let hello;
     try {
       hello = await send('chat.hello');
+      if (mine !== greets) return;
       const chats = [...hello.chats];
       for (const key of ['omlx', 'key', 'prefs', 'voice', 'window']) state[key] = hello[key];
       state.chats = chats;
     } catch (error) {
+      if (mine !== greets) return;
       state.phase = 'failed';
       state.error = error.message;
       note({ all: true });
@@ -340,16 +348,39 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     for (const batch of late) if (batch?.seq > hello.seq) push(batch);
     // Its failure is not news: the chat is gone, and then nothing is open any more.
     if (state.open) await open({ chat: state.open.id }).catch(() => {});
+    if (mine !== greets) return;
+    if (waiting) timer ??= setTimer(flushDraft, DRAFT_MS);
+    unsure?.();
   }
   const door = { push };
-  function start() {
+  /** anew: the way to Capiz is another one (phone.mjs). A hello that still runs belongs to the old one, and Capiz tells nothing before it has heard one. */
+  function start({ anew = false } = {}) {
     target.__hsLocalChat = door;
-    greeting ??= greet().finally(() => {
-      greeting = null;
-      if (again) { again = false; missed(); }
-    });
+    if (anew) { greeting = null; again = false; }
+    if (!greeting) {
+      const mine = greet().finally(() => {
+        if (greeting !== mine) return;
+        greeting = null;
+        if (again) { again = false; missed(); }
+      });
+      greeting = mine;
+    }
     return greeting;
   }
+  /**
+   * The way to Capiz broke while a question was on it (only on the phone). Whether it arrived stands in the chat, as soon as Capiz can be asked again.
+   * Without this the question would look as if it was not sent, and be asked twice.
+   */
+  let unsure = null;
+  const arrived = ({ chat, text }, before) => new Promise((resolve) => {
+    const end = (answer) => { clearTimer(patience); unsure = null; resolve(answer); };
+    const patience = setTimer(() => end(null), SURE_MS);
+    unsure = () => {
+      const messages = here(chat)?.messages ?? [];
+      const at = messages.findIndex((message) => message.role === 'user' && !before.has(message.id) && message.text.trim() === text.trim());
+      end(at < 0 ? null : { question: messages[at].id, answer: messages[at + 1]?.id ?? '' });
+    };
+  });
 
   // ---------- what the answers say ----------
   const taken = (answer, { chat }, before) => {
@@ -388,13 +419,23 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
       const before = new Map(told);
       const body = PREPARE[name]?.(payload) ?? payload;
       // A draft that is still waiting must not come back after its question was sent.
-      if (name === 'send' && waiting?.chat === body.chat) { clearTimer(timer); timer = null; }
+      if (name === 'send' && waiting?.chat === body.chat) { asked = waiting; forgetDraft(); }
       if (name === 'send' && flying?.chat === body.chat) flying = null;
+      const mine = asked;
+      const known = name === 'send' ? new Set(here(body.chat)?.messages.map((message) => message.id)) : null;
       let answer;
       try { answer = await send(`chat.${command}`, body); } catch (error) {
-        if (name === 'send' && waiting?.chat === body.chat) timer ??= setTimer(flushDraft, DRAFT_MS);
-        throw error;
+        answer = known && error.message === 'away' ? await arrived(body, known) : null;
+        if (!answer) {
+          if (name === 'send' && mine && asked === mine) {
+            asked = null;
+            waiting ??= mine;
+            timer ??= setTimer(flushDraft, DRAFT_MS);
+          }
+          throw error;
+        }
       }
+      if (name === 'send' && asked === mine) asked = null;
       answered[name]?.(answer, body, before);
       return answer;
     }];

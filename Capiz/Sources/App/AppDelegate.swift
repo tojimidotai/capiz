@@ -329,7 +329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if let program = AppPaths.devEnvironment("CAPIZ_PHONE_TAILSCALE") { tailscale.programs = [program] }
         let hub = PhoneHub(access: PhoneAccess(folder: AppPaths.dataDirectory.appendingPathComponent("phone", isDirectory: true)),
                            files: PhoneFiles(root: AppPaths.webRoot, manifest: WebManifest.files, matches: WebIntegrity.matches), tailscale: tailscale, bridge: bridge)
-        AppLifetime.shared.staysForPhone = { [weak hub] in hub?.access.on == true }
+        AppLifetime.shared.staysForPhone = { [weak hub] in hub?.isNeeded == true }
         (phone, phoneWindow) = (hub, PhoneWindowController(hub))
         hub.begin()
     }

@@ -3,7 +3,7 @@
 //   const line = createLine({ keys: keyStore(indexedDB), onPage, onBatch, onState });
 //   await line.begin();                      // 'new': this phone has to be paired first
 //   await line.pair(code, name);             // rejects with an Error whose message is a code: code_wrong, code_gone, too_many, away
-//   await line.call('chat.open', { chat });  // like HSNative.call in the main page
+//   await line.call('chat.open', { chat });  // as the bridge of the main page does it
 //
 // The phone makes a pair of keys. The private one can't be read, not even by this page, and never leaves the phone. With it the phone signs a number that
 // Capiz made up a moment ago, and gets a pass for some hours, which stands in no file and in no cookie. One request stays open: through it Capiz says what
@@ -43,6 +43,18 @@ export function keyStore(db) {
     } finally { base.close(); }
   }
   return { get: () => run('readonly', (store) => store.get('me')), set: (value) => run('readwrite', (store) => store.put(value, 'me')) };
+}
+
+/**
+ * Did the owner type this address himself? As on the Mac (ChatMessage.own): what he pasted is a stranger's text, and if nobody knows, only a short line counts
+ * as typed. Then a link of the model to the same address opens without a question.
+ */
+export function isTyped({ role, text, pasted = [], mine = false }, url) {
+  if (role !== 'user' || (!pasted.length && !mine && (text.length > 300 || /\n/.test(text)))) return false;
+  const short = url.replace(/\/$/, '');
+  // The longest first, so that nothing of it is left if a shorter one is a part of it.
+  const own = [...pasted].sort((a, b) => b.length - a.length).reduce((left, piece) => (piece ? left.replaceAll(piece, '\n') : left), text);
+  return own.split(/\s+/).map((word) => word.replace(/^[<>()[\]"'.,;!?]+|[<>()[\]"'.,;!?]+$/g, '')).some((word) => word === url || word === short);
 }
 
 /** "abcd efgh" → "ABCDEFGH", without what no code has. */
@@ -188,8 +200,21 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
   const watch = web.setInterval?.(() => { if (page && now() - heard > SILENT_MS) drop(); }, 10_000);
 
   // ---------- commands ----------
+  let hellos = 0;
+  // Each command is a request of its own, and one can overtake another: a draft must not arrive after the question that was made of it.
+  let drafts = Promise.resolve();
   async function call(command, payload = {}) {
+    if (command === 'chat.send') await drafts;
+    const answer = carry(command, payload);
+    if (command === 'chat.set') drafts = Promise.allSettled([drafts, answer]);
+    return answer;
+  }
+  async function carry(command, payload) {
+    if (command === 'chat.hello') hellos += 1;
+    const turn = hellos;
     for (let tries = 0; ; tries += 1) {
+      // The page has said hello anew meanwhile, on a newer line.
+      if (command === 'chat.hello' && turn !== hellos) throw fail('away');
       // After a new line `chat.hello` comes first: until then Capiz does not know what this page wants to hear.
       const mine = await (command === 'chat.hello' ? until(() => page, Infinity) : until(() => known === page && page));
       try {

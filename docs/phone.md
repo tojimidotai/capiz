@@ -14,13 +14,15 @@ iPhone (Safari or the Home Screen)
 
 Every request has to pass all of these, and each is enough to be refused.
 
-1. **The way.** The listener is bound to 127.0.0.1 only. Capiz looks at Tailscale before it opens the port, every 10 minutes, and when a phone signs in: with no entry of its own, with an entry of somebody else, with Funnel on for this port, or with Tailscale off, the port is closed.
-2. **The door** (`PhoneDoor`). The exact host name with its port, the login of the owner of this Mac as Tailscale wrote it, no Funnel header; for commands also the exact origin, a request of the page itself, and a header that no form can send.
+1. **The way.** The listener is bound to 127.0.0.1 only. Capiz looks at Tailscale before it opens the port, every 10 minutes, and when a phone signs in: with no entry of its own, with an entry of somebody else, with Funnel on for this port, or with Tailscale off, nobody is answered. While the entry may still lead here, Capiz keeps the port taken all the same, so that no other program can sit down there and pass for Capiz.
+2. **The door** (`PhoneDoor`). The exact host name with its port, the login of the owner of this Mac as Tailscale wrote it, no Funnel header; for commands also the exact origin, a request of the page itself, and a header that no form can send. It looks as soon as the first part of a request is there: a stranger is refused before the rest of it is waited for. Unfinished requests have 5 seconds for the first part and 15 for all of it, and only 32 places, where the oldest one makes way.
 3. **The key** (`PhoneAccess`). Being in the tailnet is not enough: the phone has to be paired. Its key (ECDSA P-256) is made on the phone and cannot be read out there. Capiz keeps only the public half, in `phone/access.json` (0600). Pairing needs the code that the Mac shows: 8 letters, one phone, 10 minutes, five tries.
 4. **The pass.** The phone signs a number that is good once and for a minute, together with the address. It gets a pass for 12 hours, which Capiz knows only as a hash and only until it quits.
 5. **The list** (`ChatRule.phone`). The commands a phone may use: read, ask, stop, try again, choose a model, web search on or off, rename, and delete only a chat that is not saved. Not: files of the Mac, the clipboard, keys, other apps, the microphone, windows.
 
-A phone is removed in the same window. Its lines end at once. One that was not used for 90 days is forgotten.
+A phone is removed in the same window. Its lines end at once. One that was not used for 90 days is forgotten. Turning off and removing work even when nothing can be stored: then `access.json` goes, and Capiz starts without any phone.
+
+When Capiz's window is closed, Capiz goes on in the menu bar as long as a paired phone can use it.
 
 ## The page
 
@@ -29,15 +31,18 @@ A phone is removed in the same window. Its lines end at once. One that was not u
 - Only the files of an allowlist are served, each checked against the manifest of the build (`PhoneFiles`), under a path that changes with every build.
 - The policy allows scripts and connections only to its own address: no frames, no forms, no other servers.
 - A link that the model wrote shows its whole address before it opens, as on the Mac.
+- When the network breaks, the page says hello anew on the next line and asks for the whole chat again. Words that were typed meanwhile are sent then. If it broke while a question was on its way, the page looks whether the question is in the chat before it gives the words back, so that nothing is asked twice.
 - The phone keeps the key, the size of the letters, and Safari's copy of the page. No chats.
 
 ## What it cannot protect from
 
 Somebody who holds the unlocked phone; a program that runs on this Mac as its owner, which can read the chats anyway; and whoever controls the owner's Tailscale account together with a paired phone.
 
+If Capiz is killed, it can't take its entry in Tailscale away. Until it is opened again, the address leads to a port where nobody listens. If another program sits there when Capiz comes back, Capiz takes the entry away and says so.
+
 ## Tailscale
 
-One entry, added by the "Connect…" button after a question, and nothing else is ever changed:
+One entry, and nothing else is ever changed. The first time, the "Connect…" button adds it after a question. From then on it exists only while the phone is turned on and Capiz is open: Capiz takes it away when the owner turns this off or quits, and adds it again when it is on. If somebody else takes it away meanwhile, Capiz leaves it so and asks again.
 
     tailscale serve --bg --https=8444 http://127.0.0.1:48444
     tailscale serve --https=8444 off          # takes away only this one

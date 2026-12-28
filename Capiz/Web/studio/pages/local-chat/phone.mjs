@@ -9,7 +9,7 @@ import { createDress } from './dress.mjs';
 import { createEngine, linkOf } from './engine.mjs';
 import { mountWith } from './index.mjs';
 import { GROUP, findMarks, judgeMark, shortName } from './marks.mjs';
-import { createLine, keyStore, plainCode } from './phone-line.mjs';
+import { createLine, isTyped, keyStore, plainCode } from './phone-line.mjs';
 import strings from './strings.mjs';
 
 kit.registerIcons({
@@ -62,8 +62,7 @@ async function copy({ text, message }) {
 function isKnown(url) {
   const { open } = engine.state;
   if (open?.sources.some((source) => source.url === url)) return true;
-  const short = url.replace(/\/$/, '');
-  return Boolean(open?.messages.some((message) => message.role === 'user' && message.text.split(/\s+/).map((word) => word.replace(/^[<>()[\]"'.,;!?]+|[<>()[\]"'.,;!?]+$/g, '')).some((word) => word === url || word === short)));
+  return Boolean(open?.messages.some((message) => isTyped(message, url)));
 }
 function openLink(url) {
   if (!linkOf(url)) return { opened: false };
@@ -176,7 +175,7 @@ const bar = h('div', { class: 'hs-phone-bar', role: 'status', hidden: true }, ki
 let late = null;
 const line = createLine({
   keys: keyStore(indexedDB),
-  onPage: () => { if (page) void engine.start(); else mounting ??= mount(); },
+  onPage: () => { if (page) void engine.start({ anew: true }); else mounting ??= mount(); },
   onBatch: (batch) => window.__hsLocalChat?.push({ ...batch, events: batch.events?.map((event) => (event.t === 'prefs' ? { ...event, prefs: mine(event.prefs) } : event)) }),
   onState: show,
 });

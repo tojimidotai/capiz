@@ -101,7 +101,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         onOff.action = #selector(turn(_:))
         onOff.setAccessibilityLabel("Chat on your phone")
         onOff.setContentHuggingPriority(.required, for: .horizontal)
-        return row([sign, words, onOff], 14, .top)
+        return wide(row([sign, words, NSView(), onOff], 14, .top))
     }
 
     /// What is wrong and what helps, or that all is well: the colour, the words, the button.
@@ -112,15 +112,16 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         case .on:
             let here = hub.access.phones.filter { hub.here.contains($0.id) }.map(\.name)
             (colour, title, note, button) = (.systemGreen, here.isEmpty ? "Ready" : "\(ListFormatter.localizedString(byJoining: here)) \(here.count == 1 ? "is" : "are") connected",
-                                             "It works while Capiz is open and this Mac is awake. When you close the window, Capiz stays in the menu bar.", nil)
+                                             "It works while Capiz is open and this Mac is awake.\(hub.access.phones.isEmpty ? "" : " When you close the window, Capiz stays in the menu bar.")", nil)
         case .way:
             (colour, title) = (.systemOrange, "One step is missing")
-            note = "Tailscale has to pass your phone on to Capiz. That adds one entry to Tailscale on this Mac. Your other entries stay as they are."
+            note = "Tailscale has to pass your phone on to Capiz. That is one entry in Tailscale on this Mac, only while this is on. Your other entries stay as they are."
             button = self.button("Connect…", #selector(connect(_:)), main: true)
         case .taken: (colour, title, note, button) = (.systemOrange, "Port \(PhoneTailscale.publicPort) of Tailscale is in use", "Something else on this Mac is reached there. Capiz leaves it alone, so the phone can’t come in.", nil)
         case .open:
             (colour, title, note, button) = (.systemRed, "Closed: Funnel is on", "With Tailscale Funnel the whole internet could reach this port. Capiz lets nobody in until Funnel is off for port \(PhoneTailscale.publicPort).", nil)
         case .busy: (colour, title, note, button) = (.systemOrange, "Another Capiz has the phone", "Turn it off there first. Then this one goes on by itself.", nil)
+        case .stranger: (colour, title, note, button) = (.systemRed, "Another program has Capiz’s port", "It isn’t Capiz, so your phone is not led there. Capiz goes on by itself when port \(hub.port) of this Mac is free.", nil)
         case .tailscale(.missing): (colour, title, note, button) = (.systemOrange, "Tailscale isn’t on this Mac", "Install the Tailscale app and sign in, here and on your phone.", nil)
         case .tailscale(.off): (colour, title, note, button) = (.systemOrange, "Tailscale is off", "Turn it on. Then Capiz goes on by itself.", nil)
         case .tailscale(.strange): (colour, title, note, button) = (.systemOrange, "Tailscale gave no clear answer", "Capiz tries again by itself. It needs a Mac that is signed in to Tailscale with your own account.", nil)
@@ -131,10 +132,12 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         dot.layer?.backgroundColor = colour.cgColor
         dot.layer?.cornerRadius = 4.5
         NSLayoutConstraint.activate([dot.widthAnchor.constraint(equalToConstant: 9), dot.heightAnchor.constraint(equalToConstant: 9)])
-        let holder = NSStackView(views: [dot])
-        holder.edgeInsets = NSEdgeInsets(top: 4, left: 0, bottom: 0, right: 0)
+        dot.translatesAutoresizingMaskIntoConstraints = false
+        let holder = NSView()
+        holder.addSubview(dot)
+        NSLayoutConstraint.activate([holder.widthAnchor.constraint(equalToConstant: 9), holder.heightAnchor.constraint(equalToConstant: 14), dot.bottomAnchor.constraint(equalTo: holder.bottomAnchor)])
         let room = Self.inner - 21 - (button == nil ? 0 : 110)
-        return row([holder, column([text(title, 13, .medium)] + (note.isEmpty ? [] : [text(note, 12, color: .secondaryLabelColor, width: room)]), 2)] + (button.map { [$0] } ?? []), 12, .top)
+        return wide(row([holder, column([text(title, 13, .medium)] + (note.isEmpty ? [] : [text(note, 12, color: .secondaryLabelColor, width: room)]), 2), NSView()] + (button.map { [$0] } ?? []), 12, .top))
     }
 
     private func pairing() -> NSView {
@@ -159,7 +162,11 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
                             step("3", "Open Capiz on the Home Screen. If it asks for the code, type this one:"), typed, left, button("Cancel", #selector(cancel(_:)))], 9)
         return row([picture, steps], 20, .top)
     }
-    private func step(_ number: String, _ words: String) -> NSView { row([text(number, 12, .semibold, color: .controlAccentColor), text(words, 12, width: 190)], 8, .firstBaseline) }
+    private func step(_ number: String, _ words: String) -> NSView {
+        let sign = text(number, 12, .semibold, color: .controlAccentColor)
+        sign.widthAnchor.constraint(equalToConstant: 12).isActive = true
+        return row([sign, text(words, 12, width: 190)], 6, .firstBaseline)
+    }
 
     private func phones() -> NSView {
         column([text("Paired phones", 12, .semibold, color: .secondaryLabelColor)] + hub.access.phones.map { phone in
@@ -168,9 +175,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
             remove.setAccessibilityLabel("Remove \(phone.name)")
             let seen = hub.here.contains(phone.id) ? "Open now" : "Last used " + Self.date(phone.seen)
             let words = column([text(phone.name, 13, .medium), text("\(seen) · Paired \(Self.date(phone.paired))", 11, color: .secondaryLabelColor)], 1)
-            let line = row([words, NSView(), remove], 10, .centerY)
-            line.widthAnchor.constraint(equalToConstant: Self.inner).isActive = true
-            return line
+            return wide(row([words, NSView(), remove], 10, .centerY))
         }, 10)
     }
 
@@ -206,7 +211,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         guard !asking, let net = hub.net else { return }
         asking = true
         ConfirmPrompt.ask(window: window, title: "Add one entry to Tailscale?",
-                          message: "https://\(net.name):\(PhoneTailscale.publicPort) will lead to Capiz on this Mac. Only devices in your own Tailscale can open it, not the internet, and Capiz lets in only phones that you pair.",
+                          message: "https://\(net.name):\(PhoneTailscale.publicPort) will lead to Capiz on this Mac. Only devices in your own Tailscale can open it, not the internet, and Capiz lets in only phones that you pair. Capiz takes the entry away when you turn this off or quit, and adds it again when it is on.",
                           confirmTitle: "Add Entry", kind: "phone-connect") { [weak self] yes in
             guard let self else { return }
             guard yes else { self.asking = false; return }
@@ -248,11 +253,11 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         (stack.orientation, stack.alignment, stack.spacing) = (.horizontal, align, space)
         return stack
     }
+    private func wide(_ view: NSView) -> NSView { view.widthAnchor.constraint(equalToConstant: Self.inner).isActive = true; return view }
     private func line() -> NSView {
         let line = NSBox()
         line.boxType = .separator
-        line.widthAnchor.constraint(equalToConstant: Self.inner).isActive = true
-        return line
+        return wide(line)
     }
 
     /// Sharp squares: made larger by whole numbers.

@@ -52,6 +52,11 @@ enum PhoneHTTP {
         return .whole(request)
     }
 
+    /// The first part alone, as soon as it is there: who asks for what. nil: not all there yet, or not readable.
+    static func start(_ data: Data) -> PhoneRequest? {
+        data.prefix(head).range(of: Data("\r\n\r\n".utf8)).flatMap { try? readHead(data[data.startIndex..<$0.lowerBound]).get() }
+    }
+
     private struct Bad: Error { var status = 400 }
 
     private static func readHead(_ data: Data) -> Result<PhoneRequest, Bad> {
@@ -139,12 +144,13 @@ struct PhoneAnswer {
 
 /// One connection with one request. Everything on the queue of the server.
 final class PhoneLine {
-    static let readSeconds = 15.0, writeSeconds = 60.0
+    static let headSeconds = 5.0, readSeconds = 15.0, writeSeconds = 60.0
 
     fileprivate var onEnd: () -> Void = {}
+    fileprivate var isWaiting: Bool { !asked && !ended }     // nothing whole has come yet
     private var onGone: () -> Void = {}
     private let io: DispatchIO, queue: DispatchQueue
-    private var data = Data(), asked = false, answered = false, ended = false
+    private var data = Data(), knows = false, asked = false, answered = false, ended = false
     private var flying = 0                      // pieces that are not out yet
     private var deadline: DispatchWorkItem?
 
@@ -155,19 +161,29 @@ final class PhoneLine {
         io.setLimit(highWater: 64 << 10)
     }
 
-    fileprivate func start(_ take: @escaping (PhoneRequest, PhoneLine) -> Void) {
-        limit(PhoneLine.readSeconds)
+    /// `door` is asked once, before anything else of the request is waited for: a stranger keeps no place here by sending half of it.
+    fileprivate func start(_ door: @escaping (PhoneRequest) -> PhoneAnswer?, _ take: @escaping (PhoneRequest, PhoneLine) -> Void) {
+        limit(PhoneLine.headSeconds)
+        let refuses = { [weak self] (request: PhoneRequest) -> Bool in
+            guard let self, !self.knows else { return false }
+            self.knows = true
+            guard let no = door(request) else { self.limit(PhoneLine.readSeconds); return false }
+            (self.asked, self.data) = (true, Data())
+            self.answer(no)
+            return true
+        }
         io.read(offset: 0, length: Int.max, queue: queue) { [weak self] done, more, error in
             guard let self, !self.ended else { return }
             if let more, !more.isEmpty, !self.asked {
                 self.data.append(contentsOf: more)
                 switch PhoneHTTP.read(self.data) {
-                case .more: break
+                case .more: if !self.knows, let request = PhoneHTTP.start(self.data) { _ = refuses(request) }
                 case .bad(let status):
                     self.asked = true
                     SecurityLog.note("phone", "refused a request that could not be read (\(status))")
                     self.answer(.error("bad_request", status))
                 case .whole(let request):
+                    if refuses(request) { break }
                     (self.asked, self.data) = (true, Data())
                     self.limit(PhoneLine.writeSeconds)
                     take(request, self)
@@ -247,15 +263,18 @@ final class PhoneLine {
 /// The only listener of Capiz. It takes connections of this Mac alone, and it is there only while the owner has turned the phone on.
 final class PhoneServer {
     enum Problem: Error, Equatable { case busy, failed(Int32) }
-    static let connections = 96
+    static let connections = 96, waiting = 32
 
     private let queue = DispatchQueue(label: "app.capiz.phone")
     private var source: DispatchSourceRead?
     private var lines: [ObjectIdentifier: PhoneLine] = [:]
-    /// On the queue of the server.
-    private let take: (PhoneRequest, PhoneLine) -> Void
+    private struct Fresh { weak var line: PhoneLine? }
+    private var fresh: [Fresh] = []                 // the oldest one first
+    private var isDeaf = false
+    /// Both on the queue of the server. `door` sees only the first part of a request; `take` gets the whole one, and only what the door has let through.
+    private let door: (PhoneRequest) -> PhoneAnswer?, take: (PhoneRequest, PhoneLine) -> Void
 
-    init(_ take: @escaping (PhoneRequest, PhoneLine) -> Void) { self.take = take }
+    init(door: @escaping (PhoneRequest) -> PhoneAnswer?, _ take: @escaping (PhoneRequest, PhoneLine) -> Void) { (self.door, self.take) = (door, take) }
 
     /// 0: any free port. Gives the port.
     func start(port: UInt16) throws -> UInt16 {
@@ -286,6 +305,9 @@ final class PhoneServer {
         return real.port
     }
 
+    /// Every connection ends, and new ones are closed at once. The port stays taken, so that nobody else sits down there.
+    func mute() { queue.sync { isDeaf = true; for line in Array(lines.values) { line.end() } } }
+
     /// Every connection ends with it. Afterwards the port is free.
     func stop() {
         source?.cancel()
@@ -299,15 +321,19 @@ final class PhoneServer {
             var peer = sockaddr_in(), size = socklen_t(MemoryLayout<sockaddr_in>.size)
             let socket = withUnsafeMutablePointer(to: &peer) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.accept(listener, $0, &size) } }
             guard socket >= 0 else { return }
-            guard peer.sin_addr.s_addr == INADDR_LOOPBACK.bigEndian, lines.count < PhoneServer.connections else { close(socket); continue }
+            guard !isDeaf, peer.sin_addr.s_addr == INADDR_LOOPBACK.bigEndian, lines.count < PhoneServer.connections else { close(socket); continue }
             var yes: Int32 = 1
             setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
             setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, &yes, socklen_t(MemoryLayout<Int32>.size))
             _ = fcntl(socket, F_SETFD, FD_CLOEXEC)
+            // Whoever connects and then says nothing makes way for the next one, so that the owner's phone always gets through.
+            fresh.removeAll { $0.line?.isWaiting != true }
+            if fresh.count >= PhoneServer.waiting { fresh.removeFirst().line?.end() }
             let line = PhoneLine(socket, queue), id = ObjectIdentifier(line)
             lines[id] = line
+            fresh.append(Fresh(line: line))
             line.onEnd = { [weak self] in self?.lines[id] = nil }
-            line.start(take)
+            line.start(door, take)
         }
     }
 

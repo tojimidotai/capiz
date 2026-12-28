@@ -24,7 +24,7 @@ final class PhoneAccess {
         static let challengeSeconds = 60.0, passSeconds = 12 * 3600.0, passes = 40, unusedDays = 90
     }
 
-    private struct Record: Codable { var v = 1; var on = false; var phones: [PhoneDevice] = [] }
+    private struct Record: Codable { var v = 1; var on = false; var phones: [PhoneDevice] = []; var way: Bool? }
     private struct Code { var hash: Data; var text: String; var until: TimeInterval; var tries = 0 }
     private struct Pass { var phone: String; var login: String; var until: TimeInterval }
 
@@ -55,13 +55,21 @@ final class PhoneAccess {
     var on: Bool { record.on }
     var phones: [PhoneDevice] { record.phones }
 
-    /// False: it could not be stored, and then nothing has changed.
+    /// The owner has said yes to the entry in Tailscale: Capiz adds it when this is turned on, and takes it away when it is turned off or Capiz quits.
+    var agreed: Bool { record.way == true }
+    func agree() {
+        guard !agreed else { return }
+        var next = record
+        next.way = true
+        if !save(next) { record = next }
+    }
+
+    /// False: it could not be stored, and then it stays off. Off works always.
     @discardableResult func turn(_ on: Bool) -> Bool {
         guard on != record.on else { return true }
         var next = record
         next.on = on
-        guard save(next) else { return false }
-        if !on { passes = [:]; code = nil }
+        if on { guard save(next) else { return false } } else { passes = [:]; code = nil; lessen(next) }
         onChange()
         return true
     }
@@ -70,10 +78,17 @@ final class PhoneAccess {
     func remove(_ id: String) {
         var next = record
         next.phones.removeAll { $0.id == id }
-        if !save(next) { record = next }
+        lessen(next)
         passes = passes.filter { $0.value.phone != id }
         onRemoved(id)
         onChange()
+    }
+
+    /// For what takes something away. If the disk is full, the file goes: without it Capiz is off and knows no phone after the next start.
+    private func lessen(_ next: Record) {
+        guard !save(next) else { return }
+        record = next
+        try? FileManager.default.removeItem(at: file)
     }
 
     private func forgetUnused() {

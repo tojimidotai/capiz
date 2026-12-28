@@ -68,6 +68,8 @@ import Foundation
     check(heard.contains("Hello."), "the answer comes over the line")
     check(world.store.path(chat, to: nil).contains { $0.text == "Hello from the phone" }, "it is the same chat as on the Mac")
 
+    same(await ask(port, "POST", "/api/challenge", ["a": String(repeating: "b", count: 5000)])?.status, 413, "nothing large before the pass")
+
     // ---------- what a phone may not ----------
     _ = took()
     for (op, body) in [("chat.copy", ["text": "a"]), ("chat.link", ["chat": chat, "url": "https://example.com/"]), ("chat.save", ["chat": chat]), ("chat.file.pick", ["chat": chat]), ("chat.omlx.open", [:]), ("chat.key.set", ["key": "x"]),
@@ -108,7 +110,8 @@ import Foundation
     // Funnel is turned on by somebody: closed.
     world.tailscale.serve["AllowFunnel"] = [HOST: true]
     hub.look()
-    check(await until { hub.state == .open } && Wire(port) == nil, "open to the internet: nobody comes in")
+    check(await until { hub.state == .open }, "open to the internet")
+    check(await closed(port), "then nobody comes in, and nobody else gets the port")
     world.tailscale.serve["AllowFunnel"] = nil
     hub.look()
     check(await until { hub.state == .on }, "and on again")
@@ -120,32 +123,91 @@ import Foundation
     world.tailscale.login = ME
     world.tailscale.state = "Stopped"
     hub.look()
-    check(await until { hub.state == .tailscale(.off) } && Wire(port) == nil, "without Tailscale it is closed")
+    check(await until { hub.state == .tailscale(.off) }, "without Tailscale")
+    check(await closed(port), "it is closed, and nobody else gets the port while the entry is still there")
     world.tailscale.state = "Running"
     hub.look()
     check(await until { hub.state == .on }, "back")
 
     // Another Capiz has the port.
     let other = PhoneWorld(port: port)
+    other.hub.isCapiz = { _ in true }
     other.hub.begin()
     check(await until { other.hub.state == .busy }, "taken: \(other.hub.state)")
+    check(!other.tailscale.serve.isEmpty, "the way of the other one stays")
     other.hub.endAll()
+    check(!world.tailscale.commands.contains { $0.contains("--bg") || $0.contains("off") || $0.contains("funnel") }, "until here nothing was changed in Tailscale")
 
+    // The page is open, and the way goes away: this Mac may sleep again.
+    check(await second.enter() != nil, "")
+    check(await second.listen(), "a line")
+    check(await until { hub.busyAwake }, "awake for the phone")
+    world.tailscale.state = "Stopped"
+    hub.look()
+    check(await until { hub.state == .tailscale(.off) } && !hub.busyAwake, "it may sleep")
+    world.tailscale.state = "Running"
+    hub.look()
+    check(await until { hub.state == .on }, "on")
+
+    // Off: the entry goes too, and the port is free only after that.
     hub.turn(false)
-    check(hub.state == .off && Wire(port) == nil, "off")
-    check(!world.tailscale.commands.contains { $0.contains("--bg") || $0.contains("off") || $0.contains("funnel") }, "nothing was changed in Tailscale")
+    check(hub.state == .off, "off")
+    same(await ask(port, "GET", page)?.status, nil, "nobody answers from the first moment on")
+    check(await until { world.tailscale.serve.isEmpty && Wire(port) == nil }, "the entry is gone, and then the port is free")
 
     // The entry: added and taken away again, and only if it is ours.
     world.tailscale.serve = [:]
     hub.turn(true)
     check(await until { hub.state == .way } && Wire(port) == nil, "no entry: nothing listens")
+    await seconds(0.2)
+    check(world.tailscale.serve.isEmpty, "and nothing is added before the owner has said yes")
     check(await hub.connect(), "added")
     check(await until { hub.state == .on }, "then it is on")
-    world.tailscale.serve["Web"] = [HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:1"]]]]
-    check(!(await hub.disconnect()), "somebody else's entry stays")
+    hub.turn(false)
+    hub.turn(true)
+    check(await until { hub.state == .on && !world.tailscale.serve.isEmpty }, "off and on at once: the entry is back without another question")
+    world.tailscale.serve = [:]
     hub.look()
-    check(await until { hub.state == .taken } && Wire(port) == nil, "somebody else has the port")
+    check(await until { hub.state == .way } && Wire(port) == nil, "somebody took the entry away")
+    hub.look()
+    await seconds(0.2)
+    check(world.tailscale.serve.isEmpty, "then it stays away")
+    check(await hub.connect(), "")
+    check(await until { hub.state == .on }, "on")
+    let before = world.tailscale.commands.count
+    world.tailscale.serve["Web"] = [HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:1"]]]]
+    hub.look()
+    check(await until { hub.state == .taken } && Wire(port) == nil, "somebody else has the port of Tailscale")
     hub.endAll()
+    check(!world.tailscale.commands[before...].contains { $0.contains("off") || $0.contains("--bg") } && !world.tailscale.serve.isEmpty, "somebody else's entry stays")
+
+    // Capiz quits, or was killed and another program sits down on its port.
+    world.tailscale.serve = [:]
+    hub.turn(false)
+    hub.turn(true)
+    check(await until { hub.state == .on }, "on")
+    hub.endAll()
+    check(world.tailscale.serve.isEmpty && Wire(port) == nil, "after quitting nothing leads here")
+    world.tailscale.serve = FakeTailscale.ours
+    let stranger_ = PhoneServer(door: { _ in nil }) { _, line in line.answer(.error("not_found", 404)) }
+    _ = try? stranger_.start(port: UInt16(port))
+    let next = PhoneWorld(port: port)
+    next.hub.begin()
+    check(await until { next.hub.state == .stranger && next.tailscale.serve.isEmpty }, "the phone is not led to a stranger: \(next.hub.state)")
+    stranger_.stop()
+    next.hub.look()
+    check(await until { next.hub.state == .on && !next.tailscale.serve.isEmpty }, "and to Capiz again as soon as it can be")
+    // Tailscale does not take it.
+    next.hub.turn(false)
+    next.hub.turn(true)
+    check(await until { next.hub.state == .on }, "on")
+    next.tailscale.refuses = true
+    next.tailscale.serve = [:]
+    next.hub.look()
+    check(await until { next.hub.state == .way }, "gone")
+    check(!(await next.hub.connect()), "refused")
+    check(next.hub.state == .way && Wire(port) == nil, "nothing listens then")
+    next.hub.endAll()
 }
 
 /// Many, slow and endless ones.
@@ -180,25 +242,30 @@ import Foundation
     for _ in 0..<14 { tries[await Phone(port).pair("AAAA-AAAA")?.error ?? "", default: 0] += 1 }
     check(tries["too_many", default: 0] >= 4, "guessing is slow: \(tries)")
 
-    // Connections that say nothing take no place from the others for long, and there is an end to their number.
+    // Connections that say nothing: the oldest ones make way, and the owner always gets through.
+    let still = { (wires: [Wire]) in wires.filter { wire in var byte = UInt8(0); return recv(wire.socket, &byte, 1, MSG_DONTWAIT | MSG_PEEK) == -1 && errno == EAGAIN }.count }
     var silent = (0..<140).compactMap { _ in Wire(port) }
-    await seconds(0.3)
-    let alive = silent.filter { wire in var byte = UInt8(0); return recv(wire.socket, &byte, 1, MSG_DONTWAIT | MSG_PEEK) == -1 && errno == EAGAIN }.count
-    check(alive <= PhoneServer.connections && alive > 50, "so many at once: \(alive)")
-    silent = []
-    check(await until { true }, "")
-    await seconds(0.3)
-    same(await ask(port, "GET", "/")?.status, 302, "it still answers")
-    let half = Wire(port)!
-    half.write(Data("POST /api/call HTTP/1.1\r\nContent-Length: 100\r\n\r\n{".utf8))
-    let ended: Bool = await withCheckedContinuation { done in DispatchQueue.global().async {
-        let since = Date()
-        var wait = timeval(tv_sec: 20, tv_usec: 0)
-        setsockopt(half.socket, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
-        _ = half.more()
-        done.resume(returning: Date().timeIntervalSince(since) < 17)
-    } }
-    check(ended, "half a request is let go after 15 seconds")
+    same(await ask(port, "GET", "/")?.status, 302, "it answers beside 140 silent ones")
+    let alive = still(silent)
+    check(alive <= PhoneServer.waiting && alive > 10, "so many at once: \(alive)")
+    // Somebody else of the network sends half a request, over and over: he hears no at once and keeps no place.
+    let half = { (who: String) in Data((["POST /api/call HTTP/1.1"] + good_.merging(["Tailscale-User-Login": who, "Content-Length": "100"]) { $1 }.map { "\($0): \($1)" } + ["", "{"]).joined(separator: "\r\n").utf8) }
+    let guests = (0..<110).compactMap { _ in Wire(port) }
+    for guest in guests { guest.write(half("guest@example.com")) }
+    same(await ask(port, "GET", "/")?.status, 302, "it answers beside 110 halves of a guest")
+    check(await until { still(guests) == 0 }, "and none of them is kept")
+    let no = await withCheckedContinuation { done in DispatchQueue.global().async { let one = Wire(port); one?.write(half("guest@example.com")); done.resume(returning: one.flatMap { Wire.reply($0.all()) }) } }
+    same(no?.status, 403, "no, before the rest was there")
+    // Nobody keeps a place for long: 5 seconds without a word, 15 with half a request of the owner.
+    silent = [Wire(port)!, Wire(port)!]
+    silent[1].write(half(ME))
+    let since = Date()
+    await seconds(4)
+    same(still(silent), 2, "both are still there")
+    check(await until(3) { still(Array(silent.prefix(1))) == 0 }, "the silent one goes: \(Date().timeIntervalSince(since))")
+    same(still(Array(silent.suffix(1))), 1, "half a request has a little longer")
+    await seconds(max(0, 14 + since.timeIntervalSinceNow))
+    check(await until(3) { still(silent) == 0 }, "and goes too: \(Date().timeIntervalSince(since))")
     hub.endAll()
 }
 
