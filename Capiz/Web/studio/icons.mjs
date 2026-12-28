@@ -24,6 +24,7 @@ const GLYPHS = {
   'local-models': '<rect x="4" y="4" width="8" height="8" rx="1.5"/><rect x="6.25" y="6.25" width="3.5" height="3.5" rx=".75"/><path d="M6 1.75V4M8 1.75V4M10 1.75V4M6 12v2.25M8 12v2.25M10 12v2.25M1.75 6H4M1.75 8H4M1.75 10H4M12 6h2.25M12 8h2.25M12 10h2.25"/>',
   more: dot(3.5, 8, 1.1) + dot(8, 8, 1.1) + dot(12.5, 8, 1.1),
   compose: '<path d="M8.25 2.75H4.25a1.5 1.5 0 0 0-1.5 1.5v7.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5v-4"/><path d="M11.9 2.1a1.27 1.27 0 0 1 1.8 1.8L8.3 9.3l-2.35.65.65-2.35z"/>',
+  phone: '<rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 11.75h2"/>',
   settings: '<path d="M2.25 4.75h6.5M12.25 4.75h1.5M2.25 11.25h1.5M7.25 11.25h6.5"/><circle cx="10.5" cy="4.75" r="1.75"/><circle cx="5.5" cy="11.25" r="1.75"/>',
   // Actions
   plus: '<path d="M8 3v10M3 8h10"/>',

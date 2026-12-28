@@ -266,6 +266,7 @@ export default Object.freeze({
   "studio.shell.projectsBusy": "Working",
   "studio.shell.projectsUnread": "Finished, not looked at yet",
   "studio.shell.projectsMore": "Options for {name}",
+  "studio.shell.phoneRow": "Chat on your phone",
   // studio/pages/agents/strings.mjs
   "studio.agents.title": "Team",
   "studio.agents.loadingSubtitle": "Loading…",

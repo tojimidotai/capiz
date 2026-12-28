@@ -276,6 +276,8 @@ export const shell = {
   // The sidebar in Chat and Code until the page has brought its own part
   quietChats: 'Your chats appear here.',
   quietProjects: 'Your projects appear here.',
+  // The row above Models in Chat
+  phoneRow: 'Chat on your phone',
   // The sidebar while Code is open: its projects instead of the chats
   projects: 'Projects',
   projectsNew: 'New project',

@@ -1,6 +1,6 @@
 # Chat on the owner's phone
 
-Capiz can show its Chat to the phone of its owner, through the owner's own Tailscale network. It is off until it is turned on in Capiz > Chat on Your Phone. Agents, Code and Hermes are not part of it.
+Capiz can show its Chat to the phone of its owner, through the owner's own Tailscale network. It is off until it is turned on in the window "Chat on Your Phone": the row above Models in Chat opens it, and the menu Capiz. The page can only open that window, once for each real click; what is done in it stays out of its reach. Agents, Code and Hermes are not part of it.
 
 ```
 iPhone (Safari or the Home Screen)

@@ -952,6 +952,13 @@ function installShell() {
     return row;
   }
 
+  /** Above it in Chat, the only section that the phone has: opens the small window of the Mac, where the owner turns it on and pairs a phone. */
+  function buildPhoneRow() {
+    const open = () => { closeDrawer(); try { globalThis.HSNative?.call?.('phone.show')?.catch?.(() => {}); } catch { /* ignore */ } };
+    return kit.h('button', { class: 'hs-side-item hs-foot-phone', id: 'hsPhoneButton', attrs: { 'aria-haspopup': 'dialog' }, on: { click: open } },
+      kit.h('span', { class: 'hs-icon', attrs: { 'aria-hidden': 'true' } }, kit.icon('phone', { size: 16 })), kit.h('span', { class: 'hs-side-label', text: s('phoneRow') }));
+  }
+
   function navRow(item) {
     const label = kit.h('span', { class: 'hs-side-label', text: pageTitle(item.id) });
     const glyph = kit.h('span', { class: 'hs-icon', attrs: { 'aria-hidden': 'true' } });
@@ -1222,7 +1229,7 @@ function installShell() {
       });
     }
     document.querySelector('#hsSidebar .hs-sidebar-brand')?.after(sections);
-    byId('hsSettingsButton')?.before(buildModelsRow());
+    byId('hsSettingsButton')?.before(buildPhoneRow(), buildModelsRow());
     renderCurrent(core.current());
     renderReadOnlyBrand();
     revealCurrent();
@@ -1759,6 +1766,7 @@ function installShell() {
     for (const { text, page } of state.sections.values()) text.textContent = pageTitle(page);
     renderHolders();
     state.drawModels();
+    document.querySelector('#hsPhoneButton .hs-side-label')?.replaceChildren(s('phoneRow'));
     for (const mounted of state.mounted.values()) mounted.projects?.texts?.();
     renderBanner();
   });

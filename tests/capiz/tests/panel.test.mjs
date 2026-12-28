@@ -255,6 +255,24 @@ describe('the panel', { skip, concurrency: 2 }, () => {
     assert.deepEqual(got.chat, [1, ['new-in-section']]);
   });
 
+  test('Chat on your phone at the foot: only in Chat, above Models, and it asks the Mac for its window and nothing else', async () => {
+    const got = await look(`
+      const s = await stage({ width: 220 });
+      const row = $('#hsPhoneButton'), label = row.querySelector('.hs-side-label');
+      const out = { next: row.nextElementSibling.id, text: label.textContent, says: row.getAttribute('aria-haspopup'), seen: [] };
+      for (const page of ['chat', 'local-chat', 'models', 'code', 'inbox', 'local-chat']) { await s.router.go(page); await drawn(200); out.seen.push(seen(row)); }
+      out.fits = label.scrollWidth <= label.clientWidth;
+      const box = row.getBoundingClientRect(), below = $('#hsModelsButton').getBoundingClientRect();
+      out.even = [box.left === below.left, box.height === below.height, box.bottom <= below.top];
+      s.told.length = 0;
+      await demoClick(row); await drawn(100);
+      return { ...out, told: s.told.filter(([op]) => op.startsWith('phone')), page: root.dataset.hsSection };`);
+    assert.deepEqual([got.next, got.text, got.says], ['hsModelsButton', 'Chat on your phone', 'dialog']);
+    assert.deepEqual(got.seen, [false, true, true, false, false, true]);
+    assert.deepEqual([got.fits, got.even], [true, [true, true, true]]);
+    assert.deepEqual([got.told, got.page], [[['phone.show', null]], 'chat']);
+  });
+
   test('Models at the foot: in every section, above Settings, with what answers on this Mac or how far a download is', async () => {
     const got = await look(`
       const STATES = ${JSON.stringify(STATES)};

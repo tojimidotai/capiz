@@ -331,6 +331,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                            files: PhoneFiles(root: AppPaths.webRoot, manifest: WebManifest.files, matches: WebIntegrity.matches), tailscale: tailscale, bridge: bridge)
         AppLifetime.shared.staysForPhone = { [weak hub] in hub?.isNeeded == true }
         (phone, phoneWindow) = (hub, PhoneWindowController(hub))
+        // The row in the side panel. It opens the window and nothing more: what can be done there stays out of the page's reach.
+        self.bridge.extraHandlers["phone.show"] = { [weak self] _, reply in
+            // One click, one time: typing doesn't count, and a click that was used is used up.
+            guard UserIntent.takeActivation(5) else { SecurityLog.note("phone", "refused phone.show without a click"); reply(false, nil); return }
+            self?.showPhone(nil)
+            reply(true, nil)
+        }
         hub.begin()
     }
 
