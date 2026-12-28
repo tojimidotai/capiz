@@ -30,6 +30,11 @@ export const WINDOW_COMMANDS = Object.freeze([
   'hello', 'open', 'set', 'send', 'again', 'more', 'stop', 'copy', 'link', 'file.pick', 'file.paste', 'file.remove', 'file.picture', 'file.page',
   'web.page', 'web.picture', 'voice.listen', 'voice.stop', 'voice.read', 'voice.quiet', 'window.set', 'window.main', 'omlx.find',
 ]);
+/** All that the page on the owner's phone may ask for (ChatRule.phone in ChatTypes.swift). `copy` and `link` are done on the phone itself (phone-line.mjs). */
+export const PHONE_COMMANDS = Object.freeze([
+  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'find', 'file.page', 'file.picture', 'file.use', 'file.remove',
+  'web.page', 'web.picture', 'omlx.find', 'omlx.load', 'prefs.set',
+]);
 const actionName = (command) => command.replace(/\.([a-z])/g, (_, letter) => letter.toUpperCase());
 
 /** What the button of an error does (section 8): a command, or something that the page does itself. */
@@ -40,9 +45,13 @@ const HELP = Object.freeze({
   web_busy: 'chat.again', web_none: 'chat.again', web_setup: 'chat.omlx.open', web_full: 'chat.omlx.open', page_none: 'chat.link', page_kind: 'chat.link',
   voice_load: 'chat.voice.load', offline: 'page:again', no_space: 'page:again',
 });
-/** null: the text says it all. In a small window what it may not do itself becomes "chat.window.main" (the button "Open in Capiz"). */
-export function helpOf(code, { small = false } = {}) {
+/**
+ * null: the text says it all. In a small window what it may not do itself becomes "chat.window.main" (the button "Open in Capiz"). On the phone
+ * nothing can be done about what only this Mac can do.
+ */
+export function helpOf(code, { small = false, phone = false } = {}) {
   const does = Object.hasOwn(HELP, code) ? HELP[code] : null;
+  if (phone && does) return does.startsWith('page:') || does === 'chat.link' || PHONE_COMMANDS.includes(does.slice(5)) ? does : null;
   if (!small || !does) return does;
   // There is no choice of models in the window either.
   const here = does.startsWith('page:') ? does !== 'page:model' : WINDOW_COMMANDS.includes(does.slice(5));

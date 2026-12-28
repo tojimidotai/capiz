@@ -27,7 +27,7 @@ const monthName = (time) => {
 };
 
 export function create(parts) {
-  const { kit, h, t, fmt, engine, act, go } = parts;
+  const { kit, h, t, fmt, engine, act, go, phone } = parts;
   const { state } = engine;
   const failed = tell(parts);
   const query = searchOf(engine);
@@ -78,15 +78,16 @@ export function create(parts) {
       { id: 'rename', title: t('listRename'), onSelect: () => rename(chat, holder) },
       chat.temporary ? { id: 'keep', title: t('pageKeep'), onSelect: () => keepChat(parts, chat.id) }
         : { id: 'pin', title: t(chat.pinned ? 'listUnpin' : 'listPin'), onSelect: () => act.set({ chat: chat.id, pinned: !chat.pinned }).catch(failed) },
-      { separator: true },
-      { id: 'window', title: t('listWindow'), onSelect: () => act.windowOpen({ chat: chat.id }).catch(failed) },
-      { id: 'save', title: t('listSave'), onSelect: () => act.save({ chat: chat.id }).catch(failed) },
+      ...(phone ? [] : [
+        { separator: true },
+        { id: 'window', title: t('listWindow'), onSelect: () => act.windowOpen({ chat: chat.id }).catch(failed) },
+        { id: 'save', title: t('listSave'), onSelect: () => act.save({ chat: chat.id }).catch(failed) },
+      ]),
       { separator: true },
       { id: 'larger', title: t('listLarger'), enabled: size >= 0 && size < SIZES.length - 1, onSelect: sized(1) },
       { id: 'smaller', title: t('listSmaller'), enabled: size > 0, onSelect: sized(-1) },
-      { separator: true },
-      // Capiz asks first, with a question of the Mac. A temporary chat goes at once.
-      { id: 'delete', title: t(chat.temporary ? 'pageErase' : 'listDelete'), onSelect: () => remove(chat, holder) },
+      // Capiz asks first, with a question of the Mac, so on the phone only a temporary chat can go: it goes at once.
+      ...(phone && !chat.temporary ? [] : [{ separator: true }, { id: 'delete', title: t(chat.temporary ? 'pageErase' : 'listDelete'), onSelect: () => remove(chat, holder) }]),
     ];
   }
   async function openMenu(holder, event) {

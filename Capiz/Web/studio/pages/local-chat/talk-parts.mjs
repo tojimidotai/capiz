@@ -62,7 +62,7 @@ export function show(node, on) { if (node.hidden === on) node.hidden = !on; }
 /** Words of an element, touched only when they change, so that a selection in them stays. */
 export function say(node, text) { if (node.textContent !== text) node.textContent = text; }
 
-export function createShared({ kit, h, t, fmt, engine, act, go, small, mac = null }) {
+export function createShared({ kit, h, t, fmt, engine, act, go, small, phone = false, mac = null }) {
   kit.registerIcons(ICONS);
   const { icon } = kit;
 
@@ -128,7 +128,9 @@ export function createShared({ kit, h, t, fmt, engine, act, go, small, mac = nul
   function help(code, at = {}) {
     const mine = (own() && OWN[code]) || (other() && OTHER[code]);
     // The small window has no command of the set-up, no choice of models and no other pages. The main page has the button.
-    const does = !mine ? helpOf(code, { small }) : small && ['setup.engine.start', 'page:models', 'page:model'].includes(mine[0]) ? 'chat.window.main' : mine[0];
+    // Neither has the phone, and it can't open Capiz here either.
+    const onMac = phone && mine && ['setup.engine.start', 'page:models'].includes(mine[0]);
+    const does = onMac ? null : !mine ? helpOf(code, { small, phone }) : small && ['setup.engine.start', 'page:models', 'page:model'].includes(mine[0]) ? 'chat.window.main' : mine[0];
     const { chat, message, question, file, address, model, language } = at;
     const run = {
       'chat.window.main': () => act.windowMain(),

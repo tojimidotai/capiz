@@ -14,7 +14,7 @@ const TYPING = 3000;
 const NOTHING = Object.freeze({ text: '', parts: [] });
 
 export function create(parts) {
-  const { kit, h, t, fmt, engine, act, go, small, mac } = parts;
+  const { kit, h, t, fmt, engine, act, go, small, phone, mac } = parts;
   const { state } = engine;
   const shared = createShared(parts);
   const { icon } = shared;
@@ -47,7 +47,8 @@ export function create(parts) {
   } } }, icon('globe', { size: 14 }), h('span', { text: t('composerWeb') }), h('i'));
   const stop = h('button', { class: 'hs-lc-stop', title: t('composerStopTitle'), hidden: true, on: { click: () => halt() } }, icon('stop', { size: 12 }), h('span', { text: t('composerStop') }));
   const send = h('button', { class: 'hs-lc-send', title: t('composerSend'), aria: { label: t('composerSend') }, on: { click: () => { void submit(); } } }, icon('send', { size: 16 }));
-  const idle = h('div', { class: 'hs-lc-tools' }, plus, mic, web);
+  // Files and the microphone are those of the Mac. On the phone its keyboard writes down what somebody says.
+  const idle = h('div', { class: 'hs-lc-tools' }, phone ? null : plus, phone ? null : mic, web);
   const row = h('div', { class: 'hs-lc-comp-row' }, idle, voice.row, small ? null : place, h('span', { class: 'hs-lc-grow' }), voice.stop, stop, send);
   const card = h('div', { class: 'hs-lc-comp', role: 'group', aria: { label: t('composerName') }, dataset: { hsDrop: 'local-chat' } }, top, lines, tray.el, field, voice.words, row);
   const passing = h('p', { class: 'hs-lc-passing-note', hidden: true }, icon('local-chat:temporary', { size: 14 }), h('span', { text: t('composerTemporary') }));
@@ -338,7 +339,7 @@ export function create(parts) {
     banner.classList.toggle('is-calm', Boolean(off?.busy));
     if (off) {
       const words = h('div', null, h('b', { text: t(off.words, { name }) }), h('p', { text: [off.note && t(off.note, { name }), t('composerOffNote')].filter(Boolean).join(' ') }),
-        off.engines && !small ? kit.button({ label: t('buttonEngine'), kind: 'plain', size: 'small', className: 'hs-lc-off-instead', onClick: () => mac.open() }).el : null,
+        off.engines && mac ? kit.button({ label: t('buttonEngine'), kind: 'plain', size: 'small', className: 'hs-lc-off-instead', onClick: () => mac.open() }).el : null,
         off.instead ? kit.button({ label: t('composerOffInstead'), kind: 'plain', size: 'small', className: 'hs-lc-off-instead', onClick: () => { instead = true; draw(state, null); } }).el : null);
       banner.replaceChildren(h('div', { class: ['hs-lc-off-sign', !off.busy && 'is-warn'] }, off.busy ? kit.spinner({ size: 16 }) : icon('plug', { size: 18 })), words,
         ...(off.help ? [kit.button({ label: off.help.label, kind: 'primary', onClick: off.help.run }).el] : []));
@@ -496,7 +497,8 @@ export function create(parts) {
   function keydown(event) {
     // A key that belongs to an input method (Japanese, Chinese) is none for the field.
     if (event.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Enter' && !event.shiftKey && !event.altKey) { event.preventDefault(); void submit(); }
+    // On a phone there is no other key for a new line, and the button to send is beside it.
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !phone) { event.preventDefault(); void submit(); }
     else if (event.key === 'Escape' && editing) {
       event.preventDefault();
       event.stopPropagation();

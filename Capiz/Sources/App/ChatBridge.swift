@@ -25,6 +25,8 @@ final class ChatBridge {
     /// The owner clicked or typed a moment ago.
     var isHere: () -> Bool = { UserIntent.recent(ChatLimit.clickSeconds) }
     private(set) var look = ChatLook()
+    /// The page on the phone looks like the main one too.
+    var onLook: (ChatLook) -> Void = { _ in }
     private var deskBusy = false
 
     init(center: ChatCenter, desk: ChatDesk) { self.center = center; self.desk = desk }
@@ -47,12 +49,16 @@ final class ChatBridge {
                 guard let chat = outlet.chat else { throw ChatError(.not_now) }         // it is being closed
                 guard let own = ChatRule.fromWindow(command, body, chat: chat) else { throw ChatError(.bad_request) }
                 accepted = own
+            } else if outlet.isPhone {
+                guard ChatRule.fromPhone(command, body) else { throw ChatError(.bad_request) }
+                accepted = body
             } else {
                 guard ChatRule.accepts(command, body, window: false) else { throw ChatError(.bad_request) }
                 accepted = body
             }
             // Now, not in the task: a click belongs to the command that came right after it.
-            switch ChatRule.gate(command, accepted) {
+            // Nobody clicks on this Mac for the phone. It was paired by hand, and it has the shorter list.
+            switch outlet.isPhone ? .none : ChatRule.gate(command, accepted) {
             case .none: break
             case .here: guard isHere() else { throw ChatError(.need_click) }
             case .click: guard takeClick() else { throw ChatError(.need_click) }
@@ -99,14 +105,17 @@ final class ChatBridge {
         let chat = v.text("chat"), message = v.text("message"), file = v.text("file"), over = outlet.isWindow ? outlet.chat : nil
         switch command {
         case "chat.hello":
-            let window = over.map { ChatWindowInfo(chat: $0, front: windows?.isInFront($0) ?? false, look: look) }
+            let window = outlet.isPhone ? ChatWindowInfo(chat: "", front: false, look: look) : over.map { ChatWindowInfo(chat: $0, front: windows?.isInFront($0) ?? false, look: look) }
             return try center.hello(outlet, window: window, active: !readOnly()).json
         case "chat.open": return try center.open(outlet, v.may("chat"), message: v.may("message"))?.json ?? NSNull()
         case "chat.new": return try center.newChat(web: v.flag("web") ?? false, temporary: v.flag("temporary") ?? false).json
         case "chat.set":
             return try center.set(chat, .init(title: v.may("title"), pinned: v.flag("pinned"), model: v.may("model"), thinking: v.may("thinking"), web: v.flag("web"),
                                               temporary: v.flag("temporary"), draft: v.may("draft")), from: outlet).json
-        case "chat.delete": return ["removed": try await delete(chat)]
+        case "chat.delete":
+            // The question before it stands on this Mac. A temporary chat goes without one.
+            if outlet.isPhone, try center.existing(chat).temporary != true { throw ChatError(.not_now) }
+            return ["removed": try await delete(chat)]
         case "chat.send":
             let ids = try center.send(chat, v.text("text"), files: v.files, pasted: v.pasted, mine: v.mine, replace: v.may("replace"), from: outlet)
             return ["question": ids.question, "answer": ids.answer]
@@ -194,6 +203,7 @@ final class ChatBridge {
         case "chat.look":
             look = v.look
             windows?.dress(look)
+            onLook(look)
             return ["taken": true]
         default: throw ChatError(.bad_request)
         }

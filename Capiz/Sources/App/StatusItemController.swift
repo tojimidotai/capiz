@@ -42,7 +42,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Called when the settings, the window state or `app.status` change.
     func refresh() {
         let lifetime = AppLifetime.shared
-        shown = lifetime.settings.menuBarIconShown(windowOpen: lifetime.windowOpen)
+        shown = lifetime.windowOpen ? lifetime.settings.menuBarIconShown(windowOpen: true) : lifetime.effectiveOnClose != "quit"
         model = currentModel()
         guard isReal else { return }
         if shown { installItem() } else { removeItem() }
@@ -68,7 +68,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func updateButton() {
         guard let item = statusItem else { return }
         // While Capiz runs on after the window closes, the icon is the only way back: it can't be dragged away.
-        item.behavior = AppLifetime.shared.settings.onClose == "quit" ? [.removalAllowed] : []
+        item.behavior = AppLifetime.shared.effectiveOnClose == "quit" ? [.removalAllowed] : []
         item.button?.image = Self.icon(model.icon)
         item.button?.toolTip = model.tooltip
         item.button?.setAccessibilityLabel(model.tooltip)
@@ -80,7 +80,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let lifetime = AppLifetime.shared
         let settings = lifetime.settings
         var options = StatusMenuModel.Options()
-        options.studioOpen = lifetime.pageAlive || lifetime.settings.onClose != "menubar" || lifetime.windowOpen
+        options.studioOpen = lifetime.pageAlive || lifetime.effectiveOnClose != "menubar" || lifetime.windowOpen
         options.chatNames = settings.menuChatNames
         options.hotkeyDisplay = HotkeyService.shared.menuDisplay
         options.mutedUntil = settings.mutedUntil
@@ -95,7 +95,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// The menu is about to open (and the harness's `statusmenu`): in menu bar mode, one fresh check of Hermes.
     func willOpen(completion: (() -> Void)? = nil) {
         let lifetime = AppLifetime.shared
-        guard lifetime.settings.onClose == "menubar", !lifetime.pageAlive, !lifetime.windowOpen, let gatewayCheck else {
+        guard lifetime.effectiveOnClose == "menubar", !lifetime.pageAlive, !lifetime.windowOpen, let gatewayCheck else {
             model = currentModel()
             completion?()
             return

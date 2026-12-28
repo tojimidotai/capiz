@@ -44,7 +44,15 @@ grep -q 'code?.endAll()' AppDelegate.swift && grep -q 'code?.pageReleased()' App
 chat=(Chat*.swift); chatPage="${SRC:h:h}/Web/studio/pages/local-chat"
 grep -nE 'Process\(\)|posix_spawn|evaluateJavaScript|(data|webSocket|download|upload)Task\(with|WKWebsiteDataStore.default|UserDefaults' ${chat:#ChatWeb.swift} ChatWeb.swift | grep -v '^[^:]*:[0-9]*: *//' && bad "Chat: a program, a page script, or a way out that is not one of its two" || ok "Chat: no programs, no page scripts, no other way out"
 only_in 'NWConnection(' ChatWeb.swift "Chat: connections to the internet"
-only_in 'NWListener' "Chat: nothing in Capiz listens on a port of its own"
+only_in 'NWListener' "Chat: no listener of the system, which would be open to the whole network"
+# "Chat" on the owner's phone is the only thing that listens, only on 127.0.0.1, and only `tailscale serve` leads to it (docs/phone.md).
+phone=(Phone*.swift)
+[[ "$(grep -lE '\blisten\([A-Za-z]+, [0-9]+\)' *.swift)" == PhoneServer.swift && $(grep -c 'sin_addr.s_addr = ' PhoneServer.swift) == 1 ]] && grep -qE 'address.sin_addr.s_addr = INADDR_LOOPBACK.bigEndian( |$)' PhoneServer.swift \
+  && ! grep -nE '\bINADDR_ANY\b|AF_INET6|0\.0\.0\.0|in6addr' $phone | grep -v '// 127.0.0.1. Never INADDR_ANY.$' && ok "Phone: one listener, and only on 127.0.0.1" || bad "Phone: something listens where it must not"
+! grep -nE '"funnel"|--funnel|"--set-path|"reset"|"--yes' $phone && [[ $(grep -c '"serve"' PhoneTailscale.swift) == 3 ]] && ok "Phone: Tailscale's Funnel is never turned on, and nothing but the one entry is changed" || bad "Phone: Tailscale is told more than it should be"
+! grep -nE '\b(Gateway[A-Z][A-Za-z]*|ControlSocket|NetworkProxy|WebSocketBridge|NativeBridge|CodeCenter|CodeBridge|HERMES_HOME|hermesFolderRoots|OmlxClient)\b|Process\(\)|posix_spawn|evaluateJavaScript|URLSession' $phone | grep -v ': *//' && ok "Phone: knows only Chat, not Hermes and not Code" || bad "Phone: names more than Chat"
+awk '/func fromPhone/{ on=1 } on && /phone\[/{ n++ } END{exit !n}' ChatTypes.swift && grep -q 'ChatRule.fromPhone(' ChatBridge.swift && ok "Phone: only the commands of its own list" || bad "Phone: the list of commands is not asked"
+[[ $(grep -c 'CAPIZ_PHONE_' *.swift | awk -F: '{n+=$2} END{print n}') == $(grep -c 'AppPaths.devEnvironment("CAPIZ_PHONE_' AppDelegate.swift) ]] && ok "Phone: test switches only in dev builds" || bad "Phone: a test switch is in the release build"
 grep -nE '\b(Gateway[A-Z][A-Za-z]*|ControlSocket|NetworkProxy|WebSocketBridge|HERMES_HOME|hermesFolderRoots)\b' $chat && bad "Chat names a part of Hermes" || ok "Chat: names nothing of Hermes"
 awk '/func [A-Za-z]/{dev=0} /DevHarness.isEnabled/{dev=1} /NS(Open|Save)Panel\(\)|NSWorkspace.shared.(open|activate)/{ if (!dev) bad=1; n++ } END{exit !(n >= 5 && !bad)}' ChatBridge.swift && ok "Chat: panels, Finder and other apps are dev-guarded" || bad "Chat: a panel or another app is not dev-guarded"
 awk '/SFSpeech[A-Za-z]*Request\(/{ want=NR } /requiresOnDeviceRecognition = true/{ if (want && NR==want+1) { want=0; n++ } } /requiresOnDeviceRecognition = false/{ bad=1 } END{exit !(n && !want && !bad)}' ChatVoice.swift && ok "Chat: speech is recognised on this Mac only" || bad "Chat: speech could go to Apple"

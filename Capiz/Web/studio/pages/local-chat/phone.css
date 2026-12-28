@@ -1,0 +1,103 @@
+/* Capiz › Chat on the owner's phone (phone.mjs): the frame for a small screen, and what a finger needs. Loaded last. The look itself is that of the Mac.
+   1 frame · 2 head · 3 drawer · 4 fingers · 5 first visit · 6 line */
+
+/* ---------- 1. Frame ---------- */
+html.hs-phone { height: 100%; overflow: hidden; background: var(--hermes-app-bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html.hs-phone body { position: fixed; inset: 0; width: 100%; min-width: 0; height: 100%; margin: 0; overflow: hidden; background: var(--hermes-app-bg); }
+/* The rail and the sidebar of the main page are not here, so what is centered is centered on the whole width. */
+html.hs-studio.hs-phone { --hs-sidebar-current: 0px !important; }
+html.hs-phone .hs-phone-app { position: absolute; top: var(--phone-top, 0); left: 0; display: flex; box-sizing: border-box; width: 100%; height: var(--phone-height, 100dvh); overflow: hidden; background: var(--hermes-app-bg); color: var(--hs-text); }
+html.hs-phone .hs-phone-page { position: relative; flex: 1 1 0; min-width: 0; height: 100%; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+html.hs-phone.has-keyboard .hs-phone-page { padding-bottom: 0; }
+html.hs-phone.has-keyboard .hs-lc-dock { padding-bottom: 8px; }
+
+/* ---------- 2. Head ---------- */
+html.hs-phone .hs-lc-head { gap: 2px; height: 50px; padding: 3px 6px; }
+html.hs-phone .hs-lc .hs-lc-head-title { flex: 1 1 0; min-width: 0; overflow: hidden; padding: 0 4px; font: 600 16px/1.3 var(--hs-font); text-align: center; text-overflow: ellipsis; white-space: nowrap; outline: none; }
+html.hs-phone .hs-lc-head-tools { display: flex; flex: none; gap: 2px; }
+html.hs-phone .hs-lc .hs-lc-head .hs-lc-tool { width: 40px; height: 40px; padding: 0; border-radius: 12px; }
+html.hs-phone .hs-lc .hs-lc-head .hs-lc-tool > span:not(.hs-k-icon) { display: none; }
+html.hs-phone .hs-lc .hs-lc-head .hs-lc-tool.hs-phone-tool { position: relative; width: 44px; height: 44px; color: var(--hs-text); }
+html.hs-phone .hs-phone-dot { position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border: 2px solid var(--hermes-app-bg); border-radius: 50%; background: var(--hs-accent); }
+
+/* ---------- 3. Drawer ---------- */
+html.hs-phone .hs-phone-drawer { position: absolute; inset: 0 auto 0 0; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; width: min(86vw, 350px); padding: calc(env(safe-area-inset-top) + 12px) 12px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 12px); border-inline-end: 1px solid var(--hs-border); background: var(--hermes-panel-bg, var(--hermes-app-bg)); visibility: hidden; transform: translateX(-102%); transition: transform var(--hs-dur-3) var(--hs-ease), visibility 0s var(--hs-dur-3); }
+html.hs-phone .hs-phone-app.is-out .hs-phone-drawer { visibility: visible; transform: none; box-shadow: 0 0 60px rgba(0, 0, 0, 0.35); transition: transform var(--hs-dur-3) var(--hs-ease); }
+html.hs-phone .hs-phone-shade { position: absolute; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity var(--hs-dur-3); }
+html.hs-phone .hs-phone-app.is-out .hs-phone-shade { opacity: 1; pointer-events: auto; }
+html.hs-phone .hs-phone-top { flex: none; }
+html.hs-phone .hs-phone-body { flex: 1 1 0; min-height: 0; }
+html.hs-phone .hs-phone-drawer .hs-side-new { min-height: 46px; font-size: 15.5px; }
+html.hs-phone .hs-phone-drawer .hs-side-new > .hs-kbd { display: none; }
+html.hs-phone .hs-lc-list-new > .hs-lc-list-ways { width: 46px; min-height: 46px; }
+html.hs-phone .hs-phone-drawer .hs-k-search { height: 42px; }
+html.hs-phone .hs-side-item.hs-lc-list-row { min-height: 46px; padding-inline: 10px 48px; font-size: 15.5px; }
+html.hs-phone .hs-phone-drawer .hs-side-more { inset: 0 0 0 auto; width: 46px; height: 46px; opacity: 1; visibility: visible; color: var(--hs-text-2); background: none; transform: none; }
+html.hs-phone .hs-phone-drawer .hs-side-mark { display: inline-flex; visibility: visible; opacity: 1; }
+html.hs-phone input.hs-lc-list-name { font-size: 16px; }
+@media (min-width: 900px) {
+  html.hs-phone .hs-phone-drawer { position: relative; flex: none; width: 310px; visibility: visible; transform: none; transition: none; }
+  html.hs-phone .hs-phone-shade { display: none; }
+  html.hs-phone .hs-phone-page { --none: 0; }
+}
+@media (min-width: 900px) { html.hs-phone .hs-lc .hs-lc-head .hs-phone-tool[aria-expanded] { display: none; } }
+
+/* ---------- 4. Fingers: nothing waits for a pointer, nothing is smaller than a fingertip, and no field is so small that the phone zooms in ---------- */
+html.hs-phone :is(input, textarea, select) { font-size: max(16px, 1em) !important; }
+html.hs-phone .hs-lc-under > .hs-k-btn, html.hs-phone .hs-lc-turn:not(.is-last) .hs-lc-acts > .hs-lc-act { opacity: 1; }
+html.hs-phone .hs-lc-col { padding-inline: 18px; }
+html.hs-phone .hs-lc-said { margin-inline-end: -4px; }
+html.hs-phone .hs-lc-bubble { max-width: 88%; }
+html.hs-phone .hs-lc-dock { padding: 0 10px 10px; }
+html.hs-phone .hs-lc-start-in { padding-inline: 18px; }
+html.hs-phone .hs-lc-tries, html.hs-phone .hs-lc-start-recent > ul { margin-inline: 0; }
+/* Without the example about a file there are three: the last one lies down. */
+html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child { display: grid; grid-column: 1 / -1; grid-template-columns: 96px minmax(0, 1fr); column-gap: 18px; align-content: center; }
+html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child > .hs-lc-try-art { grid-row: 1 / 3; margin: 0; }
+html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child > b { align-self: end; }
+html.hs-phone .hs-lc .hs-lc-recent { min-height: 46px; }
+html.hs-phone :is(.hs-lc-acts, .hs-lc-under) > .hs-k-btn { min-width: 38px; min-height: 36px; }
+html.hs-phone .hs-lc .hs-lc-steps { height: 36px; }
+html.hs-phone .hs-lc .hs-lc-steps > button { width: 34px; height: 36px; }
+html.hs-phone .hs-lc-comp-top { min-height: 42px; }
+html.hs-phone :is(.hs-lc, .hs-lc-pop) .hs-lc-pick { height: 36px; }
+html.hs-phone .hs-lc-comp-row { min-height: 50px; }
+html.hs-phone .hs-lc .hs-lc-web { height: 38px; border-radius: 19px; }
+html.hs-phone .hs-lc .hs-lc-send { width: 40px; height: 40px; border-radius: 20px; }
+html.hs-phone .hs-lc .hs-lc-stop { height: 40px; border-radius: 20px; }
+html.hs-phone .hs-lc .hs-lc-x { width: 36px; height: 36px; }
+html.hs-phone .hs-lc-pop .hs-lc-menu-row, html.hs-phone .hs-k-menu-item { min-height: 44px; }
+html.hs-phone .hs-lc-pop .hs-lc-menus-model { min-height: 48px; }
+html.hs-phone .hs-k-pop { max-width: calc(100vw - 20px); }
+html.hs-phone .hs-lc.is-over.is-open .hs-lc-panel { inset: 0 8px; }
+html.hs-phone .hs-lc-panel-in { height: calc(100% - 8px); }
+html.hs-phone .hs-lc-prose.hs-k-md .md-code-copy { min-width: 38px; min-height: 34px; opacity: 1; }
+/* The button lies on the code: the end of a long line can be pushed out from under it. */
+html.hs-phone .hs-lc-prose.hs-k-md pre > code { display: inline-block; min-width: 100%; box-sizing: border-box; padding-inline-end: 56px; }
+html.hs-phone .hs-lc .hs-lc-fig-tool { width: 40px; height: 38px; }
+html.hs-phone .hs-lc .hs-lc-how-part { min-height: 36px; }
+
+/* ---------- 5. First visit ---------- */
+html.hs-phone .hs-phone-door { box-sizing: border-box; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-width: 0; padding: max(28px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom)); overflow: hidden auto; text-align: center; font: 16px/1.45 var(--hs-font); }
+html.hs-phone .hs-phone-door > * { flex: none; max-width: 340px; margin: 0; }
+html.hs-phone .hs-phone-mark { width: 76px; height: 76px; border-radius: 17px; }
+html.hs-phone .hs-phone-door > h1 { color: var(--hs-text); font: 700 26px/1.2 var(--hs-font); letter-spacing: -0.02em; text-wrap: balance; }
+html.hs-phone .hs-phone-door > p { color: var(--hs-text-2); text-wrap: pretty; }
+html.hs-phone .hs-phone-form { display: grid; gap: 12px; width: 100%; }
+html.hs-phone .hs-phone-form > .hs-phone-typed { box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; font: 600 24px/1 ui-monospace, Menlo, monospace !important; letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
+html.hs-phone .hs-phone-form > .hs-k-btn { height: 50px; border-radius: 14px; font-size: 17px; justify-content: center; }
+html.hs-phone .hs-phone-door > .hs-phone-note { font-size: 14px; }
+html.hs-phone .hs-phone-door > .hs-phone-wrong { color: var(--hs-danger-text); }
+html.hs-phone .hs-phone-steps { display: grid; gap: 14px; padding: 0; list-style: none; text-align: start; }
+html.hs-phone .hs-phone-steps > li { display: flex; align-items: center; gap: 14px; }
+html.hs-phone .hs-phone-steps .hs-k-icon { flex: none; color: var(--hs-accent-text); }
+html.hs-phone .hs-phone-door > .hs-phone-code { color: var(--hs-text); font: 600 28px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; -webkit-user-select: all; user-select: all; }
+
+/* ---------- 6. Line ---------- */
+/* Messages come from above: below are the field and the button that sends. */
+html.hs-phone .hs-k-toast-layer[data-place="bottom"] { top: calc(env(safe-area-inset-top) + 56px); bottom: auto; }
+html.hs-phone .hs-phone-bar { position: absolute; inset: calc(env(safe-area-inset-top) + 54px) 12px auto; z-index: 15; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; padding: 8px 8px 8px 14px; border: 1px solid var(--hs-border); border-radius: 14px; background: var(--hs-surface-raised); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25); font: 14px/1.35 var(--hs-font); }
+html.hs-phone .hs-phone-bar[hidden] { display: none; }
+html.hs-phone .hs-phone-bar > span:not(.hs-k-spinner) { flex: 1 1 auto; min-width: 0; }
+html.hs-phone .hs-phone-address { max-height: 30vh; overflow: hidden auto; padding: 10px 12px; border-radius: 10px; background: var(--hs-hover); font: 14px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+html.hs-phone .hs-phone-go { display: grid; place-items: center; min-height: 46px; margin-top: 12px; border-radius: 12px; background: var(--hs-primary-bg); color: var(--hs-primary-fg); font: 600 16px/1 var(--hs-font); text-decoration: none; }

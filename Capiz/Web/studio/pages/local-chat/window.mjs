@@ -2,10 +2,10 @@
 // this window and takes only a short list of commands from it. There is no bridge of the main page here, no sidebar and nothing that is stored.
 import * as kit from '../../kit.mjs';
 import * as fmt from '../../format.mjs';
-import { installContrastTuner } from '../../contrast.mjs';
 import { pageStrings } from '../../i18n.mjs';
 import { errorText, tell } from './around.mjs';
 import { create as createComposer } from './composer.mjs';
+import { createDress } from './dress.mjs';
 import { collect, createEngine } from './engine.mjs';
 import strings from './strings.mjs';
 import { create as createTalk } from './talk.mjs';
@@ -47,21 +47,7 @@ const say = h('div', { class: 'hs-lc-window-say', role: 'status' });
 const views = h('div', { class: 'hs-lc-views' }, talk.el);
 main.append(h('header', { class: 'hs-lc-window-head' }, title, passing, h('span', { class: 'hs-lc-grow' }), inFront.el, back.el), h('div', { class: 'hs-lc-window-main hs-lc-column' }, views, h('div', { class: 'hs-lc-dock' }, composer.el)));
 
-/** Theme and colours of the main window. They are only values of variables, and only names that begin with "--". */
-let worn = [];
-const contrast = installContrastTuner({ host: () => main });
-function dress() {
-  const look = state.window?.look;
-  if (!look) return;
-  root.dataset.hermesTheme = look.theme;
-  root.dataset.hermesMode = look.mode;
-  root.dataset.hermesEffectiveMode = look.effective;
-  const names = Object.keys(look.vars ?? {}).filter((name) => name.startsWith('--'));
-  for (const name of worn) if (!names.includes(name)) root.style.removeProperty(name);
-  for (const name of names) root.style.setProperty(name, look.vars[name]);
-  worn = names;
-  contrast.run({ force: true });
-}
+const dress = createDress({ host: () => main });
 function drawHead() {
   const chat = state.open?.chat;
   document.title = chat?.title || t('listNew');
@@ -78,7 +64,7 @@ function words() {
 }
 let first = true;
 function draw(note) {
-  if (first || note?.has('window')) { front = state.window?.front ?? front; dress(); }
+  if (first || note?.has('window')) { front = state.window?.front ?? front; dress(state.window?.look); }
   drawHead();
   const text = words();
   // What goes out of sight stops: a menu, the microphone.

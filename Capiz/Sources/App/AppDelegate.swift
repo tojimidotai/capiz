@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var setup: SetupCenter?, setupBridge: SetupBridge?
     /// The "Chat" section.
     private var chat: ChatCenter?, chatDocs: ChatDocs?, chatBridge: ChatBridge?, chatWindows: ChatWindows?
+    /// "Chat" on the owner's phone: off until he turns it on in its window.
+    private var phone: PhoneHub?, phoneWindow: PhoneWindowController?
     private let proxy = NetworkProxy()
     private let localFiles = LocalFileRegistry()
     private let gateway = GatewayService()
@@ -313,10 +315,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     then(received.urls, failed.map(ChatRefusal.init)) { try? FileManager.default.removeItem(at: received.folder) }
                 }
             }))
-        AppLifetime.shared.closeChats = { [weak windows] in windows?.closeAll() }
+        AppLifetime.shared.closeChats = { [weak self, weak windows] in windows?.closeAll(); self?.phoneWindow?.close() }
         let gone = mainWindow.onPageGone
         mainWindow.onPageGone = { [weak center, weak page] in gone?(); if let page { center?.pageGone(page) } }
         (chat, chatDocs, chatBridge, chatWindows) = (center, docs, commands, windows)
+        setUpPhone(commands)
+    }
+
+    /// The way in for the owner's phone. It listens to nothing before the owner has turned it on, and then only to 127.0.0.1.
+    private func setUpPhone(_ bridge: ChatBridge) {
+        var tailscale = PhoneTailscale(port: 48_444)
+        // Dev builds only: a stand-in for Tailscale.
+        if let program = AppPaths.devEnvironment("CAPIZ_PHONE_TAILSCALE") { tailscale.programs = [program] }
+        let hub = PhoneHub(access: PhoneAccess(folder: AppPaths.dataDirectory.appendingPathComponent("phone", isDirectory: true)),
+                           files: PhoneFiles(root: AppPaths.webRoot, manifest: WebManifest.files, matches: WebIntegrity.matches), tailscale: tailscale, bridge: bridge)
+        AppLifetime.shared.staysForPhone = { [weak hub] in hub?.access.on == true }
+        (phone, phoneWindow) = (hub, PhoneWindowController(hub))
+        hub.begin()
     }
 
     private var launchVoiceWebRTC: Bool?
@@ -585,6 +600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         mainWindow?.opening?.end(.closed)
         // fix3: optional, since a launch refused at startup (L3) quits before these exist.
         sockets?.closeAll()
+        phone?.endAll()                     // nobody comes in any more
         chatWindows?.closeAll()             // an empty chat goes with its window
         chat?.endAll()                      // what was written so far is stored
         code?.endAll()                      // omp with its commands, at most 3 s
@@ -621,6 +637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func zoom(_ step: Int, _ page: [String: Any]) {
         if chatWindows?.hasKeyWindow == true { chat?.stepTextSize(step) } else { mainWindow.send(command: "zoom", payload: page) }
     }
+    @objc func showPhone(_ sender: Any?) { phoneWindow?.show() }
     @objc func newChatWindow(_ sender: Any?) {
         Task { @MainActor [weak self] in if await self?.chatWindows?.openNew() != nil { NSSound.beep() } }       // five are open already
     }
@@ -755,6 +772,7 @@ enum MainMenu {
         appMenu.addItem(item("About Capiz", #selector(AppDelegate.showAbout(_:)), "", target))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(AppDelegate.openSettings(_:)), ",", target))
+        appMenu.addItem(item("Chat on Your Phone…", #selector(AppDelegate.showPhone(_:)), "", target))
         appMenu.addItem(item("Open Data Folder", #selector(AppDelegate.openDataFolder(_:)), "", target))
         appMenu.addItem(.separator())
         appMenu.addItem(NSMenuItem(title: "Hide Capiz", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))

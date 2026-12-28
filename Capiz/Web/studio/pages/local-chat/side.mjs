@@ -245,6 +245,7 @@ export function create(parts) {
 
     foot.hidden = !there || Boolean(trouble);
     ask.set({ label: t(source || shown?.passage ? (shown?.passage ? 'sideAsk' : 'sideAskThis') : now?.page ? 'sideAskWhole' : file?.kind === 'picture' ? 'sideAskPicture' : 'sideAskThis'), disabled: !shown });
+    outside.el.hidden = Boolean(parts.phone) && !source;             // a file opens on the Mac
     outside.set({ label: t(source ? 'sideBrowser' : file?.kind === 'text' ? 'sideFinder' : 'sideOpen'), title: source ? linkOf(source.url) : '', disabled: Boolean(source) && !linkOf(source.url) });
   }
   /** The sentence in front of the first mark of this page, so that a tab marks a passage too. */

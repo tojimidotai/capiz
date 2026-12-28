@@ -541,6 +541,11 @@ struct ChatHello: CodeShape {
 
     /// The only way to a view, as `ChatEvent.seen`: a small window must hear nothing about other chats.
     func seen(by view: ChatView) -> ChatHello {
+        if view.phone {
+            var out = self
+            out.voice = ChatVoiceState(can: .no, language: voice.language)      // the microphone and the voice are those of this Mac
+            return out
+        }
         guard view.window else { return self }
         var out = self
         out.chats = chats.filter { $0.id == view.chat }
@@ -585,6 +590,7 @@ struct ChatImage: CodeShape {
 struct ChatView: Equatable {
     var window = false
     var chat: String? = nil             // the one it has open; in a small window always its own
+    var phone = false
 }
 
 enum ChatEvent {
@@ -637,6 +643,8 @@ enum ChatEvent {
 
     /// What this view gets of it; nil: nothing. The only way to a view: a small window must hear nothing about other chats.
     func seen(by view: ChatView) -> ChatEvent? {
+        // What this Mac hears and says stays here, and nobody but the owner in front of it turns the page.
+        if view.phone { switch self { case .voice, .heard, .level, .show, .key: return nil; case .window: return self; default: break } }
         if onlyOpen { return chat == view.chat ? self : nil }
         guard view.window else { if case .window = self { return nil }; return self }
         switch self {
@@ -873,6 +881,19 @@ struct ChatRule {
     static func fromWindow(_ command: String, _ body: [String: Any], chat: String) -> [String: Any]? {
         if let named = body["chat"], named as? String != chat { return nil }
         return [body.merging(["chat": chat]) { $1 }, body].first { accepts(command, $0, window: true) }
+    }
+
+    /// What the owner's phone may ask for, and with which keys. nil: with all of them. Whatever opens, asks, listens, speaks, copies, saves or takes files on
+    /// this Mac is not here, and neither are the key of oMLX and a chat that is deleted (`ChatBridge` lets a temporary one go).
+    static let phone: [String: Set<String>?] = [
+        "chat.hello": nil, "chat.open": nil, "chat.new": nil, "chat.set": nil, "chat.delete": nil, "chat.send": nil, "chat.again": nil, "chat.more": nil, "chat.stop": nil,
+        "chat.find": nil, "chat.file.page": nil, "chat.file.picture": nil, "chat.file.use": nil, "chat.file.remove": nil, "chat.web.page": nil, "chat.web.picture": nil,
+        "chat.omlx.find": nil, "chat.omlx.load": nil, "chat.prefs.set": ["model", "thinking"],
+    ]
+    /// The only way in for a phone. A real click can't be asked for there, so the list is the shorter one.
+    static func fromPhone(_ command: String, _ body: [String: Any]) -> Bool {
+        guard let keys = phone[command], keys.map({ $0.isSuperset(of: body.keys) }) ?? true else { return false }
+        return accepts(command, body, window: false)
     }
 
     /// What the owner must have done for an accepted body.
@@ -1356,6 +1377,9 @@ protocol ChatOutlet: AnyObject {
     /// The chat it has open. In a small window it never changes, except to nil when the window closes.
     var chat: String? { get set }
     var isWindow: Bool { get }
+    /// The page on the owner's phone (PhoneHub): any chat, like the main page, but only the commands of `ChatRule.fromPhone`.
+    var isPhone: Bool { get }
     /// Through `callAsyncJavaScript`, as a value, never as program text.
     func push(_ batch: [String: Any], _ done: @escaping (ChatPush) -> Void)
 }
+extension ChatOutlet { var isPhone: Bool { false } }

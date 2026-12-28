@@ -15,5 +15,6 @@ import { STRINGS as timeline } from './rich/timeline.mjs';
 import shared from './strings-shared.mjs';
 import talk from './strings-talk.mjs';
 import side from './strings-side.mjs';
+import phone from './strings-phone.mjs';
 
-export default { ...shared, ...talk, ...side, ...chart, ...drawing, ...figure, ...flow, ...gantt, ...mindmap, ...picture, ...pie, ...prose, ...sequence, ...timeline };
+export default { ...shared, ...talk, ...side, ...phone, ...chart, ...drawing, ...figure, ...flow, ...gantt, ...mindmap, ...picture, ...pie, ...prose, ...sequence, ...timeline };

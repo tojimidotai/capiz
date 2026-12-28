@@ -1,0 +1,233 @@
+// Capiz › Chat on the owner's phone: the line to Capiz on the Mac (docs/phone.md). No DOM and no texts.
+//
+//   const line = createLine({ keys: keyStore(indexedDB), onPage, onBatch, onState });
+//   await line.begin();                      // 'new': this phone has to be paired first
+//   await line.pair(code, name);             // rejects with an Error whose message is a code: code_wrong, code_gone, too_many, away
+//   await line.call('chat.open', { chat });  // like HSNative.call in the main page
+//
+// The phone makes a pair of keys. The private one can't be read, not even by this page, and never leaves the phone. With it the phone signs a number that
+// Capiz made up a moment ago, and gets a pass for some hours, which stands in no file and in no cookie. One request stays open: through it Capiz says what
+// happens. It has a number (`page`) that goes with every command, and when it breaks the page asks for everything again.
+
+const KEY = { name: 'ECDSA', namedCurve: 'P-256' };
+const SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+/** Capiz sends something at least every 20 seconds. */
+const SILENT_MS = 50_000;
+/** After this the phone was asleep, and the line is looked at when it wakes up. */
+const STALE_MS = 24_000;
+const WAIT_MS = 12_000;
+const LONGEST_MS = 10_000;
+/** These only look, so they can be asked twice. For all others nobody knows whether the first one arrived. */
+const LOOKS = new Set(['chat.hello', 'chat.open', 'chat.find', 'chat.file.page', 'chat.file.picture', 'chat.web.page', 'chat.web.picture', 'chat.omlx.find']);
+
+const text64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const fail = (code, status = 0) => Object.assign(new Error(code), { status });
+
+/** One entry: { pair, phone }. A CryptoKey is stored as it is, without its content. */
+export function keyStore(db) {
+  const open = () => new Promise((resolve, reject) => {
+    const ask = db.open('capiz-phone', 1);
+    ask.onupgradeneeded = () => ask.result.createObjectStore('me');
+    ask.onsuccess = () => resolve(ask.result);
+    ask.onerror = () => reject(ask.error);
+  });
+  async function run(mode, use) {
+    const base = await open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const work = base.transaction('me', mode);
+        const ask = use(work.objectStore('me'));
+        work.oncomplete = () => resolve(ask.result);
+        work.onerror = work.onabort = () => reject(work.error);
+      });
+    } finally { base.close(); }
+  }
+  return { get: () => run('readonly', (store) => store.get('me')), set: (value) => run('readwrite', (store) => store.put(value, 'me')) };
+}
+
+/** "abcd efgh" → "ABCDEFGH", without what no code has. */
+export const plainCode = (typed) => String(typed).toUpperCase().replace(/[^A-HJKMNP-Z2-9]/g, '').slice(0, 8);
+
+/** What stands between two empty lines: `take(value)` for each "data:" line. A line that begins with ":" only says that Capiz is there. */
+export function createReader(take) {
+  let rest = '';
+  return (more) => {
+    rest += more;
+    for (let end = rest.indexOf('\n\n'); end >= 0; end = rest.indexOf('\n\n')) {
+      const piece = rest.slice(0, end);
+      rest = rest.slice(end + 2);
+      if (piece.startsWith('data: ')) take(JSON.parse(piece.slice(6)));
+    }
+  };
+}
+
+/**
+ * onState   'new' (has to be paired) | 'joining' | 'on' | 'away' (the Mac does not answer) | 'refused' (Capiz lets nobody in this way)
+ * onPage    a new line is there: the page has to say hello again. onBatch: what Capiz tells (engine.mjs, push).
+ */
+export function createLine({ keys, onPage, onBatch, onState = () => {}, host = location.host, web = globalThis, crypto = globalThis.crypto, now = () => performance.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
+  let me = null;
+  let pass = '';
+  let state = '';
+  let page = '';                       // the number of the open line
+  let known = '';                      // the line on which Capiz has answered `chat.hello`
+  let heard = 0;                       // when something came last
+  let running = false;
+  let cut = null;                      // ends the open request
+  let wake = () => {};                 // ends the pause before the next try
+  const waiting = new Set();
+
+  const say = (next) => { if (next !== state) { state = next; onState(next); } };
+  /** Resolves with the number of the line as soon as `which()` has one. */
+  const settle = () => { for (const look of [...waiting]) look(); };
+  const until = (which, patience = WAIT_MS) => new Promise((resolve, reject) => {
+    const timer = Number.isFinite(patience) ? setTimer(() => { waiting.delete(look); reject(fail('away')); }, patience) : null;
+    const look = () => {
+      const value = which();
+      if (!value) return;
+      waiting.delete(look);
+      clearTimer(timer);
+      resolve(value);
+    };
+    waiting.add(look);
+    look();
+  });
+
+  // ---------- asking ----------
+  async function post(path, body, more = {}, signal = undefined) {
+    let answer;
+    try {
+      answer = await web.fetch(path, {
+        method: 'POST', body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal,
+        headers: { 'content-type': 'application/json', 'x-capiz': '1', ...(pass ? { authorization: `Bearer ${pass}` } : {}), ...more },
+      });
+    } catch { throw fail('away'); }
+    // Tailscale answers itself while Capiz is closed.
+    if (answer.status >= 500) throw fail('away', answer.status);
+    return answer;
+  }
+  async function read(answer) {
+    let value;
+    try { value = await answer.json(); } catch { throw fail('away', answer.status); }
+    if (value && Object.hasOwn(value, 'ok')) return value.ok;
+    throw fail(String(value?.error ?? 'unknown'), answer.status);
+  }
+  const ask = async (path, body, more) => read(await post(path, body, more));
+  const sign = async (words, pair = me.pair) => text64(await crypto.subtle.sign(SIGN, pair.privateKey, new TextEncoder().encode(words)));
+
+  // ---------- the pass ----------
+  let entering = null;
+  async function getPass() {
+    const challenge = await ask('/api/challenge', {});
+    return ask('/api/pass', { phone: me.phone, challenge, proof: await sign(`capiz-phone-pass|${host}|${me.phone}|${challenge}`) });
+  }
+  function enter() {
+    pass = '';
+    entering ??= (async () => {
+      // Capiz may have been closed between the two questions, so one refusal alone says nothing.
+      try { pass = await getPass(); } catch (error) { if (error.message !== 'unpaired') throw error; pass = await getPass(); }
+    })().finally(() => { entering = null; });
+    return entering;
+  }
+  async function withPass(run) {
+    if (!pass) await enter();
+    try { return await run(); } catch (error) { if (error.message !== 'unpaired') throw error; }
+    await enter();
+    return run();
+  }
+
+  // ---------- the open line ----------
+  function drop() { cut?.abort(); }
+  async function listen() {
+    cut = new AbortController();
+    const { signal } = cut;
+    try {
+      const answer = await withPass(async () => {
+        const got = await post('/api/events', {}, {}, signal);
+        return got.status === 200 ? got : read(got);
+      });
+      heard = now();
+      const reader = answer.body.getReader();
+      const letters = new TextDecoder();
+      const take = createReader((value) => {
+        if (value.page) { page = value.page; say('on'); settle(); onPage(); } else if (page) onBatch(value);
+      });
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done || signal.aborted) return;
+        heard = now();
+        take(letters.decode(value, { stream: true }));
+      }
+    } finally {
+      cut?.abort();
+      page = '';
+    }
+  }
+  async function run() {
+    running = true;
+    let wait = 0;
+    while (running) {
+      const since = now();
+      let code = 'away';
+      try { await listen(); } catch (error) { code = error.message; }
+      if (!running) return;
+      if (code === 'unpaired') { running = false; me = null; say('new'); return; }
+      say(code === 'forbidden' ? 'refused' : 'away');
+      // A line that was there for a while is tried again at once.
+      wait = now() - since > 5000 ? 0 : Math.min(LONGEST_MS, wait * 2 || 1000);
+      await new Promise((resolve) => { const timer = setTimer(resolve, wait || 100); wake = () => { clearTimer(timer); wait = 0; resolve(); }; });
+      wake = () => {};
+    }
+  }
+  /** The phone is awake again, or has a network again. */
+  function look() {
+    if (!running) return;
+    if (page && now() - heard > STALE_MS) drop();
+    wake();
+  }
+  const watch = web.setInterval?.(() => { if (page && now() - heard > SILENT_MS) drop(); }, 10_000);
+
+  // ---------- commands ----------
+  async function call(command, payload = {}) {
+    for (let tries = 0; ; tries += 1) {
+      // After a new line `chat.hello` comes first: until then Capiz does not know what this page wants to hear.
+      const mine = await (command === 'chat.hello' ? until(() => page, Infinity) : until(() => known === page && page));
+      try {
+        const answer = await withPass(() => ask('/api/call', { op: command, body: payload }, { 'x-capiz-page': mine }));
+        if (command === 'chat.hello' && mine === page) { known = mine; settle(); }
+        return answer;
+      } catch (error) {
+        const { message } = error;
+        if (message !== 'page_gone' && message !== 'away') throw error;
+        if (page === mine) drop();
+        if (command !== 'chat.hello' && (tries >= 2 || (message === 'away' && !LOOKS.has(command)))) throw fail('away');
+      }
+    }
+  }
+
+  return {
+    call,
+    look,
+    get state() { return state; },
+    async begin() {
+      me = await keys.get().catch(() => null) ?? null;
+      if (!me?.phone || !me.pair?.privateKey) { say('new'); return 'new'; }
+      say('joining');
+      void run();
+      return 'joining';
+    },
+    async pair(typed, name) {
+      const code = plainCode(typed);
+      const pair = await crypto.subtle.generateKey(KEY, false, ['sign', 'verify']);
+      const key = text64(await crypto.subtle.exportKey('raw', pair.publicKey));
+      const phone = await ask('/api/pair', { code, key, name, proof: await sign(`capiz-phone-pair|${code}`, pair) });
+      me = { pair, phone };
+      pass = '';
+      // Without it the phone would have to be paired again next time; now it works all the same.
+      await keys.set(me).catch(() => {});
+      say('joining');
+      if (!running) void run();
+    },
+    stop() { running = false; clearInterval(watch); drop(); wake(); },
+  };
+}

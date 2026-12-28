@@ -1,0 +1,225 @@
+import CryptoKit
+import Foundation
+
+/// The whole way over a real connection.
+@MainActor func through() async {
+    let port = freePort(), world = PhoneWorld(port: port), hub = world.hub
+    check(Wire(port) == nil, "nothing listens before it is turned on")
+    hub.begin()
+    await seconds(0.05)
+    check(hub.state == .off && Wire(port) == nil, "off stays off")
+    hub.turn(true)
+    check(await until { hub.state == .on }, "on: \(hub.state)")
+    same(hub.address, "https://\(HOST)/", "the address")
+
+    // Only 127.0.0.1: not on any other address of this Mac.
+    for address in addresses() where address != "127.0.0.1" { check(!reaches(address, port), "it listens on \(address)") }
+
+    // ---------- the door ----------
+    let page = world.files.start
+    same(await ask(port, "GET", "/")?.headers["location"], page, "the page")
+    let got = await ask(port, "GET", page)
+    same(got?.status, 200, "the page itself")
+    check(got?.headers["content-security-policy"]?.contains("script-src 'self'") == true && got?.headers["x-frame-options"] == "DENY" && got?.headers["cache-control"] == "no-store", "its headers")
+    same(await ask(port, "GET", world.files.prefix + "studio/kit.mjs")?.headers["cache-control"], "private, max-age=31536000, immutable", "a file stays on the phone")
+    same(await ask(port, "GET", "/apple-touch-icon.png")?.headers["content-type"], "image/png", "the icon")
+    same(await ask(port, "GET", "/a0000000000000000/studio/pages/local-chat/phone.html")?.headers["location"], page, "an old icon on the Home Screen")
+    for no in ["sidepanel.html", "studio/pages/local-chat/window.html", "background.js", "studio/pages/code/index.mjs", "nothing.mjs"] { same(await ask(port, "GET", world.files.prefix + no)?.status, 404, "not a file of it: \(no)") }
+    for no in ["/studio/kit.mjs", "/api/call", "/api/hello", "/chat/index.json"] { check([404, 405, 403].contains(await ask(port, "GET", no)?.status), "not there: \(no)") }
+
+    let refused: [(String, [String: String?])] = [
+        ("the name of this Mac's own browser", ["Host": "127.0.0.1:\(port)"]), ("localhost", ["Host": "localhost:\(port)"]), ("a name that was turned around to here", ["Host": "evil.example.com:8444"]), ("without the port", ["Host": NAME]),
+        ("no host", ["Host": nil]), ("nobody", ["Tailscale-User-Login": nil]), ("a guest in the network", ["Tailscale-User-Login": "guest@example.com"]), ("from the internet", ["Tailscale-Funnel-Request": "?1"]),
+    ]
+    for (what, change) in refused {
+        same(await ask(port, "GET", page, nil, change)?.status, 403, "page, \(what)")
+        same(await ask(port, "POST", "/api/challenge", [:] as [String: Any], change)?.status, 403, "command, \(what)")
+    }
+    for (what, change) in [("another page", ["Origin": "https://evil.example.com"]), ("another service of this Mac", ["Origin": "https://\(NAME)"]), ("no page", ["Origin": nil]), ("a page elsewhere", ["Sec-Fetch-Site": "cross-site"]),
+                           ("the same site", ["Sec-Fetch-Site": "same-site"]), ("without our sign", ["X-Capiz": nil]), ("as a form", ["Content-Type": "text/plain"])] as [(String, [String: String?])] {
+        same(await ask(port, "POST", "/api/challenge", [:] as [String: Any], change)?.status, 403, "command, \(what)")
+    }
+    same(await ask(port, "GET", world.files.prefix + "studio/kit.mjs", nil, ["Sec-Fetch-Site": "same-site", "Sec-Fetch-Mode": "no-cors"])?.status, 403, "a file for another page")
+    same(await ask(port, "GET", page, nil, ["Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate"])?.status, 200, "opened by a link")
+
+    // ---------- without being paired ----------
+    let stranger = Phone(port)
+    for path in ["/api/call", "/api/events"] { same(await ask(port, "POST", path, ["op": "chat.hello", "body": [:] as [String: Any]] as [String: Any])?.status, 401, "\(path) without a pass") }
+    same(await stranger.pair("ABCD-EFGH")?.error, "code_gone", "there is no code")
+    same(await stranger.enter()?.error, "unpaired", "not paired")
+    hub.access.newCode()
+    same(await stranger.pair("AAAA-AAAA")?.error, "code_wrong", "guessed")
+
+    // ---------- paired ----------
+    let phone = Phone(port)
+    same(await phone.pair(hub.access.codeNow!.text)?.status, 200, "paired")
+    check(hub.access.codeNow == nil, "the code is gone")
+    same(await phone.enter()?.status, 200, "a pass")
+    same(await phone.call("chat.hello")?.error, "page_gone", "a command without an open line")
+    check(await phone.listen(), "the line is open")
+    check(await until { hub.here == [phone.id] }, "the Mac knows")
+    let hello = await phone.call("chat.hello")?.json["ok"] as? [String: Any]
+    check(hello?["chats"] is [Any] && (hello?["window"] as? [String: Any])?["look"] is [String: Any], "hello")
+    same((hello?["voice"] as? [String: Any])?["can"] as? String, "no", "no microphone")
+    let chat = (await phone.call("chat.new")?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
+    same(await phone.call("chat.open", ["chat": chat])?.status, 200, "open")
+    check((await phone.call("chat.send", ["chat": chat, "text": "Hello from the phone"]))?.json["ok"] is [String: Any], "a question")
+    let heard = await phone.hear { $0.contains("\"end\":\"done\"") || $0.contains("Hello.") }
+    check(heard.contains("Hello."), "the answer comes over the line")
+    check(world.store.path(chat, to: nil).contains { $0.text == "Hello from the phone" }, "it is the same chat as on the Mac")
+
+    // ---------- what a phone may not ----------
+    _ = took()
+    for (op, body) in [("chat.copy", ["text": "a"]), ("chat.link", ["chat": chat, "url": "https://example.com/"]), ("chat.save", ["chat": chat]), ("chat.file.pick", ["chat": chat]), ("chat.omlx.open", [:]), ("chat.key.set", ["key": "x"]),
+                       ("chat.voice.listen", ["chat": chat]), ("chat.window.open", ["chat": chat]), ("chat.look", [:]), ("chat.prefs.set", ["textSize": 22]), ("code.hello", [:]), ("code.send", [:]), ("shell.openExternal", ["url": "https://a.b/"]), ("menu.popup", [:]),
+                       ("chat.hello", ["op": "chat.save"])] as [(String, [String: Any])] {
+        same(await phone.call(op, body)?.error, "bad_request", "refused: \(op)")
+    }
+    same(await phone.call("chat.delete", ["chat": chat])?.error, "not_now", "an ordinary chat is not deleted from the phone")
+    check(world.store.chat(chat) != nil && !took().contains { $0.hasPrefix("desk.") }, "nothing happened on the Mac")
+    let passing = (await phone.call("chat.new", ["temporary": true])?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
+    check(((await phone.call("chat.delete", ["chat": passing]))?.json["ok"] as? [String: Any])?["removed"] as? Bool == true, "a temporary one can go")
+    for bad in [["op": "chat.hello"], ["op": "chat.hello", "body": [:] as [String: Any], "more": 1], ["op": 1, "body": [:] as [String: Any]], ["body": [:] as [String: Any]]] as [[String: Any]] {
+        same(await ask(port, "POST", "/api/call", bad, ["Authorization": "Bearer \(phone.pass)", "X-Capiz-Page": phone.page])?.status, 400, "not a command: \(text(bad))")
+    }
+    same(await phone.call("chat.hello", [:], ["Tailscale-User-Login": "guest@example.com"])?.status, 403, "the pass in other hands")
+    same(await phone.call("chat.hello", [:], ["X-Capiz-Page": "other"])?.error, "page_gone", "the number of another page")
+
+    // The Mac turns its page, and the phone stays where it is.
+    world.center.show(chat)
+    // Its look goes along.
+    var look = ChatLook()
+    look.theme = "nous"
+    world.bridge.onLook(look)
+    let after = await phone.hear { $0.contains("nous") }
+    check(after.contains("nous") && !after.contains("\"t\":\"show\""), "the new theme, and nothing else")
+
+    // ---------- gone ----------
+    let second = Phone(port)
+    hub.access.newCode()
+    same(await second.pair(hub.access.codeNow!.text)?.status, 200, "a second phone")
+    same(await second.enter()?.status, 200, "its pass")
+    same(await second.call("chat.hello", [:], ["X-Capiz-Page": phone.page])?.error, "page_gone", "the page of another phone")
+    hub.access.remove(phone.id)
+    check(await until { hub.here.isEmpty }, "its line ends at once")
+    same(await phone.call("chat.hello")?.status, 401, "removed")
+    same(await phone.enter()?.status, 401, "and no way back")
+
+    // Funnel is turned on by somebody: closed.
+    world.tailscale.serve["AllowFunnel"] = [HOST: true]
+    hub.look()
+    check(await until { hub.state == .open } && Wire(port) == nil, "open to the internet: nobody comes in")
+    world.tailscale.serve["AllowFunnel"] = nil
+    hub.look()
+    check(await until { hub.state == .on }, "and on again")
+    same(await second.enter()?.status, 200, "the second phone is still paired")
+    world.tailscale.login = "other@example.com"
+    hub.look()
+    check(await until { hub.net?.login == "other@example.com" && hub.state == .on }, "another owner")
+    same(await second.call("chat.hello")?.status, 403, "then the phone of the first one stays out")
+    world.tailscale.login = ME
+    world.tailscale.state = "Stopped"
+    hub.look()
+    check(await until { hub.state == .tailscale(.off) } && Wire(port) == nil, "without Tailscale it is closed")
+    world.tailscale.state = "Running"
+    hub.look()
+    check(await until { hub.state == .on }, "back")
+
+    // Another Capiz has the port.
+    let other = PhoneWorld(port: port)
+    other.hub.begin()
+    check(await until { other.hub.state == .busy }, "taken: \(other.hub.state)")
+    other.hub.endAll()
+
+    hub.turn(false)
+    check(hub.state == .off && Wire(port) == nil, "off")
+    check(!world.tailscale.commands.contains { $0.contains("--bg") || $0.contains("off") || $0.contains("funnel") }, "nothing was changed in Tailscale")
+
+    // The entry: added and taken away again, and only if it is ours.
+    world.tailscale.serve = [:]
+    hub.turn(true)
+    check(await until { hub.state == .way } && Wire(port) == nil, "no entry: nothing listens")
+    check(await hub.connect(), "added")
+    check(await until { hub.state == .on }, "then it is on")
+    world.tailscale.serve["Web"] = [HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:1"]]]]
+    check(!(await hub.disconnect()), "somebody else's entry stays")
+    hub.look()
+    check(await until { hub.state == .taken } && Wire(port) == nil, "somebody else has the port")
+    hub.endAll()
+}
+
+/// Many, slow and endless ones.
+@MainActor func limits() async {
+    let port = freePort(), world = PhoneWorld(port: port, moves: true), hub = world.hub
+    for phone in world.access.phones { world.access.remove(phone.id) }
+    hub.turn(true)
+    hub.look()
+    check(await until { hub.state == .on }, "on")
+    let phone = Phone(port)
+    hub.access.newCode()
+    same(await phone.pair(hub.access.codeNow!.text)?.status, 200, "paired")
+    same(await phone.enter()?.status, 200, "a pass")
+    var lines: [Phone] = []
+    for _ in 0..<5 { let next = Phone(port); (next.id, next.pass) = (phone.id, phone.pass); if await next.listen() { lines.append(next) } }
+    same(lines.count, 5, "five lines")
+    await seconds(0.1)
+    same(await lines[0].call("chat.hello")?.error, "page_gone", "the first one is over")
+    for kept in lines[2...] { same(await kept.call("chat.hello")?.status, 200, "the last three stay") }
+    let line = lines[4]
+    let chat = (await line.call("chat.new")?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
+    var codes: [String: Int] = [:]
+    for _ in 0..<24 { codes[await line.call("chat.stop", ["chat": chat])?.error ?? "", default: 0] += 1 }
+    same(codes["too_many"], nil, "a few commands")
+    codes = [:]
+    for _ in 0..<24 { codes[await line.call("chat.again", ["chat": chat, "message": "m-1", "how": "same"])?.error ?? "", default: 0] += 1 }
+    same(codes["too_many"], 4, "answers, too many at once: \(codes)")
+    world.forward(10)
+    check(await line.call("chat.again", ["chat": chat, "message": "m-1", "how": "same"])?.error != "too_many", "after a while again")
+    // Guessing a code: slowed down for everybody, and the code is gone after five.
+    var tries: [String: Int] = [:]
+    for _ in 0..<14 { tries[await Phone(port).pair("AAAA-AAAA")?.error ?? "", default: 0] += 1 }
+    check(tries["too_many", default: 0] >= 4, "guessing is slow: \(tries)")
+
+    // Connections that say nothing take no place from the others for long, and there is an end to their number.
+    var silent = (0..<140).compactMap { _ in Wire(port) }
+    await seconds(0.3)
+    let alive = silent.filter { wire in var byte = UInt8(0); return recv(wire.socket, &byte, 1, MSG_DONTWAIT | MSG_PEEK) == -1 && errno == EAGAIN }.count
+    check(alive <= PhoneServer.connections && alive > 50, "so many at once: \(alive)")
+    silent = []
+    check(await until { true }, "")
+    await seconds(0.3)
+    same(await ask(port, "GET", "/")?.status, 302, "it still answers")
+    let half = Wire(port)!
+    half.write(Data("POST /api/call HTTP/1.1\r\nContent-Length: 100\r\n\r\n{".utf8))
+    let ended: Bool = await withCheckedContinuation { done in DispatchQueue.global().async {
+        let since = Date()
+        var wait = timeval(tv_sec: 20, tv_usec: 0)
+        setsockopt(half.socket, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+        _ = half.more()
+        done.resume(returning: Date().timeIntervalSince(since) < 17)
+    } }
+    check(ended, "half a request is let go after 15 seconds")
+    hub.endAll()
+}
+
+private func addresses() -> [String] {
+    var first: UnsafeMutablePointer<ifaddrs>?, out: [String] = []
+    guard getifaddrs(&first) == 0 else { return [] }
+    defer { freeifaddrs(first) }
+    for entry in sequence(first: first!, next: { $0.pointee.ifa_next }) where entry.pointee.ifa_addr?.pointee.sa_family == sa_family_t(AF_INET) {
+        var name = [CChar](repeating: 0, count: 64)
+        if getnameinfo(entry.pointee.ifa_addr, socklen_t(MemoryLayout<sockaddr_in>.size), &name, 64, nil, 0, NI_NUMERICHOST) == 0 { out.append(String(cString: name)) }
+    }
+    return out
+}
+private func reaches(_ address: String, _ port: Int) -> Bool {
+    let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+    defer { close(socket) }
+    var to = sockaddr_in()
+    (to.sin_family, to.sin_port, to.sin_addr.s_addr) = (sa_family_t(AF_INET), UInt16(port).bigEndian, inet_addr(address))
+    // Some addresses of this Mac never answer: half a second is enough for one that does.
+    _ = fcntl(socket, F_SETFL, O_NONBLOCK)
+    let at_once = withUnsafePointer(to: &to) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(socket, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } } == 0
+    var look = pollfd(fd: socket, events: Int16(POLLOUT), revents: 0), code: Int32 = 0, size = socklen_t(4)
+    return at_once || (poll(&look, 1, 500) == 1 && getsockopt(socket, SOL_SOCKET, SO_ERROR, &code, &size) == 0 && code == 0)
+}

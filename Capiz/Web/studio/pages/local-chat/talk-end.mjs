@@ -16,7 +16,7 @@ export function unread({ pages, from, to }) {
   return [[1, from - 1], [to + 1, pages]].filter(([a, b]) => a <= b);
 }
 
-export function createEnd({ h, t, kit, act, go, small, engine }, shared, slip, { onStep, readAloud }) {
+export function createEnd({ h, t, kit, act, go, small, phone, engine }, shared, slip, { onStep, readAloud }) {
   const { state } = engine;
   const note = h('div', { class: 'hs-lc-note', hidden: true });
   const gaps = h('div', { class: 'hs-lc-gaps', hidden: true });
@@ -48,7 +48,7 @@ export function createEnd({ h, t, kit, act, go, small, engine }, shared, slip, {
   });
   again.el.setAttribute('aria-haspopup', 'menu');
   again.el.setAttribute('aria-expanded', 'false');
-  const save = small ? null : action(t('talkSave'), 'download', () => { void shared.ask(act.save({ chat: now.open.id, message: now.message.id })); });
+  const save = small || phone ? null : action(t('talkSave'), 'download', () => { void shared.ask(act.save({ chat: now.open.id, message: now.message.id })); });
   const acts = h('div', { class: 'hs-lc-acts', role: 'group', aria: { label: t('talkActions') }, hidden: true }, versions, copy.el, aloud.el, again.el, save?.el);
   const el = h('div', { class: 'hs-lc-end' }, note, gaps, sources, acts);
 
@@ -152,7 +152,7 @@ export function createEnd({ h, t, kit, act, go, small, engine }, shared, slip, {
       const reading = state.voice?.reading?.message === message.id;
       aloud.set({ label: t(reading ? 'talkReadStop' : 'talkReadAloud'), icon: reading ? 'stop' : 'waveform', title: t(reading ? 'talkReadStop' : 'talkReadAloud') });
       aloud.el.setAttribute('aria-label', t(reading ? 'talkReadStop' : 'talkReadAloud'));
-      show(aloud.el, said && Boolean(state.voice?.voices?.length || reading));
+      show(aloud.el, said && !phone && Boolean(state.voice?.voices?.length || reading));
     },
     stop() { clearTimeout(timer); copy.set({ label: t('talkCopy'), icon: 'copy' }); },
   };

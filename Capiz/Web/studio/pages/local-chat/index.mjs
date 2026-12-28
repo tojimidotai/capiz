@@ -38,14 +38,16 @@ export async function mountWith(root, ctx, engine) {
   const { h } = kit;
   const { state, act } = engine;
   const errors = [];
-  // The set-up on this Mac (mac-models.mjs), for the views. The small window has none: there it is null.
-  const mac = Object.freeze({
+  // The page on the owner's phone (phone.mjs): { lead, trail }, its buttons in the head. What only this Mac can do is not there.
+  const phone = ctx.phone ?? null;
+  // The set-up on this Mac (mac-models.mjs), for the views. The small window and the phone have none: there it is null.
+  const mac = phone ? null : Object.freeze({
     get: macModels.get, refresh: macModels.refresh, call: macModels.call, line: setupLine, errorText: setupErrorText, isComing: macModels.isComing, cannot: cannotSetUp,
     needs: (setup) => needsSetup(setup, 'chat'),
     card: () => setupCard({ goal: 'chat', state: macModels.get(), open: (to, options) => { void ctx.router.go(to, options); } }),
     open: () => { void ctx.router.go('models'); },     // the page where one chooses who answers
   });
-  const parts = Object.freeze({ kit, h, t, fmt, engine, act, store, go, mac, small: false });
+  const parts = Object.freeze({ kit, h, t, fmt, engine, act, store, go, mac, small: false, phone: Boolean(phone) });
   const shared = createShared(parts);
   const fault = (name, error) => { errors.push(name); console.warn(`Capiz Chat: ${name}`, error); };
 
@@ -66,7 +68,7 @@ export async function mountWith(root, ctx, engine) {
   let begun = null;                      // { chat, from }: a temporary chat, and the ordinary one in which something was begun and stayed
 
   // ---------- the frame ----------
-  const title = h('h1', { class: 'hs-k-title hs-lc-unseen', tabIndex: -1, text: t('pageName') });    // the shell puts the focus here
+  const title = h('h1', { class: ['hs-k-title', phone ? 'hs-lc-head-title' : 'hs-lc-unseen'], tabIndex: -1, text: t('pageName') });    // the shell puts the focus here
   const tool = (glyph, words, onClick, more = {}) => h('button', { class: ['hs-lc-tool', words === null && 'is-icon'], on: { click: onClick }, ...more }, shared.icon(glyph, { size: 14 }), words === null ? null : h('span', { text: words }));
   const jump = tool('chats', '', () => views.talk.jump(jump), { hidden: true, aria: { haspopup: 'dialog', expanded: 'false' } });
   // On an empty chat it turns "temporary" on and off; once there is a conversation it only says it, and has the two ways out.
@@ -75,7 +77,7 @@ export async function mountWith(root, ctx, engine) {
   ways.append(shared.icon('chevron-down', { size: 8 }));
   const own = tool('local-chat:window', t('pageWindowShort'), () => { void shared.ask(act.windowOpen({ chat: state.open.id })); }, { title: t('pageWindow'), aria: { label: t('pageWindow') } });
   const side = tool('local-chat:panel', null, () => (panel.open ? closeSide() : go('side', {})), { hidden: true, aria: { expanded: 'false' } });
-  const head = h('header', { class: 'hs-lc-head' }, title, h('div', { class: 'hs-lc-head-tools', role: 'group', aria: { label: t('pageTools') } }, passing, ways, jump, own, side));
+  const head = h('header', { class: 'hs-lc-head' }, phone?.lead, title, h('div', { class: 'hs-lc-head-tools', role: 'group', aria: { label: t('pageTools') } }, passing, ways, jump, own, side), phone?.trail);
   const places = h('div', { class: 'hs-lc-views' });
   const dock = h('div', { class: 'hs-lc-dock' });
   const column = h('section', { class: 'hs-lc-column', aria: { label: t('pageName') } }, places, dock);
@@ -188,7 +190,8 @@ export async function mountWith(root, ctx, engine) {
     under -= 1;
     if (mine !== wish || !visible) return;
     pictures.redraw();
-    if (focus && place === 'chat') views.composer.focus();
+    // On a phone the keyboard would come up over half of the chat.
+    if (focus && place === 'chat' && !phone) views.composer.focus();
   }
 
   // ---------- a chat that is not saved ----------
@@ -292,7 +295,7 @@ export async function mountWith(root, ctx, engine) {
     show(dock, place === 'chat');
   }
   const pictures = collect(engine, { draw, heard, paused: () => !visible });
-  macModels.onChange(() => pictures.take({ key: 'mac' }));
+  if (mac) macModels.onChange(() => pictures.take({ key: 'mac' }));
   let shown = '';
   function draw(note) {
     const { open } = state;
@@ -332,7 +335,7 @@ export async function mountWith(root, ctx, engine) {
     passing.title = other ? t('pageTemporaryOther', { name: other }) : t('pageTemporaryTitle');
     show(ways, screen === 'talk' && temporary);
     if (ways.hidden && ways.getAttribute('aria-expanded') === 'true') shared.closeMenu();
-    show(own, screen === 'talk');
+    show(own, screen === 'talk' && !phone);
     // Only when there is something to show in it.
     show(side, screen === 'talk' && (panel.open || Boolean(open?.files.some((file) => file.state !== 'failed')) || Boolean(open?.sources.length)));
   }
@@ -344,7 +347,7 @@ export async function mountWith(root, ctx, engine) {
     ctx.badge.set(unread ? { dot: true, tone: 'accent', label: t('pageUnread') } : null);
   }
   function heard(entry) {
-    if (entry.key === 'prefs') void macModels.refresh();               // it says which model new chats use
+    if (entry.key === 'prefs' && mac) void macModels.refresh();               // it says which model new chats use
     if (entry.key === 'show' && entry.id) { if (visible) void opening.talk({ chat: entry.id }); else { place = 'chat'; back = entry.id; } }
     if (entry.key === 'heard') {
       if (!visible || place !== 'chat') views.composer.hear();

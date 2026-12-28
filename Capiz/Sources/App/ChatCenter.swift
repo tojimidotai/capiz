@@ -154,7 +154,7 @@ final class ChatCenter {
         view.box = ChatOutbox()                                 // all of it is in this answer
         if !outlet.isWindow {
             leave(outlet)                                       // it opens one right after this
-            if let chat = showNext { showNext = nil; emit(.show(chat: chat)) }
+            if !outlet.isPhone, let chat = showNext { showNext = nil; emit(.show(chat: chat)) }
         }
         let chats = store.chats.filter { !($0.window && $0.empty) || $0.id == outlet.chat }.map(info)
         return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), prefs: store.prefs, chats: chats, voice: voice.state,
@@ -184,12 +184,12 @@ final class ChatCenter {
 
     /// The main page opens this chat, now or when it is there.
     func show(_ chat: String) {
-        if views.contains(where: { $0.connected && $0.outlet?.isWindow == false }) { emit(.show(chat: chat)) } else { showNext = chat }
+        if views.contains(where: { $0.connected && $0.outlet?.isWindow == false && $0.outlet?.isPhone == false }) { emit(.show(chat: chat)) } else { showNext = chat }
     }
 
     // MARK: - Batches of events
 
-    private func place(_ outlet: ChatOutlet) -> ChatView { ChatView(window: outlet.isWindow, chat: outlet.chat) }
+    private func place(_ outlet: ChatOutlet) -> ChatView { ChatView(window: outlet.isWindow, chat: outlet.chat, phone: outlet.isPhone) }
 
     /// `to`: only this view.
     func emit(_ event: ChatEvent, but: ChatOutlet? = nil, to only: ChatOutlet? = nil) {

@@ -53,7 +53,7 @@ export function create(parts) {
     if (at === document.body || (el.contains(at) && engine.state.open?.files.length)) void go('composer');
   }
   const tries = h('div', { class: 'hs-lc-tries', role: 'group', aria: { label: t('startExamples') } },
-    ask('Diagram'), ask('Table'), example('File', () => { void pick(); }), ask('Drawing'));
+    ask('Diagram'), ask('Table'), parts.phone ? null : example('File', () => { void pick(); }), ask('Drawing'));
   const list = h('ul');
   const recent = h('section', { class: 'hs-lc-start-recent', aria: { label: t('startRecent') } }, h('h3', { text: t('startRecent') }), list);
   const el = h('div', { class: 'hs-lc-start' }, h('div', { class: 'hs-lc-start-in' }, h('div', { class: 'hs-lc-start-hello' }, title, note, again.el), tries, recent));

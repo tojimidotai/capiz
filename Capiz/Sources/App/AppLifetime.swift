@@ -37,6 +37,8 @@ final class AppLifetime {
     var releasePage: (() -> Int32?)?
     /// Asks whether to go on while the "Code" section works or something is being loaded; `action` is "quit" or "close". Answers at once when it does not.
     var askCode: (_ action: String, _ done: @escaping (Bool) -> Void) -> Void = { $1(true) }
+    /// The owner's phone may use "Chat" (PhoneHub): then Capiz does not end with its window, it goes on in the menu bar.
+    var staysForPhone: () -> Bool = { false }
     /// Closes the small windows of the "Chat" section: they do not outlive the main window.
     var closeChats: () -> Void = {}
     private(set) var pageBuilds = 0
@@ -81,7 +83,10 @@ final class AppLifetime {
     }
 
     /// The close mode in effect now (N2: all three modes are real).
-    var effectiveOnClose: String { ExtrasSettings.onCloseValues.contains(settings.onClose) ? settings.onClose : "quit" }
+    var effectiveOnClose: String {
+        let wanted = ExtrasSettings.onCloseValues.contains(settings.onClose) ? settings.onClose : "quit"
+        return wanted == "quit" && staysForPhone() ? "menubar" : wanted
+    }
 
     var windowOpen: Bool { windowController?.window?.isVisible ?? false }
     /// The page exists (its web view is in place); false while menu bar mode has released it.

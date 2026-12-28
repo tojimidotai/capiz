@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-hermes-theme="studio" data-hermes-mode="dark" data-hermes-effective-mode="dark" class="hs-studio hs-desktop hs-native hs-wide hs-page-open hs-phone">
+  <head>
+    <meta charset="utf-8" />
+    <!-- "Chat" on the owner's phone (docs/phone.md). Capiz sends a policy with it: only its own files, no connection but to Capiz, no frame. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Capiz" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#101018" />
+    <title>Capiz</title>
+    <link rel="apple-touch-icon" href="../../../assets/brand/phone-icon.png" />
+    <link rel="icon" type="image/png" href="../../../assets/brand/phone-icon.png" />
+    <!-- The same style sheets in the same order as in the main page (sidepanel.html, then shell.mjs, then the page). -->
+    <link rel="stylesheet" href="../../../lib/fonts.css" />
+    <link rel="stylesheet" href="../../../sidepanel.css" />
+    <link rel="stylesheet" href="../../../sidepanel-themes.css" />
+    <link rel="stylesheet" href="../../../lib/adaptive-ui.css" />
+    <link rel="stylesheet" href="../../../native/chat-only.css" />
+    <link rel="stylesheet" href="../../../native/studio.css" />
+    <link rel="stylesheet" href="../../shell.css" />
+    <link rel="stylesheet" href="../../kit.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="start.css" />
+    <link rel="stylesheet" href="talk.css" />
+    <link rel="stylesheet" href="talk-prose.css" />
+    <link rel="stylesheet" href="rich/figure.css" />
+    <link rel="stylesheet" href="composer.css" />
+    <link rel="stylesheet" href="list.css" />
+    <link rel="stylesheet" href="find.css" />
+    <link rel="stylesheet" href="side.css" />
+    <link rel="stylesheet" href="menus.css" />
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <main id="phone" class="hs-phone-app hs-ui"></main>
+    <script type="module" src="phone.mjs"></script>
+  </body>
+</html>
