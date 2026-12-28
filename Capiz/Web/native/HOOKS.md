@@ -74,6 +74,10 @@ row in the sidebar (or the row lacks that action):
 - `moveChat(sessionId)` → opens the Move to Project flow (the row's Move button; only rows that can move have one).
 - `copyChatId(sessionId)` → copies the chat id, confirmation toast "Chat ID copied" (the row's ID button).
 - `canMoveChat(sessionId) → boolean` → whether the row has a Move button.
+- `chatInfo(sessionId) → {id, title, profile, open, running} | null` → what Archive and Delete (`studio/chats.mjs`) need of a chat. Null for a
+  room, a direct chat, another machine's Hermes, or a chat that is not in the list of the agent chosen now; then the menu has neither item.
+- `chatGone(sessionIds, {deleted})` → after Hermes archived or deleted them: off the list, and a new chat in place of an open one. `deleted` also
+  forgets what Capiz kept for them (model choice, unsent text).
 The buttons stay in the DOM in the order ID, Rename, Move, and carry `data-session-action="copy-id" | "rename" | "move"`.
 
 ## Native bridge ops (page → native): `nativeCall(op, args)`
@@ -1088,7 +1092,7 @@ manifest of their own `Web/` compiled in (`WebManifest`, checked by `WebIntegrit
   S2.15 (harness, `CAPIZ_DATA|WEB_ROOT|INSPECT`, `HERMES_HOME`, the guard). **All tests launch this one**
   (replace `build/Capiz.app` with `build/dev/Capiz.app` in launch templates; the old path now refuses
   `CAPIZ_DEV=1`). With `CAPIZ_WEB_ROOT` the integrity check is off (the manifest describes the bundle).
-- `build/try/Capiz Test.app` (`-DHS_DEV`, `app.capiz.mac.try`): a dev build to try things in by hand, made only with
+- `build/try/Capiz Dev Build.app` (`-DHS_DEV`, `app.capiz.mac.try`): a dev build to try things in by hand, made only with
   `HS_BUILD_ONLY=try`. Data in `data/try` (`HS_TRY_DATA_DIR`). `LSEnvironment` in its Info.plist sets `HERMES_HOME` to the
   empty `data/try/hermes-home`, so after a double click it starts without Hermes; it can't start one either
   (`gateway.start` refuses an overridden home). `open --env HERMES_HOME=…` wins over that value. Started straight from its

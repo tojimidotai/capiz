@@ -772,7 +772,7 @@ function listenToChatCore({ populateOnReady = false } = {}) {
 // ---------- chat rows: native context menu, double-click rename (Capiz) ----------
 //
 // Right-click on a chat row opens a real NSMenu (bridge op 'menu.popup', see HOOKS.md): Rename, Move to Project…,
-// Copy Chat ID. Double-click on a row starts the inline rename. studio.css hides the hover ID / Rename / Move
+// Copy Chat ID, Archive, Delete… (the last two: studio/chats.mjs). Double-click on a row starts the inline rename. studio.css hides the hover ID / Rename / Move
 // capsules natively. Actions go through chat-core's __hsApp.renameChat / moveChat / copyChatId when present, else
 // through the row's own (hidden) buttons, so nothing here depends on sidepanel internals.
 // Right-click anywhere else is left to WebKit (text selection and Copy in the transcript keep working).
@@ -829,6 +829,15 @@ function copyChatRowId(id) {
   else nativeOp('clipboard.writeText', { text: id });
 }
 
+/** Archive, Delete… and the archived chats: studio/chats.mjs, loaded when it is first needed. */
+async function chatsDo(name, id) {
+  try {
+    await (await import('../studio/chats.mjs'))[name](id);
+  } catch (error) {
+    console.warn('Capiz layout: the chat could not be archived or deleted', error);
+  }
+}
+
 let rowMenuOpen = false;
 
 async function showChatRowMenu({ row, id }, event) {
@@ -841,6 +850,9 @@ async function showChatRowMenu({ row, id }, event) {
     { separator: true },
     { id: 'copy-id', title: uiText('Copy Chat ID') },
   ];
+  if (callApp('chatInfo', id).result) {
+    items.push({ separator: true }, { id: 'archive', title: label('studio.chats.menuArchive', 'Archive') }, { id: 'remove', title: label('studio.chats.menuDelete', 'Delete…') });
+  }
   const args = { items };
   // A mouse right-click carries the pointer position; a keyboard-invoked menu opens at the row instead.
   if (event.clientX || event.clientY) {
@@ -864,6 +876,22 @@ async function showChatRowMenu({ row, id }, event) {
   if (choice === 'rename') renameChatRow(id);
   else if (choice === 'move') moveChatRow(id);
   else if (choice === 'copy-id') copyChatRowId(id);
+  else if (choice === 'archive' || choice === 'remove') void chatsDo(choice, id);
+}
+
+/** The way to the archived chats, in the row below the list. */
+function addArchivedButton() {
+  const foot = byId('sessionRecentsFooter');
+  if (!foot || byId('hsArchivedButton') || !studio.IS_CAPIZ) return;
+  const button = el('button', 'secondary', { id: 'hsArchivedButton', type: 'button' });
+  button.append(textSpan('', 'studio.chats.button', 'Archived'));
+  button.title = label('studio.chats.buttonHint', 'Show the chats you archived');
+  button.addEventListener('click', () => void chatsDo('openArchived'));
+  // Only for the Hermes on this Mac. The list is drawn again when that changes.
+  const sync = () => { button.hidden = callApp('getState').result?.local !== true; };
+  globalThis.addEventListener('hs:sessions-updated', sync);
+  sync();
+  foot.append(button);
 }
 
 function installChatRowActions(menu) {
@@ -1263,6 +1291,7 @@ function init() {
   const steps = [
     () => watchSessionMenu(menu),
     () => installChatRowActions(menu),
+    addArchivedButton,
     populateSessions,
     watchAgentsPanel,
     enhanceSettings,

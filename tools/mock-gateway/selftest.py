@@ -486,6 +486,25 @@ def test_rest() -> dict:
     st, body = rest("PATCH", f"/api/sessions/{sid}", tkt=ticket(),
                     body={"title": "Trip planning", "request_id": "st-rn-3", "expected_revision": rev + 1})
     check(st == 200 and body.get("title") == "Trip planning", "PATCH renames back", f"{st} {body}")
+    # Archive and delete, on a chat that no other check needs.
+    ids = lambda more="": [r["id"] for r in rest("GET", f"/api/sessions?limit=100{more}", tkt=ticket())[1]["sessions"]]  # noqa: E731
+    old = next(r["id"] for r in rest("GET", "/api/sessions?limit=100", tkt=ticket())[1]["sessions"] if r["title"] == "Server disk check")
+    fence = lambda: rest("GET", f"/api/sessions/{old}/mutation-snapshot", tkt=ticket())[1]  # noqa: E731
+    for n, on in enumerate((True, False)):
+        st, body = rest("PATCH", f"/api/sessions/{old}", tkt=ticket(), body={
+            "archived": on, "request_id": f"st-ar-{n}", "expected_revision": fence()["runtime_revision"]})
+        check(st == 200 and (old in ids()) is not on and (old in ids("&archived=only")) is on,
+              f"PATCH archived={on} moves a chat between the two lists", f"{st} {body}")
+    st, body = rest("DELETE", f"/api/sessions/{old}", tkt=ticket())
+    check(st == 409 and body.get("detail") == "client_upgrade_required", "unfenced DELETE -> 409", f"{st} {body}")
+    now = fence()
+    ask = f"/api/sessions/{old}?request_id=st-de-1&expected_generation={now['runtime_generation']}&expected_revision="
+    st, body = rest("DELETE", f"{ask}{now['runtime_revision'] + 1}", tkt=ticket())
+    check(st == 409 and body.get("detail") == "revision_conflict", "stale DELETE -> 409 revision_conflict", f"{st} {body}")
+    st, body = rest("DELETE", f"{ask}{now['runtime_revision']}", tkt=ticket())
+    check(st == 200 and body.get("deleted_ids") == [old] and fence().get("exists") is False, "fenced DELETE deletes", f"{st} {body}")
+    st, body = rest("DELETE", f"{ask}{now['runtime_revision']}", tkt=ticket())
+    check(st == 200 and body.get("already_absent") is True, "DELETE of a chat that is gone is a success", f"{st} {body}")
     st, body = rest("GET", "/api/sessions/nope/messages", tkt=ticket())
     check(st == 404, "unknown session -> 404", str(st))
     for path in ("/api/model/options", "/api/model/info", "/api/skills", "/api/memory", "/api/sessions?limit=3"):

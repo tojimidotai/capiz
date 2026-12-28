@@ -500,6 +500,8 @@ describe('the panel', { skip, concurrency: 2 }, () => {
     const measure = (setup) => `
       const s = await stage(${setup});
       const box = (q) => $(q).getBoundingClientRect();
+      $('#hsArchivedButton').hidden = false;                // as with a Hermes on this Mac: it shares the row with Refresh
+      await drawn(100);
       const list = box('#hsChatsScroll');
       await s.router.go('system'); await drawn(200);
       const row = $('#hsNav [aria-current], #hsNav .is-current-holder');

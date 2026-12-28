@@ -886,6 +886,17 @@ html.hs-desktop #hsSidebar #sessionMenu > footer button {
   font-size: calc(10.5px * var(--hermes-text-zoom, 1));
   transform: none;
 }
+/* Refresh and Archived share one row at every text size and width, so that the chats keep their room. */
+html.hs-desktop #hsSidebar #sessionMenu > #sessionRecentsFooter {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+html.hs-desktop #hsSidebar #sessionMenu > #sessionRecentsFooter > button {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 html.hs-desktop #hsSidebar #sessionMenu > footer button:is(:hover, :focus-visible) {
   background: var(--hs-hover);
   color: var(--hermes-fg);

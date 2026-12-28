@@ -4,6 +4,14 @@
 
 Agents is the window for the Hermes that runs on this Mac. Replies appear as they are written. You can stop a reply, or add a message while it runs.
 
+## Your chats
+
+Right-click a chat in the sidebar to rename it, move it to a project, archive it or delete it.
+
+- **Archive** takes a chat off the list and keeps everything in it. **Archived**, below the list, shows these chats and brings them back.
+- **Delete** asks first, because it can't be undone. Hermes deletes the chat, so Hermes Desktop no longer shows it either. What the agent already saved to
+  its memory stays, and so do files that it made in your folders. A chat whose agent is still working can't be archived or deleted.
+
 ## The pages
 
 Agents also has the pages for Hermes. The sidebar shows Inbox, Routines and Team at first, and **All pages** opens the rest.

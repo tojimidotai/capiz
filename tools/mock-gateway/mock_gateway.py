@@ -1977,6 +1977,40 @@ class MockGateway:
         self.sessions_changed(prof, s)
         return 200, {"ok": True, **result}
 
+    def rest_session_delete(self, req: HttpRequest, grant: dict | None, session_id: str) -> tuple[int, dict]:
+        """DELETE /api/sessions/{id} like delete_session_endpoint (1.0.7): the fence stands in the query, a chat that
+        is gone already is a success, and a chat whose agent works or that has child chats is refused. Scripted for
+        tests: a title with "[children]" has child chats, one with "[locked]" can't be loaded."""
+        prof = self.rest_profile(req, grant)
+        s = prof.sessions.get(session_id)
+        rid = req.q("request_id")
+        try:
+            rev = int(req.q("expected_revision")) if req.q("expected_revision") else None
+            gen = int(req.q("expected_generation")) if req.q("expected_generation") else None
+        except ValueError:
+            return 422, {"detail": [{"type": "int_parsing", "loc": ["query", "expected_revision"]}]}
+        if rid is None and rev is None and gen is None:
+            return 409, {"detail": "client_upgrade_required"}
+        if rid is None or rev is None:
+            return 409, {"detail": "mutation_identity_required"}
+        if s is None or not s.persisted:
+            return 200, {"ok": True, "already_absent": True}
+        if "[locked]" in s.title:
+            return 404, {"detail": "not_found"}
+        if "[children]" in s.title:
+            return 409, {"detail": "session_has_children"}
+        if rev != s.revision:
+            return 409, {"detail": "revision_conflict"}
+        if gen is not None and gen != s.execution_generation:
+            return 409, {"detail": "stale_generation"}
+        if s.running:
+            return 409, {"detail": "session_busy"}
+        s.subscribers.clear()
+        prof.sessions.pop(session_id, None)
+        self.sessions_changed(prof, s, tree_changed=True)
+        return 200, {"ok": True, "session_id": session_id, "operation": "delete", "revision": s.revision + 1,
+                     "status": "committed", "deleted_ids": [session_id]}
+
     # ── REST routes ────────────────────────────────────────────────────────────────────────
     def route_rest(self, req: HttpRequest, grant: dict | None) -> tuple[int, dict]:
         path = req.path.rstrip("/") or "/"
@@ -2023,6 +2057,9 @@ class MockGateway:
             limit = max(1, min(int(req.q("limit", "50") or 50), 500))
             offset = max(0, int(req.q("offset", "0") or 0))
             page = rows[offset:offset + limit]
+            # include_pinned (persistence/sqlite/conversation/_store/sessions.py): every page also gets the pinned chats that it
+            # lacks, whatever ``archived`` says.
+            page += [r for r in self.session_rows(prof, include_archived=True) if r["pinned"] and r not in page]
             return 200, {"sessions": page, "total": len(rows), "limit": limit, "offset": offset,
                          "has_more": offset + limit < len(rows)}
         if path == "/api/sessions/search" and m == "GET":
@@ -2038,6 +2075,8 @@ class MockGateway:
         mo = re.fullmatch(r"/api/sessions/([^/]+)", path)
         if mo and m == "PATCH" and mo.group(1) not in ("search", "stats", "empty", "prune"):
             return self.rest_session_patch(req, grant, mo.group(1))
+        if mo and m == "DELETE" and mo.group(1) not in ("search", "stats", "empty", "prune"):
+            return self.rest_session_delete(req, grant, mo.group(1))
         mo = re.fullmatch(r"/api/sessions/([^/]+)(/messages)?", path)
         if mo and m == "GET" and mo.group(1) not in ("search", "stats", "empty"):
             prof = self.rest_profile(req, grant)

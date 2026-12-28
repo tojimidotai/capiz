@@ -742,3 +742,8 @@ html.hs-reduced-motion.hs-desktop :is(.hs-switch-thumb, #hsNav .hs-nav-cap > .hs
     border-color: CanvasText;
   }
 }
+
+/* ---------- The archived chats of Agents (chats.mjs) ---------- */
+html.hs-studio .hs-chats-acts { display: inline-flex; align-items: center; gap: 4px; }
+html.hs-studio .hs-chats-more { display: flex; justify-content: center; margin-top: 12px; }
+html.hs-studio :is(.hs-chats-more, .hs-chats-state)[hidden] { display: none; }

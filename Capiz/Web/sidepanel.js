@@ -1996,6 +1996,7 @@ const subagentBoundClients = new WeakSet();
 let loadedSessionContextEstimate = { sessionId: '', contextTokens: 0, visibleTokens: 0 };
 let availableModels = [];
 let availableSessions = [];
+let studioListedProfile = ''; // Capiz: the agent whose chats availableSessions holds
 let availableSkills = [];
 let availableProfiles = [];
 let botModeRoster = [];
@@ -21539,6 +21540,7 @@ async function loadDashboardSessionsForProfile(profile = '') {
 }
 
 async function loadSessions({ quiet = false } = {}) {
+  const listedFor = studioActiveProfileName();
   if (usesDashboardWsChatTransport()) {
     // A chat followed over the Hermes Web socket (one running in Desktop or the phone app) must not shrink
     // the list: that socket lists only the chats its own sign-in made, not this gateway's history. On a
@@ -21598,6 +21600,7 @@ async function loadSessions({ quiet = false } = {}) {
       }
       const desiredProfile = safeActiveProfile();
       const previousSessions = availableSessions;
+      studioListedProfile = listedFor;
       availableSessions = applySessionModelBindings(
         normalizeHermesSessions(result),
         settings.sessionModelBindings,
@@ -21671,6 +21674,7 @@ function studioLiveRowWithStoredSource(row, storedRows = []) {
 }
 
 async function loadSessionsOverRest({ quiet = false } = {}) {
+  const listedFor = studioActiveProfileName();
   try {
     // Profile-scoped session reads: the gateway multiplexes /p/<profile>/ with
     // per-profile Bearer keys (fail-closed when a profile has no API_SERVER_KEY),
@@ -21691,6 +21695,7 @@ async function loadSessionsOverRest({ quiet = false } = {}) {
       payload = await loadDashboardSessionsForProfile(safeActiveProfile());
     }
     if (!payload) throw lastError || new Error('Hermes did not return sessions.');
+    studioListedProfile = listedFor;
     availableSessions = normalizeHermesSessions(payload).filter((session) => Number(session.messageCount || 0) > 0);
     syncActiveSessionRuntimeFromList();
     updateSessionLabel();
@@ -34794,6 +34799,48 @@ function studioClickChatRowAction(sessionId, action) {
   return true;
 }
 
+/** What Archive and Delete need of a chat in the sidebar; null for one that isn't theirs (a room, a direct chat, another machine's Hermes). */
+function studioChatInfo(sessionId) {
+  const id = String(sessionId || '').trim();
+  const session = id && availableSessions.find((row) => row.id === id);
+  if (!session || !studioNativeLocal() || studioConversationKind(id) !== 'regular') return null;
+  // Right after a switch to another agent the list can still show the chats of the one before, and a row doesn't say whose it is.
+  if (studioListedProfile !== studioActiveProfileName()) return null;
+  const open = studioIsOpenChat(id);
+  const row = [...(els.sessionMenuList?.querySelectorAll('.session-option-row') || [])].find((node) => node.dataset.sessionId === id);
+  return {
+    id,
+    title: sessionDisplayName(session),
+    profile: String(session.profile || '').trim() || studioActiveProfileName(),
+    open,
+    running: (open && studioBusy()) || ['running', 'waiting'].includes(row?.dataset.liveState),
+  };
+}
+
+/** Whether this is the chat in the window: by its own id, or by the ids its connection has for it. */
+function studioIsOpenChat(id) {
+  return [settings.sessionId, activeDashboardWsConnection?.wsStoredSessionId, activeDashboardWsConnection?.wsSessionId].some((open) => open && String(open) === id);
+}
+
+/** Hermes archived or deleted these chats. If one of them is open, a new chat takes its place; a deleted one leaves nothing behind in Capiz. */
+async function studioChatGone(sessionIds, { deleted = false } = {}) {
+  const ids = new Set([].concat(sessionIds || []).map((id) => String(id || '').trim()).filter(Boolean));
+  const open = [...ids].some(studioIsOpenChat);
+  availableSessions = availableSessions.filter((session) => !ids.has(session.id));
+  if (open) await beginHermesBrowserDraft({ focus: false });
+  if (deleted) {
+    const others = (bindings) => Object.fromEntries(Object.entries(bindings || {}).filter(([id]) => !ids.has(id)));
+    settings = { ...settings, sessionModelBindings: others(settings.sessionModelBindings), sessionModelOptionBindings: others(settings.sessionModelOptionBindings) };
+    studioLoadParkedDrafts();
+    for (const key of [...studioParkedDrafts.keys()]) if (key.startsWith('chat:') && ids.has(key.split(':').slice(2).join(':'))) studioParkedDrafts.delete(key);
+    studioSaveParkedDrafts();
+    for (const id of ids) studioStoredSessionSources.delete(id);
+    await setPackedBrowserSettings(settings);
+  }
+  renderSessionMenu();
+  return loadSessions({ quiet: true });
+}
+
 // -- Capiz (Stage 2): hooks for the management pages (Web/studio/**, analysis/stage2/BUILD-PLAN.md F0c) --
 // The pages never import this module: they read window.__hsApp, listen to hs:* window events and open pages through
 // studio/shell.mjs's router. Everything below runs only in Capiz.
@@ -38149,6 +38196,7 @@ function installCapizIntegrationNow() {
       // Stage 2: the agent new chats use, the known agents, and what is waiting for an answer.
       profile: studioActiveProfileName(),
       profiles: studioProfileNames(),
+      local: studioNativeLocal(), // the chats are those of the Hermes on this Mac
       promptPending: { ...studioPromptPendingNow },
       // Stage 2 integration: Bot Mode (a Capiz setting; changes raise hs:botmode-changed {enabled}).
       botMode: settings.botModeEnabled === true,
@@ -38168,6 +38216,9 @@ function installCapizIntegrationNow() {
     moveChat: (sessionId) => studioClickChatRowAction(sessionId, 'move'),
     copyChatId: (sessionId) => studioClickChatRowAction(sessionId, 'copy-id'),
     canMoveChat: (sessionId) => Boolean(studioChatRowAction(sessionId, 'move')),
+    // Archive and Delete (studio/chats.mjs): what the sidebar knows of a chat, and the chat after Hermes put it away.
+    chatInfo: (sessionId) => studioChatInfo(sessionId),
+    chatGone: (sessionIds, options = {}) => studioChatGone(sessionIds, options || {}),
     // Stage 3 (C1, DESIGN-3 §11.1): direct chats and rooms, the team model, and the unsaved-changes list.
     getTeam: () => studioGetTeam(),
     openDirectChat: (profile) => studioOpenDirectChat(profile),
