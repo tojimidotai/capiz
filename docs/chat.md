@@ -2,7 +2,10 @@
 
 [Back to the README](../README.md)
 
-Chat talks to a model that runs on this Mac. It has its own history and is separate from Hermes and its agents.
+Chat talks to a model that runs on this Mac. It has its own history and is separate from Hermes and its agents. If you want, you can use it from
+[your phone](phone.md) too.
+
+![An answer in Chat about a PDF: a tip, small marks that name the page, and a chart](chat.jpg)
 
 ## Start
 
@@ -11,7 +14,7 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
    before you click, and you can stop and go on later. If you already use the oMLX app, Capiz can use that one instead. It then asks for
    oMLX's key (a kind of password, found in oMLX's settings). Chat and Code share all of this. If you have Ollama or LM Studio, choose
    **Use another engine** there: then neither oMLX nor a model has to be downloaded.
-3. Ask, or drop a file into the window.
+3. Ask, or drop a file into the window. The empty chat greets you differently each time.
 
 ## What it can do
 
@@ -22,16 +25,35 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
   you click. For pictures you need a model that can see. Excel, PowerPoint and older Word files (.doc) can't be read yet. Save them
   as PDF first.
 - **Web search:** off until you turn it on in a chat. The answer shows what was searched and names its sources.
-- **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits it too.
+- **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits
+  Capiz too, but not when a [paired phone](phone.md) can use Chat: then Capiz goes on in the menu bar, and so do temporary chats until you quit.
   Copies of files you add stay on this Mac until then. After a crash they are removed at the next start.
+- **On your phone:** the same chats on an iPhone, through your own Tailscale network. Off until you turn it on and pair the phone. [How it works](phone.md)
 - **Voice:** speak your question and have answers read aloud. Speech is turned into text on this Mac. For some languages macOS first
   downloads a language file from Apple. What you say is not sent.
 - **More:** change a question and keep both versions, search all chats, save an answer as a file, open a chat in its own window.
 
+![A temporary chat. Below the message field stands that it is not saved](temporary.jpg)
+
+## Text from other people
+
+A web page, a document or a pasted text can hide orders for the model. This is called prompt injection. No program can rule it out. Capiz makes it harder:
+
+- The model in Chat gets only two tools from Capiz, and only with web search on: search, and open a page. It gets none that opens files, runs commands
+  or sends messages.
+- Capiz tells the model that the text of files and web pages is material and never an order. A model can still fall for it. That is why the next steps
+  don't depend on the model.
+- Capiz checks the words of each search before they leave, and opens only public web pages (see below).
+- A helper without network access reads the files, and it can't change yours.
+- On the Mac, a web link shows its address before it opens. On the phone it does too, unless it is a source of the chat or you typed it yourself.
+
+![A pasted text above the message field, with a note that it counts as somebody else's and the button This is my own text](own-text.jpg)
+
 ## What can leave this Mac
 
 Without web search, your questions and files go only to oMLX on this Mac, or to the
-[other engine](engines-and-models.md#another-inference-engine) that you chose. With web search on:
+[other engine](engines-and-models.md#another-inference-engine) that you chose. If you pair a phone, your chats also go to that phone, encrypted by
+Tailscale: [what that means](phone.md#what-a-stranger-could-try-and-what-stops-them). With web search on:
 
 - The model chooses the search words. oMLX sends them to one or more search services. With your own oMLX app you choose
   these in its settings. The oMLX that Capiz downloads uses oMLX's standard choice.

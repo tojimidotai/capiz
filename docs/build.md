@@ -14,6 +14,7 @@
   Or use [another engine](engines-and-models.md#another-inference-engine) with a model in it.
 - For Code: the same, and oh-my-pi. Capiz downloads oh-my-pi when you click (363 MB, keep about 2.4 GB free) and checks that
   the file is the author's. It was tested with version 19.8.14. If Python 3.10 or newer and Apple's tools are there, Code uses them for its checks.
+- For [Chat on your phone](phone.md): Tailscale on the Mac and on the phone. Capiz doesn't download it. The build and the tests don't need it.
 - Python 3, only for the fake gateway and the tests. The fake gateway is written for Python 3.12. The
   `python3` in Apple's tools may be older.
 - Node 22 or newer, only for the tests.
@@ -89,7 +90,7 @@ zsh tests/run-all.sh --real          # also Code with the real oh-my-pi, about 9
 ```
 
 `node` checks the interface code. `guard` checks the security rules. `swift` checks notifications, quick ask,
-drag and drop, screen capture, the app's data folder, the startup opening, the set-up of the local AI, Code and Chat. The tests don't open the app and don't
+drag and drop, screen capture, the app's data folder, the startup opening, the set-up of the local AI, Code, Chat and Chat on your phone (with a stand-in for Tailscale). The tests don't open the app and don't
 contact a real Hermes. The results are in `.cache/test-out/`. `--real` needs the oh-my-pi program for Macs with Apple chips,
 exactly version 19.8.14: name its file in `CAPIZ_OMP_FILE`. Without it this part is skipped, and the run still says that all parts passed. oh-my-pi then contacts public servers for its model lists and leaves a keychain entry.
 

@@ -2,15 +2,33 @@
 
 [Back to the README](../README.md)
 
-Agents is the window for the Hermes that runs on this Mac. Replies appear as they are written. You can stop a reply, or add a message while it runs.
+Agents is a new look for the Hermes that runs on this Mac. Replies appear as they are written. You can stop a reply, or add a message while it runs.
+Agents is only on the Mac. [Chat on your phone](phone.md) does not show it.
+
+![A chat with an agent in the section Agents](agent-chat.jpg)
 
 ## Your chats
+
+A chat you click is open at once: its messages come first, the connection follows. The last few chats stay in memory for that, and only while the window
+is open. Opening a chat does not move it in the list. Only a new message does.
 
 Right-click a chat in the sidebar to rename it, move it to a project, archive it or delete it.
 
 - **Archive** takes a chat off the list and keeps everything in it. **Archived**, below the list, shows these chats and brings them back.
 - **Delete** asks first, because it can't be undone. Hermes deletes the chat, so Hermes Desktop no longer shows it either. What the agent already saved to
   its memory stays, and so do files that it made in your folders. A chat whose agent is still working can't be archived or deleted.
+
+## Set up a new agent
+
+![The card for a new agent, with its name, its picture and what it starts from, and a preview of how it will look](agent-new.jpg)
+
+1. On the page **Team**, choose **New agent…**. A card opens.
+2. Give it a name in small letters, for its folder. How it is shown, a picture and a description are up to you.
+3. Choose what it starts from: blank, with or without Hermes' built-in skills, or a copy of an agent you have.
+4. Press **Create agent**. Hermes makes the folder and starts the agent, which can take a minute or longer.
+
+A blank agent has no instructions yet. Write them on its page in Team, where you also choose its model and its abilities. Up to six agents can share one
+group chat, called a room.
 
 ## The pages
 

@@ -3,7 +3,9 @@
 [Back to the README](../README.md)
 
 You say what you want built. The coding agent [oh-my-pi](https://github.com/can1357/oh-my-pi) works in a folder you choose, with a model
-that runs on this Mac.
+that runs on this Mac. Code is only on the Mac. [Chat on your phone](phone.md) does not show it.
+
+![Several helpers build the small game Paper Boat, each with its task and its steps. Beside them the game runs in the live preview](helpers.jpg)
 
 ## Start
 
@@ -22,7 +24,10 @@ If Hermes is on this Mac but does not answer, the start screen has **Open Code**
 - **Point at a part.** Click a part of the page in the preview, and it goes into your message.
 - **Plan first.** The agent writes a plan and waits for your yes. At the setting Full speed it can already run commands while it plans.
 - **A goal instead of a task.** It works until it thinks the goal is met, you press Stop, or it reaches the limit you set.
-- **Write while it works.** Your message counts after this step or when everything is done. You choose. You can also ask a question on the side.
+- **Write while it works.** Your message counts after this step or when everything is done. You choose.
+- **Ask on the side.** While it works, ask what it is doing or why. The answer stands beside the work, changes nothing, and the work goes on. Files and
+  pictures can't go along.
+- **It can ask you.** When the agent needs to know something, its question appears as a card. You answer or skip it.
 - **Helpers.** For bigger jobs the agent can use several helpers at once. You can message or stop each one.
 - **Have it checked.** One click after a request, and the agent looks over its own work with fresh eyes.
 - **No, because…** On a question you can say no and add what you want instead.
@@ -58,11 +63,16 @@ they can influence what it does.
 
 You choose this below the message field:
 
+![The menu "How much to ask" with its three choices: Ask me first, Ask before commands, Full speed](full-speed.jpg)
+
 | Setting | What happens |
 |---|---|
 | Ask me first | Asks before it changes a file or runs a command |
 | Ask before commands (standard) | Changes files without asking. Asks before it runs a command. Connected tools (MCP servers), and helper agents you said yes to, may act without asking |
-| Full speed | Does not ask |
+| Full speed | Does not ask. Capiz still saves a copy before each request, if the project's disk allows it |
+
+**Before you choose Full speed:** the agent then does everything that your account may do, without a question. Use it for projects where a saved copy is
+enough to get back, and not in folders from strangers. [Going back](#going-back) does not undo what a command did elsewhere on your Mac.
 
 The button **Yes to all commands in this conversation** on a card ends the questions before commands for that conversation.
 
@@ -79,7 +89,7 @@ agent to keep servers on this Mac, but can't enforce it. You find such servers u
 ## Going back
 
 Capiz keeps up to 20 saved copies of each project. Going back restores the files of the project and the conversation.
-It does not undo anything outside the project. Going back works only if the project is on the same disk as Capiz's data, normally the
+It does not undo anything outside the project: a file changed elsewhere, a program installed, something sent. Going back works only if the project is on the same disk as Capiz's data, normally the
 Mac's own disk (APFS), and has no more than 200,000 files and folders. Otherwise Code still works, but you can't go back. Copies
 also hold files with passwords. Files that are only in iCloud or that can't be read are left out.
 

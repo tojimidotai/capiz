@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md)
 
+![The set-up: Capiz says what it gets, how big it is and how long it takes, before you click](setup.jpg)
+
 ## What the one click loads
 
 | Part | From | Size |
@@ -17,16 +19,25 @@ fingerprint comes from GitHub and not from Capiz.
 The first model is small on purpose, so that you get a first answer soon. For bigger projects choose a bigger one with **Select model** or later
 under **Models**. Which one Capiz recommends for your memory is a judgement from size and experience of others, not a measurement.
 
+![The set-up while it runs: which part is loading, how much is here and how long it takes](setup-progress.jpg)
+
 ## The page Models
 
 **Models**, at the foot of the side panel, is about Chat and Code. Under **Inference engine** you see the program that runs the models: your own
 oMLX app, the oMLX that Capiz has downloaded, or [another one](#another-inference-engine). You also see the models that Capiz has downloaded and
 how much space they take. There you can download more, remove one, or start oMLX again.
-The list of models is part of Capiz. It first shows the seven most downloaded ones that fit your Mac's memory (numbers of December 2026).
+
+![The list of models. Each has a line about what it is good for, its size, and whether it fits this Mac](models.jpg)
+
+The list of 19 models is part of Capiz. Each one says whether it fits: "Fits", "Fits, but other apps may slow down", or "Too big" with the memory it
+needs. One is marked as recommended. It first shows the seven most downloaded ones that fit your Mac's memory (numbers of December 2026).
 All of them are free and need no account. The makers of two of them, Inkling 2 Mini and Muse Glimmer 1.5, have rules for their use, and whoever
 downloads the model accepts them. Capiz says so and shows a link to the rules before the download, and it never recommends these two by itself.
 Some other popular ones are missing on purpose, for example because they are too big or have a licence of their own.
 With 8 GB of memory only three small models fit, and other apps may slow down.
+
+A [paired phone](phone.md) can choose among the models that are on your Mac. It can't download any. A model in Capiz's own oMLX that nobody asks for ten
+minutes leaves the memory.
 
 ## Another inference engine
 

@@ -4,14 +4,18 @@
 
 ## How it protects you
 
-This part is about Capiz itself and your Hermes chats. The agent in Code has your full rights, see [Code](code.md#what-the-agent-can-reach). The page
-[Chat](chat.md#what-can-leave-this-mac) says what Chat can send out.
+This part is about Capiz itself, Chat and your Hermes chats. The agent in Code has your full rights, see [Code](code.md#what-the-agent-can-reach). The page
+[Chat](chat.md#what-can-leave-this-mac) says what Chat can send out, and how it treats [text from other people](chat.md#text-from-other-people).
 
 - **Few places to connect to.** The app's page can reach the Hermes gateway on this Mac and a short list of
   public sites (plugin and model catalogs, and their pictures). Everything else is refused, including
   other services on your Mac. The list is in `Capiz/Sources/App/NetworkPolicy.swift`. For Code and Chat, Capiz itself also talks to oMLX, or
   the other engine that you chose, on this Mac. When you click to download something, it talks to GitHub (oMLX and oh-my-pi) and to Hugging Face (models). For Chat it opens
-  public web pages when web search is on. The preview and the agent make their own connections, and Capiz does not limit them.
+  public web pages when web search is on. If you turn on [Chat on your phone](phone.md), it also asks the Tailscale program on this Mac. The preview and the agent make their own connections, and Capiz does not limit them.
+- **Your phone has to be let in.** Chat on your phone is off until you turn it on in a window of the Mac. No page and no model can do that. Capiz then
+  listens only on this Mac itself (127.0.0.1), and Tailscale passes your phone on to it. Capiz refuses everybody who is not the owner of this Mac in
+  Tailscale, and every phone that was not paired with a code. A paired phone can use Chat and nothing else. [All steps, and what they
+  can't stop](phone.md#what-a-stranger-could-try-and-what-stops-them)
 - **Short-lived access to Hermes.** Each request or connection uses a one-time ticket that lasts about 30
   seconds. First the app checks that the gateway's port really belongs to the Hermes process.
 - **Its own files are checked.** The app holds a fingerprint of every file of its interface. A changed file is
@@ -39,8 +43,8 @@ This part is about Capiz itself and your Hermes chats. The agent in Code has you
   a live voice chat runs macOS opens a network port for it on all of this Mac's network interfaces.
 
 These steps lower the risk. They do not remove it. The app does not run in Apple's App Sandbox. It can't protect
-you from other software that already runs under your account, from a command you approve, or from what the agent in Code
-does. Hermes makes its own connections, and this app does not control them.
+you from other software that already runs under your account, from a command you approve, from what the agent in Code
+does, or from somebody who holds your unlocked, paired phone. Hermes and Tailscale make their own connections, and this app does not control them.
 
 You found a hole? [How to report it](../SECURITY.md).
 
@@ -56,6 +60,7 @@ your account can open:
 | `attachments/` | Copies of files you attach, and the Library's index |
 | `captures.noindex/` | Screen captures, deleted once Hermes has them unless you choose to keep them for 7 days |
 | `chat/` | Everything of Chat: your conversations as plain text, their files, and what was read from the web |
+| `phone/` | Whether Chat on your phone is on, the address of this Mac in Tailscale, and the paired phones: name, public key, Tailscale login, and when each was last used |
 | `code/` | Everything of Code: oh-my-pi and its settings, your rules, connected tools and the agent's memory, your conversations as plain text, the saved copies of your projects, and the oMLX key (`omlx.key`, plain text) |
 | `engine.noindex/` | The oMLX that Capiz downloaded, and its working files while it runs |
 | `models.noindex/` | The models that Capiz downloaded, several GB each |
@@ -71,7 +76,8 @@ compiled startup picture.
 
 If you used Code, some things stay: your project folders, a keychain entry named `sh.omp.agent` that oh-my-pi made (an
 oh-my-pi you use in the Terminal shares it), oh-my-pi's browser engine in `~/.o2/lib`, and servers or other programs the agent
-left running. Models that Capiz downloaded are in its folder and go with it. The models of your own oMLX app belong to that app.
+left running. If you used Chat on your phone, turn it off while Tailscale is on, before you delete Capiz, so that its entry leaves Tailscale. Delete the icon on
+the phone yourself. Models that Capiz downloaded are in its folder and go with it. The models of your own oMLX app belong to that app.
 
 ## Known limits
 
@@ -79,6 +85,8 @@ left running. Models that Capiz downloaded are in its folder and go with it. The
   Capiz can download oMLX, but no other engine and not Hermes.
   A remote or cloud Hermes does not work. Other Hermes versions than 1.0.7 may behave differently.
 - Code and Chat are new. They were tried on one Mac with macOS 27, not yet on older versions.
+- Chat on your phone is the newest part. It was tried with one iPhone, not with other phones. Capiz asks for no code or Face ID of its own there.
+- A text with hidden orders can still mislead a model, in Chat, in Code and in Hermes.
 - When you agree to what a project folder brings along, Capiz remembers the state of those files. It does not notice a change in a file elsewhere that
   they point to. New extensions that the agent itself writes in such a folder can be used at once.
 - Other engines than oMLX were tested only with programs that imitate them, not yet with the real ones.

@@ -22,15 +22,17 @@ For example:
 - The app's page reaches a server that is not on its list.
 - An approval card in Capiz shows a command wrongly and gives no warning.
 - A website, or another user of the Mac, gets at Capiz's data or keys, or at Hermes through Capiz.
+- Somebody gets into Chat on your phone without a phone that you paired, or a paired phone reaches more than Chat.
 
 ## Known limits
 
-These are described in [Security and your data](docs/security.md), [Code](docs/code.md) and [Chat](docs/chat.md):
+These are described in [Security and your data](docs/security.md), [Code](docs/code.md), [Chat](docs/chat.md) and [Chat on your phone](docs/phone.md):
 
 - The agent in Code has your full rights. The settings decide when it asks. They do not lock anything.
 - If you choose **Use them** for a project folder in Code, its own programs and connected tools run with your full rights, too.
 - The check of search words in Chat can be tricked. For very private files, leave web search off.
+- Whoever holds a paired, unlocked phone can read and use your chats. Remove a lost phone in the window "Chat on Your Phone".
 - Hermes shortens commands before Capiz gets them. Capiz marks the places where something may be missing.
 - Capiz does not run in Apple's App Sandbox. It can't protect you from other software that already runs under your account.
 
-Problems in Hermes Agent, oh-my-pi or oMLX themselves belong to those projects.
+Problems in Hermes Agent, oh-my-pi, oMLX or Tailscale themselves belong to those projects.

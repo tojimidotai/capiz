@@ -9,6 +9,7 @@ had.
 
 | Version | Date | In one line |
 | --- | --- | --- |
+| [0.8.0](#080) | December 28, 2026 | Chat on your phone, and chats with your agents that open at once |
 | [0.7.0](#070) | December 28, 2026 | Code: safer with folders from others, and you see and steer more of what the agent does |
 | [0.6.0](#060) | December 27, 2026 | Archive or delete the chats with your agents |
 | [0.5.0](#050) | December 27, 2026 | See how fast the model writes, and say when a pasted text is your own |
@@ -18,9 +19,23 @@ had.
 | [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
 | [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
 
+## 0.8.0
+
+![The same chat twice in version 0.8.0: in the Capiz window on the Mac, and on a phone beside it](phone.jpg)
+
+- **Chat on your phone.** Read your chats and go on with them on an iPhone. The model on your Mac answers. It is off until you turn it on, needs Tailscale
+  on both devices, and lets in only phones that you pair with a code. It was tried with one iPhone. [How it works](phone.md)
+- **Photos and files from the phone.** They go through the same checks as a file that you drop on the Mac. The place where a photo was taken stays on the
+  phone.
+- **Capiz can go on without its window.** When a paired phone can use Chat, closing the window leaves Capiz in the menu bar.
+- **Agents: chats open at once,** and the list keeps its order. Opening a chat no longer moves it to the top.
+- **New greetings.** An empty chat greets you differently each time.
+- **A new icon,** flat, in black on white, for the Dock and the phone.
+- **Gone.** The transit map is no longer among the backgrounds.
+
 ## 0.7.0
 
-![Code in version 0.7.0: lines lead from the agent to five helpers, each with its task, its steps and its time](helpers.jpg)
+![Code in version 0.7.0: lines lead from the agent to five helpers, each with its task, its steps and its time](history/0.7-helpers.jpg)
 
 - **Safer with folders from others.** A project folder can hold programs, settings and connected tools for the agent. Up to 0.6.0 they could start by
   themselves when you worked in that folder in Code. Now Capiz leaves them out until you choose **Use them**, and asks again when they change. If you use
@@ -61,7 +76,7 @@ had.
 
 ## 0.4.0
 
-![The side panel three times: Agents, Chat and Code, each with its own list](layout.jpg)
+![The side panel three times in version 0.4.0: Agents, Chat and Code, each with its own list](history/0.4-layout.jpg)
 
 - **One switch for three sections.** Agents, Chat and Code stand at the top of the side panel, and the panel changes with them.
 - **One-click setup.** Capiz downloads the oMLX engine, a model that fits your Mac's memory and, for Code, oh-my-pi. You see the size and the time
