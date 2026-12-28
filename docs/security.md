@@ -25,6 +25,9 @@ This part is about Capiz itself and your Hermes chats. The agent in Code has you
 - **Hidden parts of a command are marked.** Hermes removes passwords and keys from a command before Capiz gets it, and sometimes it removes more
   than that. The command that runs can then do more than the one you see. Capiz marks the places where this may have happened, and such a
   command can only be approved once. If you did not expect a password there, say no.
+- **A folder's own programs wait for you.** A project folder can hold settings, programs and connected tools that the agent in Code would start by
+  itself. Capiz leaves them out until you choose **Use them**, and asks again when they change. This is a question, not a lock: the agent itself has your
+  full rights.
 - **Links ask first.** A web link from a chat shows its address before it opens in your browser (a very long one is cut after 600 characters). Cancel is
   the default.
 - **Files are handled with care.** After a click, the app opens documents, pictures, sound and video from your chats. It does
@@ -53,7 +56,7 @@ your account can open:
 | `attachments/` | Copies of files you attach, and the Library's index |
 | `captures.noindex/` | Screen captures, deleted once Hermes has them unless you choose to keep them for 7 days |
 | `chat/` | Everything of Chat: your conversations as plain text, their files, and what was read from the web |
-| `code/` | Everything of Code: oh-my-pi and its settings, your conversations as plain text, the saved copies of your projects, and the oMLX key (`omlx.key`, plain text) |
+| `code/` | Everything of Code: oh-my-pi and its settings, your rules, connected tools and the agent's memory, your conversations as plain text, the saved copies of your projects, and the oMLX key (`omlx.key`, plain text) |
 | `engine.noindex/` | The oMLX that Capiz downloaded, and its working files while it runs |
 | `models.noindex/` | The models that Capiz downloaded, several GB each |
 | `setup.json` | Which oMLX you use, and a download that is not finished |
@@ -76,6 +79,8 @@ left running. Models that Capiz downloaded are in its folder and go with it. The
   Capiz can download oMLX, but no other engine and not Hermes.
   A remote or cloud Hermes does not work. Other Hermes versions than 1.0.7 may behave differently.
 - Code and Chat are new. They were tried on one Mac with macOS 27, not yet on older versions.
+- When you agree to what a project folder brings along, Capiz remembers the state of those files. It does not notice a change in a file elsewhere that
+  they point to. New extensions that the agent itself writes in such a folder can be used at once.
 - Other engines than oMLX were tested only with programs that imitate them, not yet with the real ones.
 - The chats in Agents have translations for 20 languages. The other pages, also Chat and Code, are in English only.
 - The key in `secrets.key` sits next to the data it protects. It is not in the macOS Keychain. The key of your own

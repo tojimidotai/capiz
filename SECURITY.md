@@ -18,6 +18,7 @@ Only the newest version gets repairs.
 For example:
 
 - A web page, a file or a chat makes Capiz run, open or send something without your click.
+- Opening a project folder in Code starts a program from that folder before you said yes.
 - The app's page reaches a server that is not on its list.
 - An approval card in Capiz shows a command wrongly and gives no warning.
 - A website, or another user of the Mac, gets at Capiz's data or keys, or at Hermes through Capiz.
@@ -27,6 +28,7 @@ For example:
 These are described in [Security and your data](docs/security.md), [Code](docs/code.md) and [Chat](docs/chat.md):
 
 - The agent in Code has your full rights. The settings decide when it asks. They do not lock anything.
+- If you choose **Use them** for a project folder in Code, its own programs and connected tools run with your full rights, too.
 - The check of search words in Chat can be tricked. For very private files, leave web search off.
 - Hermes shortens commands before Capiz gets them. Capiz marks the places where something may be missing.
 - Capiz does not run in Apple's App Sandbox. It can't protect you from other software that already runs under your account.

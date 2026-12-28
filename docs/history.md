@@ -9,6 +9,7 @@ had.
 
 | Version | Date | In one line |
 | --- | --- | --- |
+| [0.7.0](#070) | December 28, 2026 | Code: safer with folders from others, and you see and steer more of what the agent does |
 | [0.6.0](#060) | December 27, 2026 | Archive or delete the chats with your agents |
 | [0.5.0](#050) | December 27, 2026 | See how fast the model writes, and say when a pasted text is your own |
 | [0.4.0](#040) | December 26, 2026 | One click sets up the local AI, and one switch leads to Agents, Chat and Code |
@@ -16,6 +17,21 @@ had.
 | [0.2.0](#020) | December 25, 2026 | Code: say what you want built |
 | [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
 | [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
+
+## 0.7.0
+
+![Code in version 0.7.0: lines lead from the agent to five helpers, each with its task, its steps and its time](helpers.jpg)
+
+- **Safer with folders from others.** A project folder can hold programs, settings and connected tools for the agent. Up to 0.6.0 they could start by
+  themselves when you worked in that folder in Code. Now Capiz leaves them out until you choose **Use them**, and asks again when they change. If you use
+  Code, please update, and until then open only folders that you trust.
+- **Abilities.** One window for the agent's skills, connected tools, your own rules, running servers with a Stop button, memory and settings.
+- **Only this Mac.** With this switch only models on your Mac can answer in Code. Without it, Capiz shows it when a model on the internet answers.
+- **See the helpers work.** Lines lead from the agent to its helpers, and each one shows what it is doing. The preview shows when a page is being changed.
+- **Save version.** Keep a state that works, with a name. Versions use git and stay on your Mac.
+- **Say more than no.** "No, because…" tells the agent what you want instead. "Have it checked" lets it look over its own work again.
+- **Search and copy.** Command-F searches all your conversations in Code. Answers and code have a copy button.
+- **Typed commands ask.** Commands that delete, share or open something ask before they run.
 
 ## 0.6.0
 

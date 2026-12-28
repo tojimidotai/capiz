@@ -62,14 +62,18 @@ and not yet tried with the real programs.
 ## Say what you want built. Watch it appear.
 
 Code is driven by [oh-my-pi](https://github.com/can1357/oh-my-pi), a powerful open-source coding agent that normally lives in the terminal. Its makers
-count 31 built-in tools, from language servers to a debugger. Capiz switches none of them off, though not every one has been tried here. What Capiz adds
-is a window:
+count 31 built-in tools, from language servers to a debugger. Capiz keeps them, though not every one has been tried here. What Capiz adds is a window:
 
 - **See it live.** The page appears beside the conversation and reloads as the agent works.
 - **Point at it.** Click a part of the page and say what should change.
 - **Get a second look.** After each request Capiz itself checks that the page opens, its files load, no script fails and it fits a phone.
+- **Follow the helpers.** For a bigger job the agent can split the work. You see what each helper does, and can write to it or stop it.
+- **Keep what works.** Save a version with a name. It stays on your Mac, in your project's own git history.
 
-**You decide how much it asks:** before every change, only before commands, or not at all.
+![A request in progress: lines lead from the agent to five helpers, each with its task, its steps and its time. Below them the plan with its five steps](docs/helpers.jpg)
+
+**You decide how much it asks:** before every change, only before commands, or not at all. If a project folder brings programs or settings for the
+agent, Capiz leaves them out until you say yes.
 
 ![A card asks "May it run this command?" and shows the whole command, with the buttons Yes, go ahead, Yes to all commands in this conversation, and No](docs/approve.jpg)
 
@@ -135,7 +139,7 @@ The picture shows five of the dark ones in one window. You can also import a the
 | | Stays on your Mac | Can leave |
 |---|---|---|
 | **Chat** | Questions, files and answers | Search words and page visits, if you turn on web search |
-| **Code** | Requests and code, with the model on your Mac | What the agent looks up or sends, and your text if you set up a cloud key or a project's settings name another model |
+| **Code** | Requests and code, with the model on your Mac | What the agent looks up or sends. Your text too, if you set up a cloud key or agree to a project's settings that name another model. With **Only this Mac** on, only models on your Mac answer |
 | **Agents** | Your chats, memories and routines, in Hermes' own folder | Whatever Hermes sends, for example to a cloud model. Live voice, if you allow it, goes straight to OpenAI |
 | **Capiz itself** | Its settings. It has no account and collects no usage statistics | Downloads you click, and the lists of plugins and models |
 
@@ -144,7 +148,7 @@ An engine that you add yourself follows its own rules. How Capiz protects Hermes
 
 ## Where it stands
 
-Capiz is young, version 0.6.0. Good to know before you build it:
+Capiz is young, version 0.7.0. Good to know before you build it:
 
 - Code and Chat were tried on one Mac with macOS 27. LM Studio, Ollama and llama.cpp were tested only with programs that imitate them.
 - Local models make mistakes. Check what matters.
