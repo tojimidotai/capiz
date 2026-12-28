@@ -39,6 +39,7 @@ final class AppLifetime {
     var askCode: (_ action: String, _ done: @escaping (Bool) -> Void) -> Void = { $1(true) }
     /// The owner's phone may use "Chat" (PhoneHub): then Capiz does not end with its window, it goes on in the menu bar.
     var staysForPhone: () -> Bool = { false }
+    private var closedAs: String?
     /// Closes the small windows of the "Chat" section: they do not outlive the main window.
     var closeChats: () -> Void = {}
     private(set) var pageBuilds = 0
@@ -84,6 +85,8 @@ final class AppLifetime {
 
     /// The close mode in effect now (N2: all three modes are real).
     var effectiveOnClose: String {
+        // The window was closed so: then it stays so until the window is back. Otherwise the icon in the menu bar could go while Capiz still runs for the phone.
+        if let closedAs, !windowOpen { return closedAs }
         let wanted = ExtrasSettings.onCloseValues.contains(settings.onClose) ? settings.onClose : "quit"
         return wanted == "quit" && staysForPhone() ? "menubar" : wanted
     }
@@ -233,6 +236,7 @@ final class AppLifetime {
     /// The window closes and the page goes: web view, page timers and sockets released, Dock icon hidden. Only the
     /// menu bar icon and the quick-ask shortcut stay; nothing is watched and nothing polls.
     private func enterMenuBarMode(_ window: NSWindow) {
+        closedAs = "menubar"
         closeChats()
         window.orderOut(nil)
         releasePageNow(reason: "window closed in menu bar mode")
@@ -252,6 +256,7 @@ final class AppLifetime {
     /// shows the Dock icon again. `completion` may send commands at once: they wait until the page has loaded.
     func showWindow(activate: Bool, completion: ((MainWindowController?) -> Void)?) {
         guard let controller = windowController else { completion?(nil); return }
+        closedAs = nil
         cancelIdleRelease()
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         if !pageAlive { rebuildPage?(); pageBuilds += 1 }

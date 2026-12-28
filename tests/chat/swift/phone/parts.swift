@@ -66,6 +66,8 @@ func tailscale() {
     same(look { status, _ in status["User"] = [:] }, .failure(.strange), "nobody owns it")
     same(look { status, _ in status["Self"] = ["DNSName": "evil.example.com.", "UserID": 7] }, .failure(.strange), "a strange name")
     same(look { status, _ in status["Self"] = ["DNSName": "a b.ts.net.", "UserID": 7] }, .failure(.strange), "a name with a space")
+    same(look { status, _ in status["TUN"] = false }, .failure(.direct), "without a network device the names in the headers are worth nothing")
+    same(look { status, _ in status["TUN"] = true }, net(.ours), "with one")
 }
 
 /// The list for the phone against the examples of the contract: which commands are there, and that nothing with more keys gets through.

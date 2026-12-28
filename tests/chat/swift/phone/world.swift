@@ -3,12 +3,13 @@ import Foundation
 
 let WEB = Kit.root.appendingPathComponent("Capiz/Web")
 let NAME = "mac.tail0abc.ts.net", HOST = "\(NAME):8444", ME = "owner@example.com"
+let HOME = PhoneNet(name: NAME, login: ME, way: .none, open: false)      // what the owner says yes to
 
 /// What Tailscale would say. `serve`: its entries.
 final class FakeTailscale: CodeRunning {
     static let ours: [String: Any] = ["TCP": ["443": ["HTTPS": true], "8444": ["HTTPS": true]],
                                       "Web": ["\(NAME):443": ["Handlers": ["/": ["Proxy": "http://127.0.0.1:9119"]]], HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:PORT"]]]]]
-    var state = "Running", login = ME, refuses = false, serve = FakeTailscale.ours, port = 0, commands: [[String]] = []
+    var state = "Running", login = ME, name = NAME, refuses = false, serve = FakeTailscale.ours, port = 0, commands: [[String]] = []
     private let one = NSLock()          // Capiz asks two things at once
     func run(_ job: CodeJob) async -> CodeJobResult { one.withLock { answer(job) } }
     private func answer(_ job: CodeJob) -> CodeJobResult {
@@ -18,13 +19,16 @@ final class FakeTailscale: CodeRunning {
         }
         switch job.arguments {
         case ["status", "--json"]:
-            return say(["BackendState": state, "Self": ["DNSName": "\(NAME).", "UserID": 7], "User": ["7": ["LoginName": login], "8": ["LoginName": "guest@example.com"]]], "Warning: client version differs\n")
+            return say(["BackendState": state, "Self": ["DNSName": "\(name).", "UserID": 7], "User": ["7": ["LoginName": login], "8": ["LoginName": "guest@example.com"]]], "Warning: client version differs\n")
         case ["serve", "status", "--json"]: return say(serve)
         case ["serve", "--bg", "--https=8444", "http://127.0.0.1:\(port)"]:
-            if refuses { return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false) }
+            if refuses || state != "Running" { return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false) }
             serve = FakeTailscale.ours
             return say([:])
-        case ["serve", "--https=8444", "off"]: serve = [:]; return say([:])
+        case ["serve", "--https=8444", "off"]:
+            if state != "Running" { return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false) }     // as the real one
+            serve = [:]
+            return say([:])
         default: return CodeJobResult(output: Data(), status: 1, cut: false, timedOut: false)
         }
     }

@@ -15,12 +15,15 @@ import Foundation
 /// summarised once the minute is over); the counters always count. `snapshot()` feeds Settings and the dev harness.
 enum SecurityLog {
     static let maxLinesPerMinute = 60
+    /// Anybody in the owner's Tailscale network can cause events of this kind, so it has little room of its own and takes none from the others.
+    static let small = ["phone": 5]
 
     private static let lock = NSLock()
     private static var counters: [String: Int] = [:]
     private static var windowStart = Date()
     private static var linesInWindow = 0
     private static var suppressed = 0
+    private static var few: [String: Int] = [:]
     private static var recent: [[String: Any]] = []
     private static let stamp: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -37,17 +40,24 @@ enum SecurityLog {
         var summary: String?
         lock.lock()
         counters[cleanKind, default: 0] += 1
-        recent.append(["at": stamp.string(from: Date()), "kind": cleanKind, "detail": cleanDetail])
-        if recent.count > 50 { recent.removeFirst(recent.count - 50) }
         let now = Date()
         if now.timeIntervalSince(windowStart) >= 60 {
             if suppressed > 0 { summary = "security: \(suppressed) more event(s) in the last minute were counted but not logged" }
             windowStart = now
             linesInWindow = 0
             suppressed = 0
+            few = [:]
         }
+        few[cleanKind, default: 0] += 1
+        let most = small[cleanKind], fits = most.map { few[cleanKind, default: 0] <= $0 } ?? true
+        if fits { recent.append(["at": stamp.string(from: now), "kind": cleanKind, "detail": cleanDetail]) }
+        if recent.count > 50 { recent.removeFirst(recent.count - 50) }
         if !quiet {
-            if linesInWindow < maxLinesPerMinute {
+            if !fits {
+                suppressed += 1
+            } else if most != nil {
+                line = "security \(cleanKind): \(cleanDetail)"
+            } else if linesInWindow < maxLinesPerMinute {
                 linesInWindow += 1
                 line = "security \(cleanKind): \(cleanDetail)"
             } else {

@@ -6,6 +6,13 @@ struct PhoneDoor: Equatable {
     let host: String                // "mac.tail1234.ts.net:8444", as the phone writes it
     let login: String               // the owner of this Mac in Tailscale
 
+    /// Another page was at this address once and left a script on the owner's phone, which now asks for its new version. Capiz has none.
+    func isLeft(_ request: PhoneRequest) -> Bool {
+        let headers = request.headers
+        return headers["service-worker"] != nil && headers["host"]?.lowercased() == host && headers["tailscale-funnel-request"] == nil
+            && headers["tailscale-user-login"]?.lowercased() == login.lowercased()
+    }
+
     /// nil: it may go on.
     func refuses(_ request: PhoneRequest) -> PhoneAnswer? {
         func no(_ why: String) -> PhoneAnswer {
@@ -84,7 +91,7 @@ final class PhoneHub {
     private(set) var state = State.off { didSet { if state != oldValue { onChange() } } }
     private(set) var net: PhoneNet?
     private var server: PhoneServer?, door: PhoneDoor?
-    private var held: PhoneServer?                  // answers nobody, and keeps the port as long as the entry in Tailscale may still lead there
+    private var held: PhoneServer?                  // answers nobody, and keeps the port as long as an entry in Tailscale may still lead there
     private var views: [PhoneOutlet] = []           // the oldest one first
     private var round = 0                           // counts the looks, so that a late answer changes nothing
     private var looked: TimeInterval = 0
@@ -96,7 +103,8 @@ final class PhoneHub {
     private struct Taken { var id: String, chat: String; var answer: PhoneAnswer?; var waiting: [PhoneLine] = [] }
     private var taken: [String: Taken] = [:]        // by phone, the last file that was whole: if its answer is lost, the phone asks again and the file is not taken twice
     private var mayAdd = false                      // the entry in Tailscale, once for each time that this is turned on: if somebody takes it away later, it stays away
-    private var adding: Task<Bool, Never>?, leaving: Task<Void, Never>?
+    private enum Left { case gone(PhoneNet), not, elsewhere(PhoneNet) }      // an entry: gone, not yet, or it belongs to an account that Tailscale does not use now
+    private var adding: Task<Bool, Never>?, leaving: Task<Left, Never>?
     private var hurried: TimeInterval = 0           // until then it looks each second: another Capiz is about to let go
     /// Another Capiz that has the port. nil: it is something else, or nothing.
     var other: (Int) -> OtherCapiz? = PhoneHub.other
@@ -111,7 +119,7 @@ final class PhoneHub {
     /// Phones that have the page open now.
     var here: Set<String> { Set(views.map(\.phone)) }
 
-    init(access: PhoneAccess, files: PhoneFiles, tailscale: PhoneTailscale, bridge: ChatBridge, clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+    init(access: PhoneAccess, files: PhoneFiles, tailscale: PhoneTailscale, bridge: ChatBridge, clock: @escaping () -> TimeInterval = PhoneAccess.now) {
         (self.access, self.files, self.tailscale, self.bridge, self.clock) = (access, files, tailscale, bridge, clock)
         access.onChange = { [weak self] in self?.onChange() }
         access.onRemoved = { [weak self] phone in
@@ -129,8 +137,10 @@ final class PhoneHub {
 
     // MARK: - On and off
 
-    /// Capiz has started: on again if it was on.
-    func begin() { if access.on { mayAdd = true; look() } }
+    /// Capiz has started: on again if it was on. If it is off and an entry was left behind, that goes.
+    func begin() { if access.on { mayAdd = true }; look() }
+    /// It is off, and an entry still stands in Tailscale, which can't be asked now.
+    var isLeftOver: Bool { !access.on && !access.entries.isEmpty }
 
     func turn(_ on: Bool) {
         guard access.turn(on) else { return }
@@ -140,24 +150,58 @@ final class PhoneHub {
     /// Capiz quits: the entry in Tailscale goes with it, for which this waits a moment.
     func endAll() {
         leave()
-        guard let leaving else { return }
-        let done = DispatchSemaphore(value: 0)
-        Task.detached { await leaving.value; done.signal() }
-        if done.wait(timeout: .now() + 4) == .timedOut { Log.error("phone: the entry in Tailscale could not be taken away in time") }
+        round += 1
+        defer { held?.stop(); held = nil }
+        guard let leaving, !access.entries.isEmpty else { return }
+        final class Box: @unchecked Sendable { var left = Left.not }
+        let done = DispatchSemaphore(value: 0), box = Box()
+        Task.detached { box.left = await leaving.value; done.signal() }
+        if done.wait(timeout: .now() + 4) == .success, case .gone(let net) = box.left { access.unmark(net) }
+        if !access.entries.isEmpty { Log.error("phone: an entry in Tailscale could not be taken away now. Capiz does it after its next start") }
     }
 
     /// First nobody comes in any more, then the entry goes, and only then the port is free. Otherwise another program could sit down where the phone looks for Capiz.
     private func leave() {
-        let adding = self.adding, before = leaving, tailscale = self.tailscale
         close()
-        guard let held else { return }
-        self.held = nil
-        leaving = Task.detached {
-            await before?.value
+        clean()
+    }
+
+    /// Takes away the entries that Capiz has made, and keeps the port until they are gone. If Tailscale can't be asked now, again later: also when the phone is off.
+    private func clean() {
+        let names = access.entries, adding = self.adding, before = leaving, tailscale = self.tailscale, mine = round
+        guard !names.isEmpty else { held?.stop(); held = nil; return }
+        // Another Capiz has the phone now: the entry is in use, and that one takes it away.
+        if !hold(), other(tailscale.port) != nil { again(Limit.look); return }
+        let task = Task.detached { () -> Left in
+            _ = await before?.value
             _ = await adding?.value
-            if case .success(let seen) = await tailscale.look(), seen.way == .ours { _ = await tailscale.disconnect() }
-            held.stop()
+            guard case .success(let seen) = await tailscale.look() else { return .not }
+            guard names.contains(where: seen.isHere) else { return .elsewhere(seen) }
+            if seen.way == .ours { guard await tailscale.disconnect() else { return .not } }
+            return .gone(seen)
         }
+        leaving = task
+        Task { @MainActor in
+            let left = await task.value
+            guard mine == round, !access.on else { return }
+            switch left {
+            case .gone(let net): access.unmark(net)
+            case .elsewhere(let net): access.forgetOldNames(net)
+            case .not: break
+            }
+            if access.entries.isEmpty { held?.stop(); held = nil } else if case .not = left { again(Limit.again) } else { again(Limit.look) }
+            onChange()
+        }
+    }
+
+    /// Keeps the port and answers nobody. False: something else has it.
+    @discardableResult private func hold() -> Bool {
+        guard server == nil, held == nil else { return true }
+        let empty = PhoneServer(door: { _ in .error("forbidden", 403) }) { _, line in line.end() }
+        guard (try? empty.start(port: UInt16(tailscale.port))) != nil else { return false }
+        empty.mute()
+        held = empty
+        return true
     }
 
     private func close() {
@@ -185,13 +229,15 @@ final class PhoneHub {
 
     /// Asks Tailscale, and opens or closes the door as it fits. Again by itself: soon while something is missing, else every ten minutes.
     func look() {
-        guard access.on, !ReadOnlyGuard.isEnabled else { return }
+        guard !ReadOnlyGuard.isEnabled else { return }
+        guard access.on else { if !access.entries.isEmpty { round += 1; clean() }; return }
         round += 1
         looked = clock()
         let mine = round
         if state == .off { state = .looking }
         Task { @MainActor in
-            await leaving?.value
+            _ = await leaving?.value
+            _ = await adding?.value
             let found = await tailscale.look()
             guard mine == round, access.on else { return }
             decide(found)
@@ -202,30 +248,37 @@ final class PhoneHub {
         guard case .success(let seen) = found else {
             if case .failure(let problem) = found { (net, state) = (nil, .tailscale(problem)) }
             shut(holding: true)
+            if !access.entries.isEmpty { hold() }
             again(Limit.again)
             return
         }
         net = seen
-        let adds = seen.way == .none && !seen.open && mayAdd && access.agreed
-        guard !seen.open, seen.way == .ours || adds else {
-            shut(holding: seen.way == .ours)
-            state = seen.open ? .open : seen.way == .none ? .way : .taken
+        if seen.way == .ours { access.forgetOldNames(seen) } else { access.unmark(seen) }
+        let agreed = access.agreed(seen), adds = seen.way == .none && !seen.open && mayAdd && agreed
+        guard !seen.open, agreed, seen.way == .ours || adds else {
+            // One of another account of Tailscale leads here again as soon as somebody changes back.
+            let elsewhere = access.entries.contains { !seen.isHere($0) }
+            shut(holding: seen.way == .ours || elsewhere)
+            if elsewhere { hold() }
+            state = seen.open ? .open : seen.way == .other ? .taken : .way
             again(Limit.again)
             return
         }
         let took = state == .busy, first = server == nil
         guard opens(seen) else {
             if hurried > 0, clock() >= hurried { hurried = 0; onChange() }          // the other Capiz did not quit
-            // The phone would find a stranger where it looks for Capiz.
-            if state == .stranger, seen.way == .ours {
+            // The phone would find a stranger where it looks for Capiz. If this Capiz has not made the entry, it is that of another user of this Mac.
+            if state == .stranger, seen.way == .ours, access.hasEntry(seen) {
                 mayAdd = true
                 Log.error("phone: another program has the port, so the entry in Tailscale was taken away")
-                Task { _ = await tailscale.disconnect() }
+                Task { @MainActor in if await tailscale.disconnect() { access.unmark(seen) } }
             }
             again(Limit.again)
             return
         }
-        if adds { Task { @MainActor in _ = await add() }; return }
+        access.agree(seen)
+        if adds { Task { @MainActor in _ = await add(seen) }; return }
+        _ = access.mark(seen)
         if took {
             // Another Capiz had the port, and takes its entry away while it goes. What was seen before the port was free may be over: once more, now that nobody
             // else can have it. And again a little later, if the other one was slow: until then the entry may be added once more.
@@ -245,7 +298,12 @@ final class PhoneHub {
         let wanted = PhoneDoor(host: "\(net.name):\(PhoneTailscale.publicPort)", login: net.login)
         if server != nil, door == wanted { return true }
         shut()
-        let files = self.files, server = PhoneServer(door: { wanted.refuses($0) }) { [weak self] request, line in
+        let files = self.files, server = PhoneServer(door: { [weak self] request in
+            guard wanted.isLeft(request) else { return wanted.refuses(request) }
+            SecurityLog.note("phone", "a script that is not from Capiz is on a phone of the owner")
+            DispatchQueue.main.async { self?.access.raiseAlarm() }
+            return .goodbye
+        }) { [weak self] request, line in
             if request.method == "GET" { line.answer(files.answer(request.path)); return }
             // Read here and not on the main thread, which all of Capiz shares.
             guard request.body.count <= (["/api/call", "/api/file"].contains(request.path) ? PhoneHTTP.body : 4096) else { line.answer(.error("bad_request", 413)); return }
@@ -265,9 +323,10 @@ final class PhoneHub {
     }
 
     /// The entry in Tailscale, when Capiz listens already. False: Tailscale did not take it.
-    @MainActor private func add() async -> Bool {
+    @MainActor private func add(_ seen: PhoneNet) async -> Bool {
         mayAdd = false
         round += 1
+        guard access.mark(seen) else { shut(); state = .failed; again(Limit.again); return true }
         let mine = round, tailscale = self.tailscale, task = Task.detached { await tailscale.connect() }
         adding = task
         let done = await task.value
@@ -311,15 +370,16 @@ final class PhoneHub {
         self.timer = timer
     }
 
-    /// After the owner's click and his yes. False: Tailscale did not take the entry. What else can be wrong stands in the window.
-    @MainActor func connect() async -> Bool {
+    /// After the owner's click and his yes to this name. False: Tailscale did not take the entry. What else can be wrong stands in the window.
+    @MainActor func connect(to name: String) async -> Bool {
         guard access.on else { return true }
-        await leaving?.value
-        guard case .success(let seen) = await tailscale.look(), access.on, !seen.open, seen.way == .none else { look(); return true }
-        access.agree()
+        _ = await leaving?.value
+        guard case .success(let seen) = await tailscale.look(), access.on, seen.name == name, !seen.open, seen.way != .other else { look(); return true }
+        access.agree(seen)
         net = seen
         guard opens(seen) else { again(Limit.again); return true }
-        return await add()
+        if seen.way == .ours { look(); return true }
+        return await add(seen)
     }
 
     // MARK: - What comes in

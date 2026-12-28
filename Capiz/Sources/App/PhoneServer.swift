@@ -54,18 +54,19 @@ enum PhoneHTTP {
     }
 
     /// The first part alone, as soon as it is there: who asks for what. nil: not all there yet, or not readable.
-    static func start(_ data: Data) -> PhoneRequest? {
-        data.prefix(head).range(of: Data("\r\n\r\n".utf8)).flatMap { try? readHead(data[data.startIndex..<$0.lowerBound]).get() }
+    /// `anyPath`: also with an address that is none of Capiz's page, only to see who asks.
+    static func start(_ data: Data, anyPath: Bool = false) -> PhoneRequest? {
+        data.prefix(head).range(of: Data("\r\n\r\n".utf8)).flatMap { try? readHead(data[data.startIndex..<$0.lowerBound], anyPath: anyPath).get() }
     }
 
     private struct Bad: Error { var status = 400 }
 
-    private static func readHead(_ data: Data) -> Result<PhoneRequest, Bad> {
+    private static func readHead(_ data: Data, anyPath: Bool = false) -> Result<PhoneRequest, Bad> {
         guard data.allSatisfy({ $0 == 9 || $0 == 13 || $0 == 10 || (32...126).contains($0) || $0 >= 128 }) else { return .failure(Bad()) }
         let lines = String(decoding: data, as: UTF8.self).components(separatedBy: "\r\n")
         guard lines.count <= headers + 1, !lines.contains(where: { $0.unicodeScalars.contains { $0 == "\r" || $0 == "\n" } }) else { return .failure(Bad()) }
         let first = lines[0].components(separatedBy: " ")
-        guard first.count == 3, first[2] == "HTTP/1.1", ["GET", "POST"].contains(first[0]), isPath(first[1]) else { return .failure(Bad()) }
+        guard first.count == 3, first[2] == "HTTP/1.1", ["GET", "POST"].contains(first[0]), anyPath || isPath(first[1]) else { return .failure(Bad()) }
         var found: [String: String] = [:]
         for line in lines.dropFirst() {
             // No folded lines, no space before the colon, and nothing twice: two readers could take two different ones.
@@ -120,6 +121,16 @@ struct PhoneAnswer {
         PhoneAnswer(status: status, body: (try? JSONSerialization.data(withJSONObject: value)) ?? Data("{\"error\":\"unknown\"}".utf8))
     }
     static func error(_ code: String, _ status: Int) -> PhoneAnswer { json(["error": code], status: status) }
+
+    /// Capiz has no script that stays on a phone (a service worker). If one asks for its new version, somebody else has put it there: this one takes its place and goes.
+    static let goodbye = PhoneAnswer(type: "text/javascript; charset=utf-8", body: Data("""
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (event) => event.waitUntil((async () => {
+          for (const name of await caches.keys()) await caches.delete(name);
+          await self.registration.unregister();
+          for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url);
+        })()));
+        """.utf8))
 
     /// No script but Capiz's own files, no address but this one, no frame around it or in it.
     static let policy = ["default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:",
@@ -180,6 +191,8 @@ final class PhoneLine {
                 switch PhoneHTTP.read(self.data) {
                 case .more: if !self.knows, let request = PhoneHTTP.start(self.data) { _ = refuses(request) }
                 case .bad(let status):
+                    // A script that some other page left on the phone may ask with an address that Capiz never has.
+                    if let odd = PhoneHTTP.start(self.data, anyPath: true), odd.headers["service-worker"] != nil, refuses(odd) { break }
                     self.asked = true
                     SecurityLog.note("phone", "refused a request that could not be read (\(status))")
                     self.answer(.error("bad_request", status))

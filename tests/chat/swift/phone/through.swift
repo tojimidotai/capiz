@@ -8,8 +8,21 @@ import Foundation
     hub.begin()
     await seconds(0.05)
     check(hub.state == .off && Wire(port) == nil, "off stays off")
+    check(world.tailscale.commands.isEmpty && !FileManager.default.fileExists(atPath: PhoneWorld.folder.path), "off: Tailscale is not asked, and nothing is written")
+    world.tailscale.serve = [:]
     hub.turn(true)
+    check(await until { hub.state == .way } && Wire(port) == nil, "no entry: nothing listens")
+    await seconds(0.2)
+    check(world.tailscale.serve.isEmpty && world.access.entries.isEmpty, "and nothing is added before the owner has said yes")
+    world.tailscale.serve = FakeTailscale.ours
+    hub.look()
+    await seconds(0.3)
+    check(hub.state == .way && Wire(port) == nil, "an entry that this Capiz was never asked about: \(hub.state)")
+    same(await ask(port, "GET", "/")?.status, nil, "nobody is answered then")
+    check(await hub.connect(to: "other.tail0abc.ts.net") && hub.state != .on, "a yes to another address is none")
+    check(await hub.connect(to: NAME), "a yes to this one")
     check(await until { hub.state == .on }, "on: \(hub.state)")
+    same(world.access.entries, [HOME.entry], "written down")
     same(hub.address, "https://\(HOST)/", "the address")
 
     // Only 127.0.0.1: not on any other address of this Mac.
@@ -163,11 +176,7 @@ import Foundation
     // The entry: added and taken away again, and only if it is ours.
     world.tailscale.serve = [:]
     hub.turn(true)
-    check(await until { hub.state == .way } && Wire(port) == nil, "no entry: nothing listens")
-    await seconds(0.2)
-    check(world.tailscale.serve.isEmpty, "and nothing is added before the owner has said yes")
-    check(await hub.connect(), "added")
-    check(await until { hub.state == .on }, "then it is on")
+    check(await until { hub.state == .on && !world.tailscale.serve.isEmpty }, "he has said yes before: it is added")
     hub.turn(false)
     hub.turn(true)
     check(await until { hub.state == .on && !world.tailscale.serve.isEmpty }, "off and on at once: the entry is back without another question")
@@ -177,7 +186,7 @@ import Foundation
     hub.look()
     await seconds(0.2)
     check(world.tailscale.serve.isEmpty, "then it stays away")
-    check(await hub.connect(), "")
+    check(await hub.connect(to: NAME), "")
     check(await until { hub.state == .on }, "on")
     let before = world.tailscale.commands.count
     world.tailscale.serve["Web"] = [HOST: ["Handlers": ["/": ["Proxy": "http://127.0.0.1:1"]]]]
@@ -198,6 +207,11 @@ import Foundation
     _ = try? stranger_.start(port: UInt16(port))
     let next = PhoneWorld(port: port)
     next.hub.begin()
+    check(await until { next.hub.state == .stranger }, "a stranger: \(next.hub.state)")
+    await seconds(0.2)
+    check(!next.tailscale.serve.isEmpty, "the entry of another user's Capiz stays: this one has not made it")
+    check(next.access.mark(HOME), "Capiz was killed")
+    next.hub.look()
     check(await until { next.hub.state == .stranger && next.tailscale.serve.isEmpty }, "the phone is not led to a stranger: \(next.hub.state)")
     stranger_.stop()
     next.hub.look()
@@ -232,9 +246,119 @@ import Foundation
     next.tailscale.serve = [:]
     next.hub.look()
     check(await until { next.hub.state == .way }, "gone")
-    check(!(await next.hub.connect()), "refused")
+    check(!(await next.hub.connect(to: NAME)), "refused")
     check(next.hub.state == .way && Wire(port) == nil, "nothing listens then")
     next.hub.endAll()
+    await left(port)
+}
+
+/// An entry must never stand in Tailscale while somebody else could sit down on Capiz's port, and it goes as soon as it can.
+@MainActor func left(_ port: Int) async {
+    let world = PhoneWorld(port: port), hub = world.hub, way = world.tailscale
+    way.serve = [:]
+    hub.turn(false)
+    check(await until { hub.access.entries.isEmpty && Wire(port) == nil }, "clean")
+    hub.turn(true)
+    check(await until { hub.state == .on }, "on")
+    // Turned off while Tailscale is off.
+    way.state = "Stopped"
+    hub.turn(false)
+    check(hub.state == .off, "off")
+    await seconds(0.2)
+    check(!way.serve.isEmpty && hub.isLeftOver && hub.access.entries == [HOME.entry], "it could not be taken away, and Capiz knows")
+    check(await closed(port), "nobody is answered, and nobody else gets the port")
+    way.state = "Running"
+    hub.look()
+    check(await until { way.serve.isEmpty && Wire(port) == nil && !hub.isLeftOver }, "it goes later, and then the port is free")
+    let asked = way.commands.count
+    hub.look()
+    await seconds(0.2)
+    same(way.commands.count, asked, "after that Tailscale is not asked any more")
+
+    // Capiz quits while Tailscale is off: the next start takes the entry away, although the phone is off.
+    hub.turn(true)
+    check(await until { hub.state == .on }, "on")
+    way.state = "Stopped"
+    hub.turn(false)
+    hub.endAll()
+    check(Wire(port) == nil && hub.access.entries == [HOME.entry], "after quitting it is still written down")
+    let next = PhoneWorld(port: port)
+    next.tailscale.state = "Stopped"
+    next.hub.begin()
+    await seconds(0.2)
+    check(await closed(port), "the port is taken at once")
+    next.tailscale.state = "Running"
+    next.hub.look()
+    check(await until { next.tailscale.serve.isEmpty && Wire(port) == nil && next.hub.access.entries.isEmpty }, "gone")
+    check(!next.access.on && next.hub.state == .off, "and it is still off")
+
+    // Another account of Tailscale: no entry there without a new question, and the one of before is not forgotten.
+    next.hub.turn(true)
+    check(await until { next.hub.state == .on }, "on")
+    let mine = next.tailscale.serve
+    (next.tailscale.name, next.tailscale.serve) = ("mac.work-net.ts.net", [:])
+    next.hub.look()
+    check(await until { next.hub.state == .way }, "it asks again")
+    next.hub.turn(false)
+    next.hub.turn(true)
+    check(await until { next.hub.state == .way }, "also after off and on: \(next.hub.state)")
+    check(next.tailscale.serve.isEmpty && next.access.entries == [HOME.entry], "nothing is added there")
+    check(await closed(port), "the entry of the first account may come back any time: nobody else gets the port")
+    next.hub.turn(false)
+    await seconds(0.2)
+    check(next.hub.isLeftOver, "off, and it is still known")
+    (next.tailscale.name, next.tailscale.serve) = (NAME, mine)
+    next.hub.look()
+    check(await until { next.tailscale.serve.isEmpty && Wire(port) == nil }, "back in the first account it goes")
+
+    // The Mac gets another name in the same network: that is asked about too, and nobody waits for the old one.
+    next.hub.turn(true)
+    check(await until { next.hub.state == .on }, "on")
+    (next.tailscale.name, next.tailscale.serve) = ("quiet.tail0abc.ts.net", [:])
+    next.hub.look()
+    check(await until { next.hub.state == .way && Wire(port) == nil } && next.access.entries.isEmpty, "a new name: \(next.access.entries)")
+    next.hub.turn(false)
+    next.tailscale.name = NAME
+
+    // Off, and another Capiz has the phone: its entry stays.
+    check(next.access.mark(HOME), "a mark from before")
+    next.tailscale.serve = FakeTailscale.ours
+    let another = PhoneServer(door: { _ in nil }) { _, line in line.end() }
+    _ = try? another.start(port: UInt16(port))
+    next.hub.other = { _ in .init(name: "Capiz") { false } }
+    next.hub.look()
+    await seconds(0.2)
+    check(!next.tailscale.serve.isEmpty, "the entry that another Capiz uses stays")
+    another.stop()
+    next.hub.other = { _ in nil }
+    next.hub.look()
+    check(await until { next.tailscale.serve.isEmpty && Wire(port) == nil }, "when that one is gone, it goes")
+
+    // Something else was at the address once, and left a script on a phone.
+    next.hub.turn(true)
+    check(await until { next.hub.state == .on }, "on")
+    for old in next.access.phones { next.access.remove(old.id) }
+    next.access.newCode()
+    let phone = Phone(port)
+    same(await phone.pair(next.access.codeNow!.text)?.status, 200, "a phone")
+    for (what, change) in [("a guest", ["Tailscale-User-Login": "guest@example.com"]), ("another address", ["Host": "evil.example.com"])] as [(String, [String: String?])] {
+        same(await ask(port, "GET", "/sw.js", nil, ["Service-Worker": "script"].merging(change) { $1 })?.status, 403, "its script, \(what)")
+    }
+    check(next.access.phones.count == 1 && !next.access.alarm, "they change nothing")
+    let bye = await ask(port, "GET", "/api/x.js?1", nil, ["Service-Worker": "script"])
+    check(bye?.status == 200 && bye?.headers["content-type"]?.hasPrefix("text/javascript") == true && String(decoding: bye?.body ?? Data(), as: UTF8.self).contains("unregister"), "it gets one that goes: \(bye?.status ?? 0)")
+    check(await until { next.access.phones.isEmpty && next.access.alarm }, "no phone may come in any more, and the owner hears of it")
+    same(await phone.enter()?.error, "unpaired", "the phone is out")
+    next.access.endAlarm()
+    check(!next.access.alarm, "read")
+    next.hub.endAll()
+    check(next.tailscale.serve.isEmpty && next.access.entries.isEmpty, "clean")
+
+    // One member of the network can't drown what else is noted.
+    for n in 0..<200 { SecurityLog.note("phone", "number \(n)") }
+    SecurityLog.note("navigation", "something else")
+    let noted = SecurityLog.snapshot()["recent"] as? [[String: Any]] ?? []
+    check(noted.filter { $0["kind"] as? String == "phone" }.count <= 10 && noted.contains { $0["kind"] as? String == "navigation" }, "the log keeps its place for others")
 }
 
 /// Photos and files of the phone.
@@ -300,6 +424,7 @@ import Foundation
 @MainActor func limits() async {
     let port = freePort(), world = PhoneWorld(port: port, moves: true), hub = world.hub
     for phone in world.access.phones { world.access.remove(phone.id) }
+    world.access.agree(HOME)
     hub.turn(true)
     hub.look()
     check(await until { hub.state == .on }, "on")

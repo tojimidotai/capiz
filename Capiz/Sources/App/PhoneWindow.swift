@@ -65,6 +65,11 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
     private func draw() {
         for old in body.arrangedSubviews { body.removeArrangedSubview(old); old.removeFromSuperview() }
         body.addArrangedSubview(head())
+        if hub.access.alarm { body.addArrangedSubview(line()); body.addArrangedSubview(alarm()) }
+        if hub.isLeftOver {
+            body.addArrangedSubview(line())
+            body.addArrangedSubview(sign(.systemOrange, "One entry is still in Tailscale", "Capiz takes it away as soon as Tailscale is on, with the account that it was made for. Until then it keeps its place and answers nobody."))
+        }
         if hub.access.on {
             body.addArrangedSubview(line())
             body.addArrangedSubview(status())
@@ -126,12 +131,25 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
             note = hub.isWaiting ? "\(name) was asked to quit. If it has a question first, answer it there. Then this one goes on by itself."
                 : "\(name) is open on this Mac, and only one at a time can have the phone. You can pair a phone here as soon as this one has it."
             button = hub.isWaiting ? nil : self.button("Use It Here…", #selector(takeOver(_:)), main: true)
-        case .stranger: (colour, title, note, button) = (.systemRed, "Another program has Capiz’s port", "It isn’t Capiz, so your phone is not led there. Capiz goes on by itself when port \(hub.port) of this Mac is free.", nil)
+        case .stranger: (colour, title, note, button) = (.systemRed, "Another program has Capiz’s port", "It isn’t this Capiz. It can be another program, or Capiz of another user of this Mac. This one goes on by itself when port \(hub.port) is free.", nil)
         case .tailscale(.missing): (colour, title, note, button) = (.systemOrange, "Tailscale isn’t on this Mac", "Install the Tailscale app and sign in, here and on your phone.", nil)
         case .tailscale(.off): (colour, title, note, button) = (.systemOrange, "Tailscale is off", "Turn it on. Then Capiz goes on by itself.", nil)
         case .tailscale(.strange): (colour, title, note, button) = (.systemOrange, "Tailscale gave no clear answer", "Capiz tries again by itself. It needs a Mac that is signed in to Tailscale with your own account.", nil)
+        case .tailscale(.direct): (colour, title, note, button) = (.systemOrange, "Tailscale runs in a way that isn’t safe for this", "It passes everything on to this Mac without saying who sends it (userspace networking). Use the Tailscale app from its website or the App Store.", nil)
         case .failed: (colour, title, note, button) = (.systemRed, "It could not be turned on", "Capiz tries again by itself.", nil)
         }
+        return sign(colour, title, note, button)
+    }
+
+    /// Nothing that a page or a phone says stands here: only that it happened, and what to do.
+    private func alarm() -> NSView {
+        sign(.systemRed, "Something else has answered your phone",
+             "A program that isn’t Capiz was at this address and left a script on a phone. All phones were removed. On the phone, delete the Capiz icon, and in Settings › Apps › Safari › Advanced › Website Data the data of this Mac. Then pair it again.",
+             button("OK", #selector(endAlarm(_:))))
+    }
+    @objc private func endAlarm(_ sender: Any?) { hub.access.endAlarm() }
+
+    private func sign(_ colour: NSColor, _ title: String, _ note: String, _ button: NSButton? = nil) -> NSView {
         let dot = NSView()
         dot.wantsLayer = true
         dot.layer?.backgroundColor = colour.cgColor
@@ -141,7 +159,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         let holder = NSView()
         holder.addSubview(dot)
         NSLayoutConstraint.activate([holder.widthAnchor.constraint(equalToConstant: 9), holder.heightAnchor.constraint(equalToConstant: 14), dot.bottomAnchor.constraint(equalTo: holder.bottomAnchor)])
-        let room = Self.inner - 21 - (button == nil ? 0 : 110)
+        let room = Self.inner - 33 - (button == nil ? 0 : 98)
         return wide(row([holder, column([text(title, 13, .medium)] + (note.isEmpty ? [] : [text(note, 12, color: .secondaryLabelColor, width: room)]), 2), NSView()] + (button.map { [$0] } ?? []), 12, .top))
     }
 
@@ -229,12 +247,12 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         guard !asking, let net = hub.net else { return }
         asking = true
         ConfirmPrompt.ask(window: window, title: "Add one entry to Tailscale?",
-                          message: "https://\(net.name):\(PhoneTailscale.publicPort) will lead to Capiz on this Mac. Only devices in your own Tailscale can open it, not the internet, and Capiz lets in only phones that you pair. Capiz takes the entry away when you turn this off or quit, and adds it again when it is on.",
+                          message: "https://\(net.name):\(PhoneTailscale.publicPort) will lead to Capiz on this Mac. The internet can’t reach it, only your Tailscale network, and Capiz lets in only phones that you pair. The entry goes when you turn this off or quit, and comes back when it is on.\n\nThe name \(net.name) will stand in the public lists of web certificates for good. If it says too much, rename this Mac in Tailscale first.",
                           confirmTitle: "Add Entry", kind: "phone-connect") { [weak self] yes in
             guard let self else { return }
             guard yes else { self.asking = false; return }
             Task { @MainActor in
-                let done = await self.hub.connect()
+                let done = await self.hub.connect(to: net.name)
                 self.asking = false
                 guard !done, let window = self.window, !DevHarness.isEnabled else { return }
                 let alert = NSAlert()

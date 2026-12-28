@@ -24,7 +24,11 @@ final class PhoneAccess {
         static let challengeSeconds = 60.0, passSeconds = 12 * 3600.0, passes = 40, unusedDays = 90
     }
 
-    private struct Record: Codable { var v = 1; var on = false; var phones: [PhoneDevice] = []; var way: Bool? }
+    /// `way`: a yes from before 0.8.0, when the address was not kept with it. New fields have to be optional: a file that can't be read is an empty one.
+    private struct Record: Codable {
+        var v = 1, on = false, phones: [PhoneDevice] = []
+        var way: Bool?, wayTo: String?, entries: [String]?, alarm: Bool?
+    }
     private struct Code { var hash: Data; var text: String; var until: TimeInterval; var tries = 0 }
     private struct Pass { var phone: String; var login: String; var until: TimeInterval }
 
@@ -41,7 +45,10 @@ final class PhoneAccess {
     /// A phone may not come in any more: whatever is open for it ends.
     var onRemoved: (String) -> Void = { _ in }
 
-    init(folder: URL, clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+    /// Goes on while this Mac sleeps, so ten minutes are ten minutes.
+    static func now() -> TimeInterval { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }
+
+    init(folder: URL, clock: @escaping () -> TimeInterval = PhoneAccess.now,
          wall: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
         (file, self.clock, self.wall) = (folder.appendingPathComponent("access.json"), clock, wall)
         // One that can't be read lets nobody in, and is off.
@@ -55,13 +62,55 @@ final class PhoneAccess {
     var on: Bool { record.on }
     var phones: [PhoneDevice] { record.phones }
 
-    /// The owner has said yes to the entry in Tailscale: Capiz adds it when this is turned on, and takes it away when it is turned off or Capiz quits.
-    var agreed: Bool { record.way == true }
-    func agree() {
-        guard !agreed else { return }
+    /// The owner has said yes to the entry in Tailscale for this address, and for no other: with another account or in another network Capiz asks again.
+    /// Capiz adds it when this is turned on, and takes it away when it is turned off or Capiz quits.
+    func agreed(_ net: PhoneNet) -> Bool {
+        if let to = record.wayTo { return to == net.name }
+        return record.way == true && record.phones.contains { $0.login == net.login }
+    }
+    func agree(_ net: PhoneNet) {
+        guard record.wayTo != net.name else { return }
         var next = record
-        next.way = true
+        (next.way, next.wayTo) = (true, net.name)
         if !save(next) { record = next }
+    }
+
+    /// Where an entry to Capiz may still stand in Tailscale ("mac.tail1234.ts.net me@example.com"). Written down before one is added, and taken off only when it is gone for certain.
+    var entries: [String] { record.entries ?? [] }
+    func hasEntry(_ net: PhoneNet) -> Bool { entries.contains(where: net.isHere) }
+    func mark(_ net: PhoneNet) -> Bool {
+        guard !hasEntry(net) else { return true }
+        var next = record
+        next.entries = entries.suffix(4) + [net.entry]
+        return save(next)
+    }
+    /// It is gone here. One of the same account and network with an older name of this Mac counts for nothing either: nobody finds that name any more.
+    func unmark(_ net: PhoneNet) { forget { net.isHere($0) || net.isOldName($0) } }
+    func forgetOldNames(_ net: PhoneNet) { forget(net.isOldName) }
+    private func forget(_ which: (String) -> Bool) {
+        let left = entries.filter { !which($0) }
+        guard left.count < entries.count else { return }
+        var next = record
+        next.entries = left.isEmpty ? nil : left
+        if !save(next) { record = next }
+    }
+
+    /// Something else has answered a phone in the place of Capiz. What it left there could use the key of the phone, so no phone may come in any more.
+    var alarm: Bool { record.alarm == true }
+    func raiseAlarm() {
+        guard !record.phones.isEmpty else { return }
+        for phone in record.phones { remove(phone.id) }
+        var next = record
+        next.alarm = true
+        if !save(next) { record = next }
+        onChange()
+    }
+    func endAlarm() {
+        guard alarm else { return }
+        var next = record
+        next.alarm = nil
+        if !save(next) { record = next }
+        onChange()
     }
 
     /// False: it could not be stored, and then it stays off. Off works always.
@@ -175,6 +224,7 @@ final class PhoneAccess {
 
     /// `host`: the address that the phone sees. It is signed too, so what was signed for another address is worth nothing here.
     func pass(phone id: String, challenge: String, proof: String, login: String, host: String) throws -> String {
+        forgetUnused()
         guard record.on, isMine(challenge), let at = record.phones.firstIndex(where: { $0.id == id }), record.phones[at].login == login,
               let key = PhoneAccess.publicKey(record.phones[at].key),
               PhoneAccess.isSigned("capiz-phone-pass|\(host)|\(id)|\(challenge)", proof, by: key) else { throw Refusal.unpaired }

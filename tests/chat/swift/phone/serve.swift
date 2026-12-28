@@ -57,6 +57,7 @@ def due(day, rent):
     var look = ChatLook()
     dark.setEventHandler { look.mode = look.mode == .dark ? .light : .dark; look.effective = look.mode; world.bridge.onLook(look) }
     dark.resume()
+    world.access.agree(HOME)
     world.hub.turn(true)
     await until { world.hub.state == .on }
     print("phone \(world.hub.state) on \(port), name \(HOST)")

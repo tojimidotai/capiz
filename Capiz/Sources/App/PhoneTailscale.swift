@@ -8,9 +8,18 @@ struct PhoneNet: Equatable {
     var login: String               // the owner of this Mac in Tailscale
     var way: Way
     var open: Bool                  // Funnel: the whole internet could come to this port
+
+    /// How Capiz writes down where it has made an entry.
+    var entry: String { "\(name) \(login)" }
+    func isHere(_ entry: String) -> Bool { entry.hasPrefix(name + " ") }
+    /// The same account in the same network, but this Mac had another name then.
+    func isOldName(_ entry: String) -> Bool {
+        let parts = entry.split(separator: " ", maxSplits: 1).map(String.init)
+        return parts.count == 2 && parts[1] == login && parts[0] != name && parts[0].drop { $0 != "." } == name.drop { $0 != "." }
+    }
 }
 
-enum PhoneNetProblem: String, Error { case missing, off, strange }
+enum PhoneNetProblem: String, Error { case missing, off, strange, direct }
 
 /// Asks and tells Tailscale by its own program. It only ever touches the one entry for the phone, and never turns on Funnel.
 struct PhoneTailscale {
@@ -32,6 +41,8 @@ struct PhoneTailscale {
     /// Pure. Whatever is not as expected is a refusal.
     static func read(_ status: [String: Any], _ serve: [String: Any], target: String) -> Result<PhoneNet, PhoneNetProblem> {
         guard status["BackendState"] as? String == "Running" else { return .failure(.off) }
+        // Without a network device of its own Tailscale passes every port on to 127.0.0.1 as it comes: then the names in the headers would be worth nothing.
+        guard status["TUN"] as? Bool != false else { return .failure(.direct) }
         guard let me = status["Self"] as? [String: Any], let dns = me["DNSName"] as? String, let user = me["UserID"] as? NSNumber,
               let users = status["User"] as? [String: Any], let owner = users[user.stringValue] as? [String: Any], let login = owner["LoginName"] as? String else { return .failure(.strange) }
         let name = (dns.hasSuffix(".") ? String(dns.dropLast()) : dns).lowercased()
