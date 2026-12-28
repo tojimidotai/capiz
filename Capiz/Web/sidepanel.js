@@ -23830,6 +23830,8 @@ function patchRenderedMessageContent(element, html = '') {
         && live.dataset.hauiId === next.dataset.hauiId) { stable += 1; continue; }
       if (
         live.tagName === next.tagName
+        // The grey bars of a block that is still being built are another element than the finished block: only its inside would leave them behind it.
+        && live.classList.contains('haui-pending') === next.classList.contains('haui-pending')
         && stable === incoming.length - 1
         && stable === existing.length - 1
       ) {
