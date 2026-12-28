@@ -380,6 +380,11 @@ html.hs-desktop .shell::after {
 html.hs-desktop .shell :is(.hs-lc-art, .hs-code-art) {
   display: none;
 }
+/* A page lies over that picture and lets 18% of it through (--hs-page-bg). The title bar has no page, so there the lines are drawn as faintly. */
+html.hs-desktop.hs-page-open .shell::before {
+  --hs-lines: color-mix(in srgb, var(--hermes-fg) 45%, var(--hermes-paper) 55%);
+  background: linear-gradient(color-mix(in srgb, var(--hs-lines) 18%, transparent) 0 var(--hs-titlebar-h), var(--hs-lines) 0);
+}
 
 /* ---------- 4. Sidebar ---------- */
 

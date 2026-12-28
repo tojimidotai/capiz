@@ -13,6 +13,13 @@ export function thingsOf(open, marks) {
   const used = new Set(marks.filter((mark) => mark.kind === 'source').map((mark) => mark.n));
   return [...files, ...open.sources.filter((source) => used.has(source.n)).map((source) => ({ kind: 'source', key: `w${source.n}`, source }))];
 }
+/** Whether the model has a page: `fits` speaks of a file that is not sent yet. Of a sent one the answers say which pages they were given. */
+export function wasRead(file, page, messages = []) {
+  if (!page) return true;
+  if (!file.sent) return page <= file.fits;
+  const given = messages.flatMap((message) => message.given ?? []).filter((entry) => entry.file === file.id);
+  return !given.length || given.some((entry) => page >= entry.from && page <= entry.to);
+}
 /** The pages of a file that answers name, each once, in order: the tabs. */
 export const pagesUsed = (marks, id) => [...new Set(marks.filter((mark) => mark.kind === 'page' && mark.file === id && mark.page).map((mark) => mark.page))].sort((a, b) => a - b);
 
@@ -201,7 +208,7 @@ export function create(parts) {
     if (source) return t(source.read ? (shown.passage ? 'sidePassageWeb' : 'sideWeb') : 'sideNotOpened');
     if (!HAS_LETTERS(file)) return t(file.out ? 'sideOut' : 'sidePicture');
     if (file.out) return t('sideOut');
-    if (now.page && now.page > file.fits) return t('sideNotRead');
+    if (!wasRead(file, now.page, state.open?.messages)) return t('sideNotRead');
     if (shown.passage) return now.page ? t('sidePassage', { page: now.page }) : t('sidePassageFile');
     return now.near ? t('sideNoPassage') : '';
   }

@@ -10,7 +10,7 @@ import TALK_WORDS from '../../../Capiz/Web/studio/pages/local-chat/strings-talk.
 import { afterOf, beforeOf, groupHits } from '../../../Capiz/Web/studio/pages/local-chat/find.mjs';
 import { groupsOf } from '../../../Capiz/Web/studio/pages/local-chat/list.mjs';
 import { keyOf, pictureOf } from '../../../Capiz/Web/studio/pages/local-chat/menus-setup.mjs';
-import { pagesUsed, thingsOf } from '../../../Capiz/Web/studio/pages/local-chat/side.mjs';
+import { pagesUsed, thingsOf, wasRead } from '../../../Capiz/Web/studio/pages/local-chat/side.mjs';
 import { build, play, skip } from './tool.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -73,6 +73,15 @@ test('the panel offers what can be shown: files that could be read, and sources 
   assert.deepEqual(pagesUsed(marks, 'g'), []);
   const open = { files: [{ id: 'f', state: 'ready' }, { id: 'x', state: 'failed' }], sources: [{ n: 1 }, { n: 2 }] };
   assert.deepEqual(thingsOf(open, marks).map((thing) => thing.key), ['f', 'w2']);
+});
+
+test('a page counts as read if an answer was given it, whatever would fit into the next question', () => {
+  const answers = [{ role: 'user' }, { role: 'model', given: [{ file: 'a', from: 1, to: 4 }, { file: 'b', from: 3, to: 9 }] }];
+  const sent = (id) => ({ id, sent: true, fits: 0 });
+  assert.deepEqual([1, 4, 5].map((page) => wasRead(sent('a'), page, answers)), [true, true, false]);
+  assert.deepEqual([2, 3].map((page) => wasRead(sent('b'), page, answers)), [false, true]);
+  assert.ok(wasRead(sent('c'), 2, answers), 'nobody knows, so nothing is claimed');
+  assert.deepEqual([3, 4].map((page) => wasRead({ id: 'd', sent: false, fits: 3 }, page, answers)), [true, false], 'one that is not sent yet');
 });
 
 test('the set-up says what is missing, and takes only what can be a key', () => {
