@@ -66,6 +66,15 @@ const plain64 = (bytes) => { let out = ''; for (let at = 0; at < bytes.length; a
 /** "abcd efgh" → "ABCDEFGH", without what no code has. */
 export const plainCode = (typed) => String(typed).toUpperCase().replace(/[^A-HJKMNP-Z2-9]/g, '').slice(0, 8);
 
+/**
+ * The code in the address. The icon on the Home Screen keeps the address of the day on which it was made, and the code in it is good for one phone and ten minutes.
+ * So a phone that was paired before gets none of it: it would only stand in the way of the new one. `dead`: the last one that was used or refused here.
+ */
+export function codeOf(hash, { atHome, wasPaired, dead = '' }) {
+  const code = plainCode(hash.slice(1));
+  return (atHome && wasPaired) || code === dead ? '' : code;
+}
+
 /** What stands between two empty lines: `take(value)` for each "data:" line. A line that begins with ":" only says that Capiz is there. */
 export function createReader(take) {
   let rest = '';
@@ -85,6 +94,9 @@ export function createReader(take) {
  */
 export function createLine({ keys, onPage, onBatch, onState = () => {}, host = location.host, web = globalThis, crypto = globalThis.crypto, now = () => performance.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
   let me = null;
+  let refused = null;                  // the key that Capiz does not know: another Capiz on the Mac may, as soon as it has the phone again
+  let [pairing, asking] = [false, false];
+  let wasPaired = false;               // this phone had a key once, also if Capiz does not know it any more
   let pass = '';
   let state = '';
   let page = '';                       // the number of the open line
@@ -131,13 +143,13 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
     throw fail(String(value?.error ?? 'unknown'), answer.status);
   }
   const ask = async (path, body, more, signal) => read(await post(path, body, more, signal));
-  const sign = async (words, pair = me.pair) => text64(await crypto.subtle.sign(SIGN, pair.privateKey, new TextEncoder().encode(words)));
+  const sign = async (words, pair) => text64(await crypto.subtle.sign(SIGN, pair.privateKey, new TextEncoder().encode(words)));
 
   // ---------- the pass ----------
   let entering = null;
-  async function getPass() {
+  async function getPass({ phone, pair } = me) {
     const challenge = await ask('/api/challenge', {});
-    return ask('/api/pass', { phone: me.phone, challenge, proof: await sign(`capiz-phone-pass|${host}|${me.phone}|${challenge}`) });
+    return ask('/api/pass', { phone, challenge, proof: await sign(`capiz-phone-pass|${host}|${phone}|${challenge}`, pair) });
   }
   function enter() {
     pass = '';
@@ -189,7 +201,7 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
       let code = 'away';
       try { await listen(); } catch (error) { code = error.message; }
       if (!running) return;
-      if (code === 'unpaired') { running = false; me = null; say('new'); return; }
+      if (code === 'unpaired') { [running, refused, me] = [false, me, null]; say('new'); return; }
       say(code === 'forbidden' ? 'refused' : 'away');
       // A line that was there for a while is tried again at once.
       wait = now() - since > 5000 ? 0 : Math.min(LONGEST_MS, wait * 2 || 1000);
@@ -197,9 +209,22 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
       wake = () => {};
     }
   }
+  /** Does Capiz know the old key again? Without a word if it does not: somebody may be typing a code. */
+  async function lookBack() {
+    if (state !== 'new' || !refused || pairing || asking) return;
+    asking = true;
+    const known = refused;
+    try {
+      const got = await getPass(known);
+      if (state !== 'new' || pairing) return;
+      [me, pass, refused] = [known, got, null];
+      say('joining');
+      void run();
+    } catch { /* it stays as it is */ } finally { asking = false; }
+  }
   /** The phone is awake again, or has a network again. */
   function look() {
-    if (!running) return;
+    if (!running) { void lookBack(); return; }
     if (page && now() - heard > STALE_MS) drop();
     wake();
   }
@@ -287,8 +312,10 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
     file,
     look,
     get state() { return state; },
+    get wasPaired() { return wasPaired; },
     async begin() {
       me = await keys.get().catch(() => null) ?? null;
+      wasPaired = Boolean(me?.phone);
       if (!me?.phone || !me.pair?.privateKey) { say('new'); return 'new'; }
       say('joining');
       void run();
@@ -298,8 +325,11 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
       const code = plainCode(typed);
       const pair = await crypto.subtle.generateKey(KEY, false, ['sign', 'verify']);
       const key = text64(await crypto.subtle.exportKey('raw', pair.publicKey));
-      const phone = await ask('/api/pair', { code, key, name, proof: await sign(`capiz-phone-pair|${code}`, pair) });
-      me = { pair, phone };
+      pairing = true;
+      try {
+        const phone = await ask('/api/pair', { code, key, name, proof: await sign(`capiz-phone-pair|${code}`, pair) });
+        [me, wasPaired, refused] = [{ pair, phone }, true, null];
+      } finally { pairing = false; }
       pass = '';
       // Without it the phone would have to be paired again next time; now it works all the same.
       await keys.set(me).catch(() => {});

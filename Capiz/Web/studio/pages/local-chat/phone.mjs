@@ -10,7 +10,7 @@ import { createEngine, linkOf } from './engine.mjs';
 import { mountWith } from './index.mjs';
 import { GROUP, findMarks, judgeMark, shortName } from './marks.mjs';
 import { createPhoneFiles } from './phone-files.mjs';
-import { createLine, isTyped, keyStore, plainCode } from './phone-line.mjs';
+import { codeOf, createLine, isTyped, keyStore, plainCode } from './phone-line.mjs';
 import strings from './strings.mjs';
 
 kit.registerIcons({
@@ -30,6 +30,7 @@ const atHome = navigator.standalone === true || matchMedia('(display-mode: stand
 // ---------- what the phone does itself ----------
 /** The letters are as large as the owner wants them here, whatever they are on the Mac. */
 const SIZE = 'capiz-phone-letters';
+const DEAD = 'capiz-phone-dead-code';     // the last code that was used or refused here: it is worth nothing any more
 const kept = { get(name) { try { return localStorage.getItem(name); } catch { return null; } }, set(name, value) { try { localStorage.setItem(name, value); } catch { /* it counts until the page is closed */ } } };
 let letters = SIZES.includes(Number(kept.get(SIZE))) ? Number(kept.get(SIZE)) : 17;
 const mine = (prefs) => (prefs ? { ...prefs, textSize: letters } : prefs);
@@ -206,11 +207,12 @@ function waitFor(state) {
 const mark = () => h('img', { class: 'hs-phone-mark', attrs: { src: new URL('../../../assets/brand/phone-icon.png', import.meta.url).href, alt: '', width: 76, height: 76 } });
 const welcome = {
   /** The code from the picture on the Mac. It stays in the address until the phone is paired: the icon on the Home Screen takes it along. */
-  code: plainCode(location.hash.slice(1)),
+  code: '',
   here: atHome || !/iPhone|iPad|iPod/.test(navigator.userAgent),
   open() {
     // What the last one saw goes away with it.
     if (page) { location.reload(); return; }
+    this.code = codeOf(location.hash, { atHome, wasPaired: line.wasPaired, dead: kept.get(DEAD) });
     this.draw();
   },
   draw() {
@@ -223,6 +225,7 @@ const welcome = {
     return [
       h('ol', { class: 'hs-phone-steps' }, step('local-chat:phone-share', t('phoneHomeShare')), step('plus', t('phoneHomeAdd')), step('check', t(pretty ? 'phoneHomeOpen' : 'phoneHomeOpenNoCode'))),
       pretty ? h('p', { class: 'hs-phone-code', text: pretty }) : null,
+      h('p', { class: 'hs-phone-note', text: t('phoneHomeThere') }),
       kit.button({ label: t('phoneHere'), kind: 'plain', onClick: () => { this.here = true; this.draw(); } }).el,
     ];
   },
@@ -238,10 +241,19 @@ const welcome = {
       try {
         const kind = /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Browser';
         await line.pair(input.value, atHome ? kind : `${kind}, in the browser`);
+        kept.set(DEAD, plainCode(input.value));
         history.replaceState(null, '', location.pathname);
         void navigator.storage?.persist?.().catch(() => {});
       } catch (error) {
         connect.set({ busy: false });
+        // A code that is no good any more goes out of the field and out of the address, so that the new one can be typed at once.
+        if (error.message === 'code_gone' || (error.message === 'code_wrong' && input.value === pretty)) {
+          kept.set(DEAD, plainCode(input.value));
+          [this.code, input.value] = ['', ''];
+          history.replaceState(null, '', location.pathname);
+          look();
+          input.focus();
+        }
         const key = `phone_${error.message}`;
         wrong.textContent = t(key) === key ? t('phone_unknown') : t(key);
         wrong.hidden = false;
@@ -250,7 +262,7 @@ const welcome = {
     input.addEventListener('input', look);
     look();
     return [
-      h('form', { class: 'hs-phone-form', on: { submit: (event) => { event.preventDefault(); void join(); } } }, input, connect.el), wrong, h('p', { class: 'hs-phone-note', text: t('phoneCodeWhere') }),
+      h('form', { class: 'hs-phone-form', on: { submit: (event) => { event.preventDefault(); void join(); } } }, input, connect.el), wrong, h('p', { class: 'hs-phone-note', text: t(line.wasPaired && !pretty ? 'phoneCodeAnew' : 'phoneCodeWhere') }),
       atHome || !/iPhone|iPad|iPod/.test(navigator.userAgent) ? null : kit.button({ label: t('phoneHomeInstead'), kind: 'plain', onClick: () => { this.code = plainCode(input.value); this.here = false; this.draw(); } }).el,
     ];
   },

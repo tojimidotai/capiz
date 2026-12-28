@@ -76,7 +76,7 @@ final class PhoneHub {
         case tailscale(PhoneNetProblem)
         case failed
     }
-    enum Limit { static let views = 3, again = 20.0, look = 600.0, fresh = 60.0, touch = 20.0 }
+    enum Limit { static let views = 3, again = 20.0, hurry = 30.0, look = 600.0, fresh = 60.0, touch = 20.0 }
 
     let access: PhoneAccess
     private let files: PhoneFiles, tailscale: PhoneTailscale, bridge: ChatBridge
@@ -97,7 +97,10 @@ final class PhoneHub {
     private var taken: [String: Taken] = [:]        // by phone, the last file that was whole: if its answer is lost, the phone asks again and the file is not taken twice
     private var mayAdd = false                      // the entry in Tailscale, once for each time that this is turned on: if somebody takes it away later, it stays away
     private var adding: Task<Bool, Never>?, leaving: Task<Void, Never>?
-    var isCapiz: (Int) -> Bool = PhoneHub.isCapiz
+    private var hurried: TimeInterval = 0           // until then it looks each second: another Capiz is about to let go
+    /// Another Capiz that has the port. nil: it is something else, or nothing.
+    var other: (Int) -> OtherCapiz? = PhoneHub.other
+    struct OtherCapiz { var name: String; var quit: () -> Bool }
     var onChange: () -> Void = {}
 
     /// A phone can come in, or will again by itself: then Capiz goes on when its window is closed.
@@ -210,7 +213,9 @@ final class PhoneHub {
             again(Limit.again)
             return
         }
+        let took = state == .busy, first = server == nil
         guard opens(seen) else {
+            if hurried > 0, clock() >= hurried { hurried = 0; onChange() }          // the other Capiz did not quit
             // The phone would find a stranger where it looks for Capiz.
             if state == .stranger, seen.way == .ours {
                 mayAdd = true
@@ -221,7 +226,16 @@ final class PhoneHub {
             return
         }
         if adds { Task { @MainActor in _ = await add() }; return }
-        mayAdd = false
+        if took {
+            // Another Capiz had the port, and takes its entry away while it goes. What was seen before the port was free may be over: once more, now that nobody
+            // else can have it. And again a little later, if the other one was slow: until then the entry may be added once more.
+            if first { again(1); return }
+            hurried = 0
+            state = .on
+            again(Limit.again)
+            return
+        }
+        (mayAdd, hurried) = (false, 0)
         state = .on
         again(Limit.look)
     }
@@ -240,7 +254,7 @@ final class PhoneHub {
         }
         do { _ = try server.start(port: UInt16(tailscale.port)) } catch {
             Log.error("phone: could not listen (\(error))")
-            state = error as? PhoneServer.Problem != .busy ? .failed : isCapiz(tailscale.port) ? .busy : .stranger
+            state = error as? PhoneServer.Problem != .busy ? .failed : other(tailscale.port) != nil ? .busy : .stranger
             return false
         }
         (self.server, door) = (server, wanted)
@@ -264,14 +278,35 @@ final class PhoneHub {
     }
 
     /// The port belongs to Capiz itself, which can be open twice (the Dev Build beside the everyday one). What other users of this Mac run is not seen, and so it is none.
-    private static func isCapiz(_ port: Int) -> Bool {
-        let owners = ListenerOwner.listeners(on: port)
-        return !owners.isEmpty && owners.allSatisfy { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier?.hasPrefix("app.capiz.mac") == true }
+    private static func other(_ port: Int) -> OtherCapiz? {
+        let owners = ListenerOwner.listeners(on: port), apps = owners.compactMap { NSRunningApplication(processIdentifier: $0) }
+        guard let first = apps.first, apps.count == owners.count, apps.allSatisfy({ $0.bundleIdentifier?.hasPrefix("app.capiz.mac") == true && $0 != .current }) else { return nil }
+        return OtherCapiz(name: first.localizedName ?? "Capiz") {
+            // In front, because it may have a question before it goes.
+            NSApp.yieldActivation(to: first)
+            first.activate()
+            return apps.allSatisfy { $0.terminate() }
+        }
     }
+
+    /// The name of the other Capiz that has the phone, for the window.
+    var otherName: String? { state == .busy ? other(tailscale.port)?.name : nil }
+
+    /// After the owner's click and his yes: the other Capiz quits as with Command-Q, so it takes its entry away and gives the port back, and this one goes on.
+    func takeOver() {
+        guard state == .busy, let other = other(tailscale.port) else { look(); return }
+        Log.info("phone: the other Capiz was asked to quit")
+        guard other.quit() else { return }
+        (hurried, mayAdd) = (clock() + Limit.hurry, true)
+        onChange()
+        again(1)
+    }
+    /// The other Capiz was asked to quit a moment ago.
+    var isWaiting: Bool { state == .busy && clock() < hurried }
 
     private func again(_ seconds: TimeInterval) {
         timer?.invalidate()
-        let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in self?.look() }
+        let timer = Timer(timeInterval: clock() < hurried ? min(seconds, 1) : seconds, repeats: false) { [weak self] _ in self?.look() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }

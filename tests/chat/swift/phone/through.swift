@@ -134,10 +134,12 @@ import Foundation
 
     // Another Capiz has the port.
     let other = PhoneWorld(port: port)
-    other.hub.isCapiz = { _ in true }
+    var asked = 0
+    other.hub.other = { _ in .init(name: "Capiz Dev Build") { asked += 1; return false } }
     other.hub.begin()
     check(await until { other.hub.state == .busy }, "taken: \(other.hub.state)")
-    check(!other.tailscale.serve.isEmpty, "the way of the other one stays")
+    same(other.hub.otherName, "Capiz Dev Build", "its name")
+    check(asked == 0 && !other.tailscale.serve.isEmpty, "the way of the other one stays, and it is not asked to quit by itself")
     other.hub.endAll()
     check(!world.tailscale.commands.contains { $0.contains("--bg") || $0.contains("off") || $0.contains("funnel") }, "until here nothing was changed in Tailscale")
 
@@ -200,6 +202,28 @@ import Foundation
     stranger_.stop()
     next.hub.look()
     check(await until { next.hub.state == .on && !next.tailscale.serve.isEmpty }, "and to Capiz again as soon as it can be")
+    // Two Capizes: the owner clicks "Use It Here", the other one quits as with Command-Q, and this one has the phone. No code can be made before that.
+    let second_ = PhoneWorld(port: port)
+    second_.tailscale.serve = FakeTailscale.ours
+    var quits = 0
+    second_.hub.other = { _ in .init(name: "Capiz") { quits += 1; next.hub.endAll(); return true } }
+    second_.hub.begin()
+    check(await until { second_.hub.state == .busy } && second_.hub.address == nil && quits == 0, "the other one has the phone")
+    second_.hub.takeOver()
+    check(second_.hub.isWaiting, "it waits for the other one")
+    // The slow way: this one has the port already when the entry of the other one goes.
+    check(await until { Wire(port) != nil } && second_.hub.state == .busy, "the port is free, but the entry was seen before that")
+    second_.tailscale.serve = [:]
+    check(await until { second_.hub.state == .on } && quits == 1 && !second_.tailscale.serve.isEmpty, "a moment later this one has it, with its entry: \(second_.hub.state)")
+    second_.hub.access.newCode()
+    let third = Phone(port)
+    same(await third.pair(second_.hub.access.codeNow!.text)?.status, 200, "and a phone can be paired here")
+    second_.hub.takeOver()
+    check(quits == 1, "who has it already asks nobody to quit")
+    second_.hub.endAll()
+    next.hub.turn(false)
+    next.hub.turn(true)
+    check(await until { next.hub.state == .on }, "back")
     // Tailscale does not take it.
     next.hub.turn(false)
     next.hub.turn(true)

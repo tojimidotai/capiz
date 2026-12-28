@@ -5,7 +5,7 @@ import { createEngine } from '../../../Capiz/Web/studio/pages/local-chat/engine.
 import { createGreetings, greetingAt, isPast } from '../../../Capiz/Web/studio/pages/local-chat/greetings.mjs';
 import { createPhoneFiles, nameFor } from '../../../Capiz/Web/studio/pages/local-chat/phone-files.mjs';
 import hello from '../../../Capiz/Web/studio/pages/local-chat/strings-hello.mjs';
-import { createLine, createReader, isTyped, plainCode } from '../../../Capiz/Web/studio/pages/local-chat/phone-line.mjs';
+import { codeOf, createLine, createReader, isTyped, plainCode } from '../../../Capiz/Web/studio/pages/local-chat/phone-line.mjs';
 
 const later = (ms = 0) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const until = async (what) => { for (let i = 0; i < 400; i += 1) { if (what()) return; await later(5); } assert.fail(`not reached: ${what}`); };
@@ -162,6 +162,37 @@ test('a phone that was removed hears it and stops asking', async () => {
   mac.off = false;
   await until(() => states.at(-1) === 'new');
   line.stop();
+});
+
+test('another Capiz had the phone: as soon as the first one has it again, the old key is good, and no code is needed', async () => {
+  const { mac, line, states } = await begin();
+  mac.paired = false;
+  mac.cut();
+  mac.off = false;
+  await until(() => states.at(-1) === 'new');
+  line.look();
+  await new Promise((resolve) => { setTimeout(resolve, 60); });
+  assert.equal(states.at(-1), 'new', 'not yet: the form stays, without a word');
+  mac.paired = true;
+  line.look();
+  line.look();
+  await until(() => states.at(-1) === 'on');
+  assert.equal((await line.call('chat.hello')).v, 1);
+  line.stop();
+});
+
+test('the icon keeps the code of the first day, and a phone that was paired before gets none of it', async () => {
+  const { line } = await begin();
+  assert.equal(line.wasPaired, true);
+  assert.equal(codeOf('#ABCD-EFGH', { atHome: true, wasPaired: true }), '', 'the old code is not in the field');
+  assert.equal(codeOf('#ABCD-EFGH', { atHome: true, wasPaired: false }), 'ABCDEFGH', 'the first time it is');
+  assert.equal(codeOf('#ABCD-EFGH', { atHome: false, wasPaired: true }), 'ABCDEFGH', 'in Safari it comes from the picture on the Mac');
+  assert.equal(codeOf('#ABCD-EFGH', { atHome: true, wasPaired: false, dead: 'ABCDEFGH' }), '', 'a refused one does not come back');
+  line.stop();
+  const fresh = createLine({ keys: { get: async () => null, set: async () => {} }, host: 'a', web: { fetch: async () => { throw new Error('off'); } }, onPage() {}, onBatch() {} });
+  assert.equal(await fresh.begin(), 'new');
+  assert.equal(fresh.wasPaired, false);
+  fresh.stop();
 });
 
 test('an address counts as the owner’s only if he typed it', () => {

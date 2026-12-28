@@ -68,7 +68,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         if hub.access.on {
             body.addArrangedSubview(line())
             body.addArrangedSubview(status())
-            if hub.state == .on { body.addArrangedSubview(hub.access.codeNow == nil ? pairing() : code()) }
+            body.addArrangedSubview(hub.state == .on && hub.access.codeNow != nil ? code() : pairing())
         }
         if !hub.access.phones.isEmpty {
             body.addArrangedSubview(line())
@@ -120,7 +120,12 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         case .taken: (colour, title, note, button) = (.systemOrange, "Port \(PhoneTailscale.publicPort) of Tailscale is in use", "Something else on this Mac is reached there. Capiz leaves it alone, so the phone can’t come in.", nil)
         case .open:
             (colour, title, note, button) = (.systemRed, "Closed: Funnel is on", "With Tailscale Funnel the whole internet could reach this port. Capiz lets nobody in until Funnel is off for port \(PhoneTailscale.publicPort).", nil)
-        case .busy: (colour, title, note, button) = (.systemOrange, "Another Capiz has the phone", "Turn it off there first. Then this one goes on by itself.", nil)
+        case .busy:
+            (colour, title) = (.systemOrange, "Another Capiz has the phone")
+            let name = hub.otherName ?? "It"
+            note = hub.isWaiting ? "\(name) was asked to quit. If it has a question first, answer it there. Then this one goes on by itself."
+                : "\(name) is open on this Mac, and only one at a time can have the phone. You can pair a phone here as soon as this one has it."
+            button = hub.isWaiting ? nil : self.button("Use It Here…", #selector(takeOver(_:)), main: true)
         case .stranger: (colour, title, note, button) = (.systemRed, "Another program has Capiz’s port", "It isn’t Capiz, so your phone is not led there. Capiz goes on by itself when port \(hub.port) of this Mac is free.", nil)
         case .tailscale(.missing): (colour, title, note, button) = (.systemOrange, "Tailscale isn’t on this Mac", "Install the Tailscale app and sign in, here and on your phone.", nil)
         case .tailscale(.off): (colour, title, note, button) = (.systemOrange, "Tailscale is off", "Turn it on. Then Capiz goes on by itself.", nil)
@@ -142,7 +147,10 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
 
     private func pairing() -> NSView {
         guard hub.access.phones.count < PhoneAccess.Limit.phones else { return text("Five phones are paired. Remove one to pair another.", 12, color: .secondaryLabelColor) }
-        return button("Pair a Phone…", #selector(pair(_:)), main: hub.access.phones.isEmpty)
+        // It stands there from the beginning, so that nobody looks for it, and works as soon as a phone can come in.
+        let ready = hub.state == .on, button = button("Pair a Phone…", #selector(pair(_:)), main: ready && hub.access.phones.isEmpty)
+        button.isEnabled = ready
+        return button
     }
 
     private func code() -> NSView {
@@ -158,7 +166,7 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
         typed.isSelectable = false
         let left = text(Self.left(now.seconds), 11, color: .secondaryLabelColor)
         left.identifier = NSUserInterfaceItemIdentifier("left")
-        let steps = column([step("1", "Point the camera of your iPhone at the picture and open the link."), step("2", "In Safari tap Share, then Add to Home Screen."),
+        let steps = column([step("1", "Point the camera of your iPhone at the picture and open the link."), step("2", "The first time, tap Share in Safari, then Add to Home Screen."),
                             step("3", "Open Capiz on the Home Screen. If it asks for the code, type this one:"), typed, left, button("Cancel", #selector(cancel(_:)))], 9)
         return row([picture, steps], 20, .top)
     }
@@ -206,6 +214,16 @@ final class PhoneWindowController: NSObject, NSWindowDelegate {
     @objc private func pair(_ sender: Any?) { hub.access.newCode() }
     @objc private func cancel(_ sender: Any?) { hub.access.dropCode() }
     @objc private func remove(_ sender: NSButton) { if let id = sender.identifier?.rawValue { hub.access.remove(id) } }
+
+    @objc private func takeOver(_ sender: Any?) {
+        guard !asking, let name = hub.otherName else { hub.look(); return }
+        asking = true
+        ConfirmPrompt.ask(window: window, title: "Use the phone with this Capiz?", message: "\(name) quits, and this Capiz takes over. If your phone asks for a code then, pair it here.",
+                          confirmTitle: "Quit \(name)", kind: "phone-take-over") { [weak self] yes in
+            self?.asking = false
+            if yes { self?.hub.takeOver() }
+        }
+    }
 
     @objc private func connect(_ sender: Any?) {
         guard !asking, let net = hub.net else { return }

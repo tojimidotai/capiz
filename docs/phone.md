@@ -16,7 +16,7 @@ Every request has to pass all of these, and each is enough to be refused.
 
 1. **The way.** The listener is bound to 127.0.0.1 only. Capiz looks at Tailscale before it opens the port, every 10 minutes, and when a phone signs in: with no entry of its own, with an entry of somebody else, with Funnel on for this port, or with Tailscale off, nobody is answered. While the entry may still lead here, Capiz keeps the port taken all the same, so that no other program can sit down there and pass for Capiz.
 2. **The door** (`PhoneDoor`). The exact host name with its port, the login of the owner of this Mac as Tailscale wrote it, no Funnel header; for commands also the exact origin, a request of the page itself, and a header that no form can send. It looks as soon as the first part of a request is there: a stranger is refused before the rest of it is waited for. Unfinished requests have 5 seconds for the first part and 15 for all of it, and only 32 places, where the oldest one makes way.
-3. **The key** (`PhoneAccess`). Being in the tailnet is not enough: the phone has to be paired. Its key (ECDSA P-256) is made on the phone and cannot be read out there. Capiz keeps only the public half, in `phone/access.json` (0600). Pairing needs the code that the Mac shows: 8 letters, one phone, 10 minutes, five tries.
+3. **The key** (`PhoneAccess`). Being in the tailnet is not enough: the phone has to be paired. Its key (ECDSA P-256) is made on the phone and cannot be read out there. Capiz keeps only the public half, in `phone/access.json` (0600). Pairing needs the code that the Mac shows: 8 letters, one phone, 10 minutes, five tries. The icon on the Home Screen keeps the address of the day it was made, with the code of that day in it. So a phone that was paired before starts with an empty field, and a code that Capiz calls gone leaves the field and the address.
 4. **The pass.** The phone signs a number that is good once and for a minute, together with the address. It gets a pass for 12 hours, which Capiz knows only as a hash and only until it quits.
 5. **The list** (`ChatRule.phone`). The commands a phone may use: read, ask, stop, try again, choose a model, web search on or off, rename, recognise the text of a scan, and delete only a chat that is not saved. Not: files of the Mac, the clipboard, keys, other apps, the microphone, windows.
 
@@ -64,3 +64,7 @@ Opening the address on the Mac itself does not work: Tailscale does not say who 
 ## Tests
 
 `tests/chat/swift/phone.sh` (parts: reading, files, tailscale, commands, parcels, keys, through, limits). To look at the page with sample chats: `phone.sh serve 48555` and `node tests/chat/web/phone-way.mjs 48556 48555`, then http://localhost:48556/.
+
+## Two Capizes on one Mac
+
+The port and the entry in Tailscale are there once, so one Capiz at a time has the phone: the one that came first. The window of the other one says who has it. "Use It Here" asks first, then the other Capiz quits as with Command-Q, takes its entry away and frees the port, and this one goes on within seconds. A phone is paired with each Capiz on its own, and a code counts only for the Capiz that shows it. "Pair a Phone" is always in the window, but works only while a phone can come in.
