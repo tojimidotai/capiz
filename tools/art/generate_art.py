@@ -705,55 +705,6 @@ def art_contours():
     return mask_doc(body, title='Contour field')
 
 
-def art_transit():
-    rng = random.Random(8808)
-    g = 40
-    body = []
-    dots = DotBatch()
-    for x in range(0, W + 1, g):
-        for y in range(0, H + 1, g):
-            dots.dot(x, y, 0.9)
-    body.append(dots.render(fill='#000', stroke='none', fill_opacity='0.45'))
-    dirs = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
-    routes = []
-    starts = [((0, 18), 0), ((0, 6), 1), ((12, 0), 2), ((40, 9), 4), ((26, 25), 6), ((0, 22), 7)]
-    for (sx, sy), d in starts:
-        x, y = sx, sy
-        pts = [(x, y)]
-        heading = d
-        for _ in range(60):
-            run = rng.randint(2, 6)
-            dx, dy = dirs[heading]
-            nx, ny = x + dx * run, y + dy * run
-            if not (0 <= nx <= W // g and 0 <= ny <= H // g):
-                pts.append((clamp(nx, 0, W // g), clamp(ny, 0, H // g)))
-                break
-            x, y = nx, ny
-            pts.append((x, y))
-            heading = (heading + rng.choice((-1, 1, 0, 0))) % 8
-        routes.append([(px * g, py * g) for px, py in pts])
-    widths = ['7', '4', '4', '2.4', '7', '2.4']
-    for k, pts in enumerate(routes):
-        body.append(path(poly(pts), stroke_width=widths[k], stroke_dasharray='14 8' if k == 3 else None,
-                         stroke_opacity='0.9' if k % 2 else '1'))
-    stations = []
-    for k, pts in enumerate(routes):
-        for i, (x, y) in enumerate(pts[1:-1]):
-            if i % 2 == 0:
-                stations.append(circle(x, y, 8, stroke_width='3'))
-    body.append(group(stations))
-    # interchanges and broadcast arcs
-    towers = [routes[0][4], routes[4][3], routes[1][5]]
-    for x, y in towers:
-        body.append(rect(x - 16, y - 9, 32, 18, rx=9, stroke_width='3.2'))
-        for k, r in enumerate((34, 54, 76, 100)):
-            a0, a1 = math.radians(-150), math.radians(-30)
-            p0 = (x + r * math.cos(a0), y + r * math.sin(a0))
-            p1 = (x + r * math.cos(a1), y + r * math.sin(a1))
-            body.append(path(f'M{pt(*p0)}A{f(r)},{f(r)} 0 0 1 {pt(*p1)}', stroke_width=f(2.2 - k * 0.4)))
-    return mask_doc(body, title='Relay transit map')
-
-
 def art_phyllotaxis():
     cx, cy = 1060, 520
     golden = math.radians(137.50776)
@@ -804,7 +755,6 @@ BACKGROUND_ART = [
     ('04-interference.svg', art_interference),
     ('06-tessellation.svg', art_tessellation),
     ('07-contours.svg', art_contours),
-    ('08-transit.svg', art_transit),
     ('09-seed-spiral.svg', art_phyllotaxis),
     ('10-harmonograph.svg', art_harmonograph),
 ]

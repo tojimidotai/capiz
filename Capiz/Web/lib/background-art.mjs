@@ -17,22 +17,20 @@ export const BACKGROUND_ART = Object.freeze([
   'assets/img/background-art/04-interference.svg',
   'assets/img/background-art/06-tessellation.svg',
   'assets/img/background-art/07-contours.svg',
-  'assets/img/background-art/08-transit.svg',
   'assets/img/background-art/09-seed-spiral.svg',
   'assets/img/background-art/10-harmonograph.svg',
 ]);
 
-// The four main backgrounds, in order. They are drawn noticeably more often
+// The three main backgrounds, in order. They are drawn noticeably more often
 // than the rest, in normal use and in first-run setup.
 export const MAIN_BACKGROUND_ART = Object.freeze([
   'assets/img/background-art/03-constellation.svg',
   'assets/img/background-art/01-orrery.svg',
   'assets/img/background-art/07-contours.svg',
-  'assets/img/background-art/08-transit.svg',
 ]);
 
 // First-run setup (the welcome through Connect, and the Settings "run setup
-// again" flow) shows only these seven: the four main ones, then three more.
+// again" flow) shows only these six: the three main ones, then three more.
 export const ONBOARDING_BACKGROUND_ART = Object.freeze([
   ...MAIN_BACKGROUND_ART,
   'assets/img/background-art/10-harmonograph.svg',
@@ -59,7 +57,7 @@ export function recentBackgroundArt(saved) {
  * `previous` (one entry or a list of recent ones, newest first). Deterministic
  * for a given random() value, so tests can pin it. Recent picks are avoided as
  * far as the pool allows: never more than half of it, newest first, so a small
- * pool (the seven setup images) keeps its main ones in play, and the pool never
+ * pool (the six setup images) keeps its main ones in play, and the pool never
  * runs empty.
  */
 export function pickBackgroundArt(random = Math.random, previous = '', { pool = BACKGROUND_ART, weights = BACKGROUND_ART_WEIGHTS } = {}) {
@@ -84,7 +82,7 @@ export function pickBackgroundArt(random = Math.random, previous = '', { pool = 
   return candidates.at(-1);
 }
 
-/** Setup's pool: only its seven images, whose main four carry the same weight. */
+/** Setup's pool: only its six images, whose main three carry the same weight. */
 export function pickOnboardingBackgroundArt(random = Math.random, previous = '') {
   return pickBackgroundArt(random, previous, { pool: ONBOARDING_BACKGROUND_ART });
 }
@@ -99,7 +97,7 @@ export function pickOnboardingBackgroundArt(random = Math.random, previous = '')
  * conversation is loaded (the messages sit under a key that depends on the
  * session and window scope), and the art layer stays hidden until it has
  * picked. So a profile with stored messages but neither flag (older than both
- * flags) never sees setup yet draws its first picture from the setup's seven.
+ * flags) never sees setup yet draws its first picture from the setup's six.
  * That pool is a subset of the full one, so nothing wrong can show; the other
  * way round cannot happen: whenever setup does show, this is true.
  */
@@ -123,7 +121,7 @@ export function createBackgroundArtRotation({
   random = Math.random,
   locks = globalThis.navigator?.locks,
   // Async: is this a first run? Decided from storage before the first picture
-  // is chosen, so a first-run user never sees an image outside setup's seven.
+  // is chosen, so a first-run user never sees an image outside setup's six.
   firstRun = async () => false,
 }) {
   let current = '';
@@ -168,7 +166,7 @@ export function createBackgroundArtRotation({
   return {
     ready,
     // Setup is opening (a rerun from Settings, for one): if the picture on screen
-    // is not one of setup's seven, swap to one of them now. Otherwise keep it.
+    // is not one of setup's six, swap to one of them now. Otherwise keep it.
     // When setup ends nothing changes: the picture stays until the next open.
     async ensureOnboardingArt() {
       await ready;
