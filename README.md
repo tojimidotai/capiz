@@ -112,6 +112,7 @@ If it runs on your Mac, Capiz finds it and shows it in this window.
 - **Let them work while you don't.** Routines run on a schedule, and the results wait in the inbox.
 - **Stay in charge.** When Hermes asks before a command, you see the command as Hermes shows it. Unusual characters are marked, because they can hide
   what it really does.
+- **Keep the list tidy.** Archive a chat and bring it back later, or [delete it for good](docs/agent-pages.md#your-chats).
 - **Ask from any app.** While Capiz is open, Control-Shift-Space opens a small panel on top.
 
 <p align="center">
@@ -143,7 +144,7 @@ An engine that you add yourself follows its own rules. How Capiz protects Hermes
 
 ## Where it stands
 
-Capiz is young, version 0.5.0. Good to know before you build it:
+Capiz is young, version 0.6.0. Good to know before you build it:
 
 - Code and Chat were tried on one Mac with macOS 27. LM Studio, Ollama and llama.cpp were tested only with programs that imitate them.
 - Local models make mistakes. Check what matters.

@@ -9,12 +9,24 @@ had.
 
 | Version | Date | In one line |
 | --- | --- | --- |
+| [0.6.0](#060) | December 27, 2026 | Archive or delete the chats with your agents |
 | [0.5.0](#050) | December 27, 2026 | See how fast the model writes, and say when a pasted text is your own |
 | [0.4.0](#040) | December 26, 2026 | One click sets up the local AI, and one switch leads to Agents, Chat and Code |
 | [0.3.0](#030) | December 25, 2026 | Chat: talk to a model on your own Mac |
 | [0.2.0](#020) | December 25, 2026 | Code: say what you want built |
 | [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
 | [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
+
+## 0.6.0
+
+![The list Archived chats in version 0.6.0: six chats, each with the button Bring Back and a small trash can](history/0.6-archived.jpg)
+
+- **Archive a chat.** Right-click a chat in Agents and choose Archive. It leaves the list, and nothing in it is lost. **Archived**, below the list, shows
+  these chats and brings them back.
+- **Delete a chat.** Capiz asks first, because it can't be undone. Hermes deletes the whole chat, so Hermes Desktop no longer shows it either. What the
+  agent already saved to its memory stays, and so do files that it made in your folders.
+- **Careful by design.** A chat whose agent is still working can't be archived or deleted. If something new arrives in a chat while Capiz asks you,
+  nothing is deleted.
 
 ## 0.5.0
 
