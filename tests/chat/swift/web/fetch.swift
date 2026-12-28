@@ -77,6 +77,7 @@ final class PageReader: ChatReading {
     var onChange: ((ChatFile) -> Void)?
     func take(_ urls: [URL], chat: String) async -> ChatTaken { fatalError() }
     func take(_ data: Data, mime: String, chat: String) async -> ChatTaken { fatalError() }
+    func take(_ data: Data, name: String, chat: String) async -> ChatTaken { fatalError() }
     func goOn(_ chat: String) {}
     func pages(_ file: ChatFile) -> [String] { [] }
     func sent(_ file: ChatFile) -> ChatImage? { nil }

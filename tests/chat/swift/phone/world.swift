@@ -33,7 +33,7 @@ final class FakeTailscale: CodeRunning {
 /// Capiz with the phone turned on, on any free port.
 @MainActor final class PhoneWorld {
     let store = FakeStore(), omlx = FakeOmlx(), asker = FakeAsker(), desk = FakeDesk(), tailscale = FakeTailscale()
-    let center: ChatCenter, bridge: ChatBridge, access: PhoneAccess, hub: PhoneHub, files: PhoneFiles
+    let reader: FakeReader, center: ChatCenter, bridge: ChatBridge, access: PhoneAccess, hub: PhoneHub, files: PhoneFiles
     let port: Int
     static let folder = Kit.work.appendingPathComponent("phone")
     var clock = 5_000.0
@@ -41,7 +41,8 @@ final class FakeTailscale: CodeRunning {
     init(port: Int, moves: Bool = false) {
         self.port = port
         tailscale.port = port
-        center = ChatCenter(.init(store: store, omlx: omlx, asker: asker, reader: FakeReader(store: store), web: FakeWeb(), voice: FakeVoice(), request: ChatRequest.self, passage: ChatPassage.self))
+        reader = FakeReader(store: store)
+        center = ChatCenter(.init(store: store, omlx: omlx, asker: asker, reader: reader, web: FakeWeb(), voice: FakeVoice(), request: ChatRequest.self, passage: ChatPassage.self))
         bridge = ChatBridge(center: center, desk: desk)
         bridge.readOnly = { false }
         bridge.takeClick = { false }
@@ -167,6 +168,14 @@ final class Phone: @unchecked Sendable {
     }
     func call(_ op: String, _ body: [String: Any] = [:], _ change: [String: String?] = [:]) async -> Reply? {
         await ask(port, "POST", "/api/call", ["op": op, "body": body] as [String: Any], ["Authorization": "Bearer \(pass)", "X-Capiz-Page": page].merging(change) { $1 })
+    }
+}
+
+extension Phone {
+    /// A piece of a file.
+    func piece(_ data: Data, _ at: Int, _ to: Int, name: String, chat: String, id: String, _ change: [String: String?] = [:], more: [String: Any] = [:]) async -> Reply? {
+        let body: [String: Any] = ["upload": id, "chat": chat, "name": name, "size": data.count, "at": at, "base64": data[at..<to].base64EncodedString()].merging(more) { $1 }
+        return await ask(port, "POST", "/api/file", body, ["Authorization": "Bearer \(pass)", "X-Capiz-Page": page].merging(change) { $1 })
     }
 }
 

@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine } from '../../../Capiz/Web/studio/pages/local-chat/engine.mjs';
+import { createGreetings, greetingAt, isPast } from '../../../Capiz/Web/studio/pages/local-chat/greetings.mjs';
+import { createPhoneFiles, nameFor } from '../../../Capiz/Web/studio/pages/local-chat/phone-files.mjs';
+import hello from '../../../Capiz/Web/studio/pages/local-chat/strings-hello.mjs';
 import { createLine, createReader, isTyped, plainCode } from '../../../Capiz/Web/studio/pages/local-chat/phone-line.mjs';
 
 const later = (ms = 0) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -11,7 +14,7 @@ const said = (id, text, role = 'user') => ({ id, role, text, pasted: [], mine: f
 
 /** Capiz with one chat. `cut()`: the network is gone for a moment. `lose`: this command is done, but its answer does not arrive. */
 async function begin() {
-  const mac = { hellos: 0, pages: 0, calls: [], heard: new Set(), draft: '', messages: [said('m-1', 'Hello'), said('m-2', 'Hello.', 'model')], off: false, lose: '', hang: '', streams: [], paired: true };
+  const mac = { hellos: 0, pages: 0, calls: [], heard: new Set(), draft: '', messages: [said('m-1', 'Hello'), said('m-2', 'Hello.', 'model')], off: false, lose: '', hang: '', streams: [], paired: true, pieces: [], got: null, trouble: () => null };
   const encoder = new TextEncoder();
   const json = (value, status = 200) => new Response(JSON.stringify(value), { status });
   const run = {
@@ -38,13 +41,27 @@ async function begin() {
       return new Response(stream);
     }
     if (headers['x-capiz-page'] !== mac.page) return json({ error: 'page_gone' }, 409);
+    if (path === '/api/file') {
+      const { at, size, base64, upload } = ask;
+      const piece = Buffer.from(base64, 'base64');
+      const wrong = mac.trouble(mac.pieces.length, ask);
+      mac.pieces.push([at, piece.length]);
+      if (wrong === 'before') throw new TypeError('cut');
+      if (wrong) return json({ error: wrong });
+      if (at === 0) mac.got = { upload, data: Buffer.alloc(0) };
+      if (mac.got?.upload !== upload || at > mac.got.data.length) return json({ error: 'restart' });
+      mac.got.data = Buffer.concat([mac.got.data, piece.subarray(mac.got.data.length - at)]);
+      if (mac.lose === 'file') { mac.lose = ''; throw new TypeError('cut'); }
+      return json({ ok: mac.got.data.length === size ? { files: [{ id: 'f-1', name: ask.name }], refused: [] } : { at: mac.got.data.length } });
+    }
     if (mac.hang === ask.op) await new Promise((resolve, reject) => { mac.free = () => reject(new TypeError('cut')); });
     if (ask.op === 'chat.hello') { mac.hellos += 1; mac.heard.add(mac.page); }
     mac.calls.push(ask.op);
-    const answer = run[ask.op](ask.body);
+    const answer = await run[ask.op](ask.body);
     if (mac.lose === ask.op) { mac.lose = ''; mac.cut(); throw new TypeError('cut'); }
     return json({ ok: answer });
   }
+  mac.run = run;
   mac.cut = () => { mac.off = true; for (const control of mac.streams.splice(0)) try { control.error(new Error('cut')); } catch { /* it has ended */ } };
   mac.back = () => { mac.off = false; line.look(); };
   const states = [];
@@ -167,4 +184,124 @@ test('a code as it is typed, and pieces of the line', () => {
   const take = createReader((value) => got.push(value));
   for (const piece of ['da', 'ta: {"a"', ':1}\n', '\n:\n\ndata: {"b":2}\n\nda']) take(piece);
   assert.deepEqual(got, [{ a: 1 }, { b: 2 }]);
+});
+
+test('a file goes in pieces, and every byte arrives once, whatever breaks on the way', async () => {
+  const { mac, line } = await begin();
+  const data = Buffer.from(Array.from({ length: 3_000_000 }, (_, i) => (i * 7 + (i >> 9)) & 255));
+  const send = (more = {}) => line.file({ chat: 'c-1', name: 'a.pdf', blob: new Blob([data]), ...more });
+  const shares = [];
+  assert.deepEqual((await send({ onShare: (share) => shares.push(share) })).files, [{ id: 'f-1', name: 'a.pdf' }]);
+  assert.ok(mac.got.data.equals(data));
+  assert.ok(mac.pieces.every(([, size]) => size <= 1024 * 1024) && mac.pieces[1][1] > mac.pieces[0][1], 'larger ones while it is fast, and never too large');
+  assert.ok(shares.at(-1) === 1 && shares.every((share, i) => !i || share >= shares[i - 1]));
+  // The answer to a piece is lost, and one never arrives.
+  mac.pieces = [];
+  mac.lose = 'file';
+  mac.trouble = (n) => (n === 2 ? 'before' : null);
+  assert.equal((await send()).files.length, 1);
+  assert.ok(mac.got.data.equals(data));
+  assert.equal(mac.pieces.filter(([at]) => at === 0).length, 2, 'the first one twice, and no new beginning');
+  // Capiz has forgotten the first pieces: from the beginning.
+  mac.pieces = [];
+  mac.trouble = (n) => (n === 2 ? 'restart' : null);
+  assert.equal((await send()).files.length, 1);
+  assert.equal(mac.pieces.filter(([at]) => at === 0).length, 2);
+  assert.ok(mac.got.data.equals(data));
+  line.stop();
+});
+
+test('a file that does not go is said, and one that is taken back stops', async () => {
+  const { mac, line } = await begin();
+  const blob = new Blob([Buffer.alloc(900_000)]);
+  mac.trouble = () => 'gone';
+  await assert.rejects(line.file({ chat: 'c-1', name: 'a.txt', blob }), { message: 'gone' });
+  assert.equal(mac.pieces.length, 1);
+  mac.trouble = () => null;
+  await assert.rejects(line.file({ chat: 'c-1', name: 'a.txt', blob: new Blob([]) }), { message: 'file_empty' });
+  const stop = new AbortController();
+  mac.pieces = [];
+  await assert.rejects(line.file({ chat: 'c-1', name: 'a.txt', blob, signal: stop.signal, onShare: () => stop.abort() }), { message: 'stopped' });
+  assert.equal(mac.pieces.length, 1);
+  // Taken back while the last piece is on its way: Capiz may have it, so the answer counts, also if it has to be asked for again.
+  const late = new AbortController();
+  mac.lose = 'file';
+  assert.equal((await line.file({ chat: 'c-1', name: 'a.txt', blob: new Blob(['Hello']), signal: late.signal, onShare: (share) => { if (share === 1) late.abort(); } })).files.length, 1);
+  // Capiz forgets it each time: that ends, with words for it.
+  mac.trouble = (n, { at }) => (at ? 'restart' : null);
+  await assert.rejects(line.file({ chat: 'c-1', name: 'a.txt', blob: new Blob([Buffer.alloc(3_000_000)]) }), { message: 'away' });
+  line.stop();
+});
+
+/** As much of kit.mjs as the row of files needs. */
+function row(send) {
+  const h = (tag, props, ...children) => ({ tag, ...props, children, hidden: false, style: { setProperty() {} }, replaceChildren(...next) { this.children = next; } });
+  const undone = [];
+  const files = createPhoneFiles({ kit: { h, spinner: () => null, icon: () => null }, t: (key) => key, send, undo: async (entry) => { undone.push(entry); }, prepare: async (blob) => blob });
+  files.draw('c-1');
+  return { files, undone, take: (chat, blobs) => Promise.all(blobs.map((blob) => files.paste(chat, blob))), x: (i) => files.el.children[i].children[2].on.click() };
+}
+const named = (name) => Object.assign(new Blob(['Hello']), { name });
+
+test('one file after another, and what is wrong with one does not stop the others', async () => {
+  const sent = [];
+  const { files, take } = row(async ({ name }) => { sent.push(name); if (name === 'b.txt') throw new Error('file_broken'); return { files: [{ id: name }], refused: [] }; });
+  const large = named('film.mov');
+  Object.defineProperty(large, 'size', { value: 26 * 1024 * 1024 });
+  const all = take('c-1', [named('a.txt'), large, named('b.txt'), named('c.txt')]);
+  assert.ok(files.busy('c-1') && !files.busy('c-2') && files.count('c-1') === 4 && files.el.children.length === 4);
+  const got = await all;
+  assert.deepEqual(got.flatMap((one) => one.files.map(({ id }) => id)), ['a.txt', 'c.txt']);
+  assert.deepEqual(got.flatMap((one) => one.refused), [{ name: 'film.mov', code: 'file_big' }, { name: 'b.txt', code: 'file_broken' }]);
+  assert.deepEqual(sent, ['a.txt', 'b.txt', 'c.txt'], 'too large: it is not even begun');
+  assert.ok(!files.busy('c-1') && files.el.hidden);
+});
+
+test('taken back in the last moment: the file goes from the Mac again, and until then nothing is sent', async () => {
+  let free;
+  const { files, undone, take, x } = row(() => new Promise((resolve) => { free = () => resolve({ files: [{ id: 'f-1' }], refused: [] }); }));
+  const all = take('c-1', [named('a.txt')]);
+  await until(() => free);
+  x(0);
+  assert.ok(files.el.hidden && files.busy('c-1') && files.count('c-1') === 0);
+  free();
+  assert.deepEqual((await all)[0], { files: [], refused: [] });
+  assert.deepEqual(undone, [{ chat: 'c-1', file: 'f-1' }]);
+  assert.ok(!files.busy('c-1'));
+});
+
+test('the chat came as a whole while files were on their way: what it says of them counts, not the late answer', async () => {
+  const { mac, line, engine, state } = await begin();
+  const file = (state_, id = 'f-1') => ({ id, chat: 'c-1', n: 1, name: 'a.pdf', kind: 'pdf', state: state_, pages: 1, done: 1 });
+  let free;
+  mac.run['chat.file.pick'] = () => new Promise((resolve) => { free = resolve; });
+  const picked = engine.act.filePick({ chat: 'c-1' });
+  await until(() => free);
+  const open = mac.run['chat.open'];
+  mac.run['chat.open'] = () => ({ ...open(), files: [file('ready')] });
+  await engine.act.open({ chat: 'c-1' });
+  free({ files: [file('reading'), file('reading', 'f-2')], refused: [{ name: 'b.key', code: 'file_secret' }] });
+  await picked;
+  assert.deepEqual(state.open.files.map(({ id, state: now }) => [id, now]), [['f-1', 'ready']]);
+  assert.equal(state.open.refused.length, 1);
+  line.stop();
+});
+
+test('the name of a photo says what is in it now', () => {
+  assert.deepEqual([['IMG_1.HEIC', 'image/jpeg'], ['a.jpeg', 'image/jpeg'], ['Screen 1.5', 'image/png'], ['', 'image/jpeg'], ['lease.pdf', '']].map(([name, type]) => nameFor(name, type)),
+    ['IMG_1.jpg', 'a.jpeg', 'Screen 1.png', 'Photo.jpg', 'lease.pdf']);
+});
+
+test('the empty chat greets anew each time, and knows what time it is', () => {
+  assert.deepEqual([3, 5, 11, 12, 17, 21, 22].map(greetingAt), ['Night', 'Morning', 'Morning', 'Afternoon', 'Evening', 'Evening', 'Night']);
+  assert.ok(isPast('Night', 8) && !isPast('Night', 2) && !isPast('Morning', 8) && !isPast('Cooking', 8));
+  const said_ = new Set();
+  for (const hour of [2, 8, 14, 19]) {
+    const next = createGreetings({ hour: () => hour });
+    let before = '';
+    for (let i = 0; i < 300; i += 1) { const now = next(); assert.notEqual(now, before); said_.add(now); before = now; }
+  }
+  // Each has its two lines, none is left over, and none is too long for a phone.
+  assert.deepEqual([...said_].flatMap((name) => [`hello${name}`, `hello${name}Note`]).concat('helloHome').sort(), Object.keys(hello).sort());
+  for (const [key, words] of Object.entries(hello)) assert.ok(words.length <= (key.endsWith('Note') ? 62 : 34) && !/ [–—-] /.test(words), key);
 });

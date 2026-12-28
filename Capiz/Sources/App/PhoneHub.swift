@@ -91,6 +91,10 @@ final class PhoneHub {
     private var timer: Timer?, awake: NSObjectProtocol?
     private(set) var busyAwake = false              // this Mac does not go to sleep by itself
     private var paces: [String: PhonePace] = [:]
+    private let parcels = PhoneParcels()
+    var later = ChatCenter.later                    // a test turns the time itself
+    private struct Taken { var id: String, chat: String; var answer: PhoneAnswer?; var waiting: [PhoneLine] = [] }
+    private var taken: [String: Taken] = [:]        // by phone, the last file that was whole: if its answer is lost, the phone asks again and the file is not taken twice
     private var mayAdd = false                      // the entry in Tailscale, once for each time that this is turned on: if somebody takes it away later, it stays away
     private var adding: Task<Bool, Never>?, leaving: Task<Void, Never>?
     var isCapiz: (Int) -> Bool = PhoneHub.isCapiz
@@ -107,7 +111,13 @@ final class PhoneHub {
     init(access: PhoneAccess, files: PhoneFiles, tailscale: PhoneTailscale, bridge: ChatBridge, clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         (self.access, self.files, self.tailscale, self.bridge, self.clock) = (access, files, tailscale, bridge, clock)
         access.onChange = { [weak self] in self?.onChange() }
-        access.onRemoved = { [weak self] phone in self?.views.filter { $0.phone == phone }.forEach { $0.line.end() } }
+        access.onRemoved = { [weak self] phone in
+            self?.views.filter { $0.phone == phone }.forEach { $0.line.end() }
+            self?.parcels.forget(phone: phone)
+            self?.taken[phone] = nil
+        }
+        // An empty temporary chat does not go while a photo is on its way to it.
+        bridge.center.isComing = { [weak self] chat in self.map { $0.parcels.isFor(chat) || $0.taken.values.contains { $0.chat == chat && $0.answer == nil } } ?? false }
         bridge.onLook = { [weak self] look in
             guard let self else { return }
             for view in self.views { self.bridge.center.emit(.window(front: false, look: look), to: view) }
@@ -164,6 +174,8 @@ final class PhoneHub {
         (server, door) = (nil, nil)
         for view in views { bridge.center.remove(view) }
         views = []
+        parcels.forgetAll()
+        taken = [:]
         stayAwake()
         access.dropCode()
     }
@@ -222,7 +234,7 @@ final class PhoneHub {
         let files = self.files, server = PhoneServer(door: { wanted.refuses($0) }) { [weak self] request, line in
             if request.method == "GET" { line.answer(files.answer(request.path)); return }
             // Read here and not on the main thread, which all of Capiz shares.
-            guard request.body.count <= (request.path == "/api/call" ? PhoneHTTP.body : 4096) else { line.answer(.error("bad_request", 413)); return }
+            guard request.body.count <= (["/api/call", "/api/file"].contains(request.path) ? PhoneHTTP.body : 4096) else { line.answer(.error("bad_request", 413)); return }
             guard let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] else { line.answer(.error("bad_request", 400)); return }
             DispatchQueue.main.async { if let self { self.take(request, body, line, wanted) } else { line.end() } }
         }
@@ -302,10 +314,11 @@ final class PhoneHub {
                 // Whoever comes in anew: is the way to here still as it should be?
                 if clock() - looked > Limit.fresh { look() }
                 line.answer(.json(["ok": try access.pass(phone: words[0], challenge: words[1], proof: words[2], login: door.login, host: door.host)]))
-            case "/api/events", "/api/call":
+            case "/api/events", "/api/call", "/api/file":
                 guard let phone = access.phone(request.headers["authorization"], login: door.login) else { throw PhoneAccess.Refusal.unpaired }
                 guard paced(phone.id, 200, 40) else { throw PhoneAccess.Refusal.too_many }
-                if request.path == "/api/events" { listen(phone, line) } else { try call(body, phone, request.headers["x-capiz-page"] ?? "", line) }
+                let page = request.headers["x-capiz-page"] ?? ""
+                if request.path == "/api/events" { listen(phone, line) } else if request.path == "/api/file" { try receive(body, phone, page, line) } else { try call(body, phone, page, line) }
             default: line.answer(.error("not_found", 404))
             }
         } catch {
@@ -367,10 +380,49 @@ final class PhoneHub {
     private func call(_ body: [String: Any], _ phone: PhoneDevice, _ page: String, _ line: PhoneLine) throws {
         guard let op = body["op"] as? String, let rest = body["body"] as? [String: Any], body.count == 2, rest["op"] == nil else { throw PhoneAccess.Refusal.bad_request }
         guard let view = views.first(where: { $0.id == page && $0.phone == phone.id }) else { line.answer(.error("page_gone", 409)); return }
-        if ["chat.send", "chat.again", "chat.more", "chat.omlx.load"].contains(op), !paced("work " + phone.id, 20, 0.5) { throw PhoneAccess.Refusal.too_many }
+        if ["chat.send", "chat.again", "chat.more", "chat.omlx.load", "chat.file.scan"].contains(op), !paced("work " + phone.id, 20, 0.5) { throw PhoneAccess.Refusal.too_many }
         bridge.handle(op, rest, from: view) { value, code in
             let whole: [String: Any] = ["ok": value ?? NSNull()]
             if let code { line.answer(.error(code, 200)) } else if JSONSerialization.isValidJSONObject(whole) { line.answer(.json(whole)) } else { line.answer(.error("unknown", 200)) }
+        }
+    }
+
+    /// A piece of a file that the owner chose on the phone. After the last one it is taken into the chat like a file that was dropped here.
+    private func receive(_ body: [String: Any], _ phone: PhoneDevice, _ page: String, _ line: PhoneLine) throws {
+        guard let (head, at, piece) = try? PhoneParcels.read(body) else { throw PhoneAccess.Refusal.bad_request }
+        guard views.contains(where: { $0.id == page && $0.phone == phone.id }) else { line.answer(.error("page_gone", 409)); return }
+        if let last = taken[phone.id], last.id == head.id {
+            if let answer = last.answer { line.answer(answer) } else { taken[phone.id]?.waiting.append(line) }
+            return
+        }
+        if at == 0 {
+            guard paced("file " + phone.id, 30, 0.2) else { throw PhoneAccess.Refusal.too_many }
+            guard bridge.center.store.chat(head.chat) != nil else { line.answer(.error(ChatErrorCode.gone.rawValue, 200)); return }
+            // Nobody has to wait for 25 MB to hear that.
+            if let refused = ChatDocs.refuses(head.name, size: head.size) { line.answer(.json(["ok": ChatTaken(files: [], refused: [refused]).json])); return }
+        }
+        do {
+            switch try parcels.put(piece, at: at, of: head, from: phone.id, clock()) {
+            case .more(let count):
+                line.answer(.json(["ok": ["at": count]]))
+                forgetLater()
+            case .whole(let data):
+                taken[phone.id] = Taken(id: head.id, chat: head.chat, waiting: [line])
+                bridge.take(data, name: head.name, chat: head.chat) { [weak self] value, code in
+                    let answer = code.map { PhoneAnswer.error($0, 200) } ?? .json(["ok": value ?? NSNull()])
+                    guard let self, let mine = self.taken[phone.id], mine.id == head.id else { line.answer(answer); return }
+                    self.taken[phone.id] = Taken(id: head.id, chat: head.chat, answer: answer)
+                    for line in mine.waiting { line.answer(answer) }
+                }
+            }
+        } catch PhoneParcels.Problem.restart { line.answer(.error("restart", 200)) } catch { throw PhoneAccess.Refusal.bad_request }
+    }
+
+    /// Half a file does not stay in memory. Called for each piece, so the one after the last piece finds it.
+    private func forgetLater() {
+        later(PhoneParcels.Limit.seconds + 1) { [weak self] in
+            guard let self else { return }
+            self.parcels.forget(before: self.clock())
         }
     }
 }

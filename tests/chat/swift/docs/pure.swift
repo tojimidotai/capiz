@@ -48,6 +48,36 @@ private func made(_ name: String, _ text: String) -> URL {
 private let pdf = "%PDF-1.7 made up"
 private func page(_ number: Int, _ text: String) -> String { "{\"p\":\(number),\"t\":\"\(text)\"}" }
 
+/// A file that came over the network from the owner's phone: the same checks as for one that was dropped here.
+@MainActor func fromThePhone() async {
+    let runner = FakeRunner(), rig = Rig(runner)
+    runner.answer = { _ in FakeRunner.says(["{\"pages\":1}", page(1, "a")]) }
+    func take(_ name: String, _ data: Data) async -> ChatTaken { await rig.docs.take(data, name: name, chat: rig.chat) }
+    let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), words = Data("Dear landlord".utf8), program = Data([0xCF, 0xFA, 0xED, 0xFE, 7, 0, 0, 1])
+    for (name, data) in [("letter.txt", words), ("lease.pdf", Data(pdf.utf8)), ("photo.png", png)] {
+        let taken = await take(name, data)
+        same(taken.refused.count, 0, name)
+        guard let file = taken.files.first else { check(false, "\(name) is not there"); continue }
+        same(file.name, name, "its name")
+        let there = rig.home(file).appendingPathComponent(name)
+        same(try? Data(contentsOf: there), data, "\(name): its bytes")
+        check(getxattr(there.path, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW) > 0, "\(name): macOS looks at it before another app opens it")
+        var info = stat()
+        check(lstat(there.path, &info) == 0 && info.st_mode & 0o7777 == 0o600, "\(name): for the owner alone, and nothing that runs")
+        _ = await rig.done(taken.files, 5)
+    }
+    let count = rig.store.files(rig.chat).count
+    for (name, data, code) in [("server.key", words, .file_secret), (".env", words, .file_secret), ("Credentials.txt", words, .file_secret), ("a/id_rsa.txt", words, .file_secret), ("table.xlsx", words, .file_type), ("slides.PPTX", words, .file_type),
+                               ("tool", program, .file_type), ("tool.command", words, .file_type), ("tool.txt", program, .file_type), ("photo.png", words, .file_type), ("lease.pdf", words, .file_type), ("letter.txt", Data([0, 1, 2, 0]), .file_type),
+                               ("large.png", png + Data(count: 20 << 20), .file_big)] as [(String, Data, ChatErrorCode)] {
+        same((await take(name, data)).refused.map(\.code), [code], "refused: \(name)")
+    }
+    same(rig.store.files(rig.chat).count, count, "none of them is in the chat")
+    let folders = try! FileManager.default.contentsOfDirectory(atPath: rig.store.folder(rig.chat)!.appendingPathComponent("files").path).count
+    same(folders, count, "and nothing of them on the disk")
+    same((await rig.docs.take(words, name: "a.txt", chat: "c-none")).refused.map(\.code), [.gone], "no such chat")
+}
+
 /// What comes out of the helper can be the work of a hostile file.
 @MainActor func hostileAnswers() async {
     let runner = FakeRunner(), rig = Rig(runner), file = made("a.pdf", pdf)

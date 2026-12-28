@@ -104,7 +104,9 @@ private func children() -> Int {
     let shown = watcher.runs.flatMap { $0.job.arguments.drop { $0 != ChatReader.argument } }
     check(shown.allSatisfy { Int($0) != nil || $0 == ChatReader.argument || ChatReader.Mode(rawValue: $0) != nil || $0.hasPrefix(rig.store.folder.path) }, "only a mode, a folder and numbers in the arguments")
     let names = (try? FileManager.default.contentsOfDirectory(atPath: files.path)) ?? []
-    check(!shown.contains { word in names.contains { word.contains($0) } }, "no name of a file in the arguments")
+    // The folder of this copy of Capiz can hold a word that is the name of a sample as well.
+    let own = shown.map { $0.replacingOccurrences(of: rig.store.folder.path, with: "") }, told = names.filter { name in own.contains { $0.contains(name) } }
+    check(told.isEmpty, "no name of a file in the arguments: \(told)")
     same((try? FileManager.default.contentsOfDirectory(atPath: rig.store.folder.appendingPathComponent("tmp.noindex").path)) ?? [], [], "tmp is empty again")
     rights(rig.store.folder)
 }

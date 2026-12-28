@@ -9,6 +9,7 @@ import { createDress } from './dress.mjs';
 import { createEngine, linkOf } from './engine.mjs';
 import { mountWith } from './index.mjs';
 import { GROUP, findMarks, judgeMark, shortName } from './marks.mjs';
+import { createPhoneFiles } from './phone-files.mjs';
 import { createLine, isTyped, keyStore, plainCode } from './phone-line.mjs';
 import strings from './strings.mjs';
 
@@ -20,7 +21,7 @@ const { h } = kit;
 const root = document.documentElement;
 const app = document.querySelector('#phone');
 /** Here "this Mac" is the one at home, and what needs a file has other words. */
-const OWN_WORDS = { composerHint: 'phoneHint', startNote: 'phoneStart', composerPlaceMac: 'phonePlace' };
+const OWN_WORDS = { composerHint: 'phoneHint', helloHome: 'phoneHome', composerPlaceMac: 'phonePlace' };
 const words = pageStrings('local-chat', strings);
 const t = (key, params) => words(OWN_WORDS[key] ?? key, params).replaceAll('this Mac', 'your Mac');
 const wide = matchMedia('(min-width: 900px)');
@@ -79,9 +80,11 @@ const own = {
     if (SIZES.includes(textSize)) { letters = textSize; kept.set(SIZE, String(letters)); }
     return mine(Object.keys(rest).length ? await line.call('chat.prefs.set', rest) : { ...engine.state.prefs });
   },
+  'chat.file.pick': ({ chat }) => files.pick(chat),
+  'chat.file.paste': ({ chat, mime, base64 }) => files.paste(chat, new Blob([Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0))], { type: mime })),
   async 'chat.hello'() { const hello = await line.call('chat.hello'); return { ...hello, prefs: mine(hello.prefs) }; },
 };
-const ON_MAC = /^chat\.(save|key\.|voice\.|window\.|omlx\.open|look|file\.(pick|paste|scan|open))/;
+const ON_MAC = /^chat\.(save|key\.|voice\.|window\.|omlx\.open|look|file\.open)/;
 const engine = createEngine({
   call: (command, payload) => {
     if (Object.hasOwn(own, command)) return own[command](payload);
@@ -89,6 +92,8 @@ const engine = createEngine({
     return line.call(command, payload);
   },
 });
+
+const files = createPhoneFiles({ kit, t, send: (file) => line.file(file), undo: (file) => engine.act.fileRemove(file) });
 
 // ---------- the look ----------
 const HUGE = 1.14;                       // letters of buttons and lists: a phone is held closer than a Mac, but a finger is larger than a mouse
@@ -159,7 +164,7 @@ const ctx = {
   router: { go: async () => {} },
   badge: { set: (entry) => { menu.lastElementChild.hidden = !entry; } },
   sidebar: { set() {}, own: (part) => { for (const [name, slot] of Object.entries(slots)) slot.replaceChildren(...(part?.[name] ? [part[name]] : [])); } },
-  phone: { lead: menu, trail: fresh },
+  phone: { lead: menu, trail: fresh, files },
 };
 async function mount() {
   app.replaceChildren(drawer, place, shade, bar);

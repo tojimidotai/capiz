@@ -161,8 +161,9 @@ enum DropIntake {
         }
     }
 
-    /// Pasted bytes (the quick-ask panel's ⌘V with an image): the same content check, then the same store layout.
-    static func stage(data: Data, name: String, origin: String, env: Environment, accepting: Accepting = .any) -> Swift.Result<Item, Refused> {
+    /// Pasted bytes (the quick-ask panel's ⌘V with an image): the same content check, then the same store layout. `quarantine`: they came over the network, so
+    /// macOS looks at the copy before another app opens it, as at a download.
+    static func stage(data: Data, name: String, origin: String, env: Environment, accepting: Accepting = .any, quarantine: Bool = false) -> Swift.Result<Item, Refused> {
         let head = [UInt8](data.prefix(DropPolicy.headBytes))
         let decision = DropPolicy.decide(name: name, head: head)
         guard let accepted = decision.accepted else { return .failure(Refused(reason: decision.reason ?? .type)) }
@@ -178,10 +179,14 @@ enum DropIntake {
                     guard let base = raw.baseAddress else { return }
                     try writeAll(out, base, raw.count)
                 }
+                if quarantine {
+                    let mark = Array("0081;\(String(Int(env.now().timeIntervalSince1970), radix: 16));Capiz;".utf8)
+                    guard fsetxattr(out, quarantineAttribute, mark, mark.count, 0, 0) == 0 else { throw Refused(reason: .unreadable) }
+                }
                 try writeMeta(folder: folder, id: id, name: file.lastPathComponent, mime: accepted.mime, size: data.count,
-                              origin: origin, fromInternet: false, now: env.now())
+                              origin: origin, fromInternet: quarantine, now: env.now())
                 return .success(Item(id: id, name: file.lastPathComponent, mime: accepted.mime, size: data.count, kind: accepted.kind,
-                                     fromInternet: false, origin: origin, file: file))
+                                     fromInternet: quarantine, origin: origin, file: file))
             } catch {
                 try? FileManager.default.removeItem(at: folder)
                 throw error

@@ -38,7 +38,7 @@ export async function mountWith(root, ctx, engine) {
   const { h } = kit;
   const { state, act } = engine;
   const errors = [];
-  // The page on the owner's phone (phone.mjs): { lead, trail }, its buttons in the head. What only this Mac can do is not there.
+  // The page on the owner's phone (phone.mjs): { lead, trail }, its buttons in the head, and { files }, those on their way. What only this Mac can do is not there.
   const phone = ctx.phone ?? null;
   // The set-up on this Mac (mac-models.mjs), for the views. The small window and the phone have none: there it is null.
   const mac = phone ? null : Object.freeze({
@@ -47,7 +47,7 @@ export async function mountWith(root, ctx, engine) {
     card: () => setupCard({ goal: 'chat', state: macModels.get(), open: (to, options) => { void ctx.router.go(to, options); } }),
     open: () => { void ctx.router.go('models'); },     // the page where one chooses who answers
   });
-  const parts = Object.freeze({ kit, h, t, fmt, engine, act, store, go, mac, small: false, phone: Boolean(phone) });
+  const parts = Object.freeze({ kit, h, t, fmt, engine, act, store, go, mac, small: false, phone: Boolean(phone), onWay: phone?.files ?? null });
   const shared = createShared(parts);
   const fault = (name, error) => { errors.push(name); console.warn(`Capiz Chat: ${name}`, error); };
 
@@ -202,10 +202,11 @@ export async function mountWith(root, ctx, engine) {
   async function toggleTemporary() {
     const { open } = state;
     if (!open?.chat) return;
-    const filled = Boolean(open.draft || open.files.length);
+    // One that is still on its way from the phone belongs to this chat as well.
+    const files = Math.max(open.files.length, parts.onWay?.count(open.id) ?? 0);
+    const filled = Boolean(open.draft || files);
     if (open.chat.temporary) { if (filled) void keep(open.id); else void (begun?.chat === open.id ? go('talk', { chat: begun.from }) : go('start', {})); return; }
     const { words } = views.composer;
-    const files = open.files.length;
     await go('start', { temporary: true });
     if (!state.open?.chat?.temporary) return;
     if (files) {

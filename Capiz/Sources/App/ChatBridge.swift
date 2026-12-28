@@ -69,6 +69,16 @@ final class ChatBridge {
         }
     }
 
+    /// A file of the owner's phone, whole (`PhoneParcels`). It gets the answer of "chat.file.pick".
+    func take(_ data: Data, name: String, chat: String, _ reply: @escaping Reply) {
+        Task { @MainActor in
+            do {
+                if readOnly() { throw ChatError(.not_now) }
+                reply(try await center.take(chat) { await center.reader.take(data, name: name, chat: chat) }.json, nil)
+            } catch { refuse("chat.file.pick", error, reply) }
+        }
+    }
+
     /// A log line has the command and the code, never a value.
     private func refuse(_ command: String, _ error: Error, _ reply: Reply) {
         let code = (error as? ChatError)?.code ?? .not_now, name = ChatRule.all[command] == nil ? "an unknown command" : command

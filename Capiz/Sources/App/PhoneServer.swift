@@ -1,10 +1,11 @@
 import Foundation
 
-// Capiz › Chat on the owner's phone (docs/phone.md). Five files:
+// Capiz › Chat on the owner's phone (docs/phone.md). Six files:
 //   PhoneServer     the only listener in Capiz: 127.0.0.1 and nothing else. Reads one request per connection, strictly.
 //   PhoneFiles      the page: only files of Capiz that the page needs, checked against the list that was compiled in.
 //   PhoneAccess     who may come in: pairing by a code that stands on this Mac, and a key that never leaves the phone.
 //   PhoneTailscale  asks Tailscale what it is called here, who owns it, and whether the way to Capiz is set up.
+//   PhoneParcels    photos and files of the phone, while their pieces are on the way.
 //   PhoneHub        puts them together with "Chat". PhoneWindow is what the owner sees of it on this Mac.
 //
 // The way: phone → Tailscale (encrypted, only devices of the owner) → `tailscale serve` on this Mac → 127.0.0.1 → here.

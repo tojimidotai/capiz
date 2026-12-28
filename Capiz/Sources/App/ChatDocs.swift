@@ -73,6 +73,30 @@ final class ChatDocs: ChatReading {
         }
     }
 
+    /// From the owner's phone, over the network: what its name promises has to be in it, and the copy is marked like a download. A phone can't fill the disk.
+    @MainActor func take(_ data: Data, name: String, chat: String) async -> ChatTaken {
+        if let refused = Self.refuses(name, size: data.count) { return ChatTaken(files: [], refused: [refused]) }
+        return await take(chat) { environment in
+            let shown = DropPolicy.shownName(name)
+            guard Self.room(environment.root) > data.count + Self.spare else { return ([], [ChatRefusal(name: shown, code: .no_space)]) }
+            switch DropIntake.stage(data: data, name: name, origin: "chat", env: environment, accepting: .init(maxItems: 1), quarantine: true) {
+            case .success(let item): return ([item], [])
+            // There is no other place on the phone from which it could come.
+            case .failure(let refused): return ([], [ChatRefusal(name: shown, code: refused.reason == .unreadable ? .no_space : [.program, .package].contains(refused.reason) ? .file_type : Self.code(refused.reason))])
+            }
+        }
+    }
+    private static let spare = 1 << 30
+
+    /// What the name and the size say already, before anything of the file is there.
+    static func refuses(_ name: String, size: Int) -> ChatRefusal? {
+        let end = DropPolicy.ext(name), kind = DropPolicy.kindByName(name)
+        func no(_ code: ChatErrorCode) -> ChatRefusal { ChatRefusal(name: DropPolicy.shownName(name), code: code) }
+        if DropPolicy.isSecretName(name) || DropPolicy.isSecretName(DropPolicy.shownName(name)) { return no(.file_secret) }
+        guard let kind, !["xlsx", "pptx"].contains(end) else { return no(.file_type) }
+        return size > DropPolicy.maxBytes(for: kind) ? no(.file_big) : nil
+    }
+
     /// `copy` runs in the background. Everything after it is on the main thread again.
     @MainActor private func take(_ chat: String, _ copy: @escaping (DropIntake.Environment) -> ([DropIntake.Item], [ChatRefusal])) async -> ChatTaken {
         guard let home = store.folder(chat) else { return ChatTaken(files: [], refused: [ChatRefusal(name: "item", code: .gone)]) }

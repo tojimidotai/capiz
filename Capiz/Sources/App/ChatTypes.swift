@@ -884,10 +884,11 @@ struct ChatRule {
     }
 
     /// What the owner's phone may ask for, and with which keys. nil: with all of them. Whatever opens, asks, listens, speaks, copies, saves or takes files on
-    /// this Mac is not here, and neither are the key of oMLX and a chat that is deleted (`ChatBridge` lets a temporary one go).
+    /// this Mac is not here, and neither are the key of oMLX and a chat that is deleted (`ChatBridge` lets a temporary one go). Files of the phone itself have
+    /// a way of their own (`PhoneParcels`).
     static let phone: [String: Set<String>?] = [
         "chat.hello": nil, "chat.open": nil, "chat.new": nil, "chat.set": nil, "chat.delete": nil, "chat.send": nil, "chat.again": nil, "chat.more": nil, "chat.stop": nil,
-        "chat.find": nil, "chat.file.page": nil, "chat.file.picture": nil, "chat.file.use": nil, "chat.file.remove": nil, "chat.web.page": nil, "chat.web.picture": nil,
+        "chat.find": nil, "chat.file.page": nil, "chat.file.picture": nil, "chat.file.use": nil, "chat.file.remove": nil, "chat.file.scan": nil, "chat.web.page": nil, "chat.web.picture": nil,
         "chat.omlx.find": nil, "chat.omlx.load": nil, "chat.prefs.set": ["model", "thinking"],
     ]
     /// The only way in for a phone. A real click can't be asked for there, so the list is the shorter one.
@@ -1264,6 +1265,8 @@ protocol ChatReading: AnyObject {
     func take(_ urls: [URL], chat: String) async -> ChatTaken
     /// Paste. The same.
     func take(_ data: Data, mime: String, chat: String) async -> ChatTaken
+    /// A file from the owner's phone. The same.
+    func take(_ data: Data, name: String, chat: String) async -> ChatTaken
     /// Reads on what was half read when Capiz ended. The center calls it when a chat is opened; mostly there is nothing to do.
     func goOn(_ chat: String)
     /// The text of each page, exactly as it was read; for a file without pages one text. Empty for a picture, or if it can't be read.

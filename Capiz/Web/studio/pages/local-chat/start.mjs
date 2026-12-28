@@ -1,5 +1,7 @@
-// Capiz › Chat: the empty chat: a question, and four things to try, each with a small drawing of what comes out of it. An example only fills the
-// field; sending stays with the person. Recent chats stand here only while the sidebar with the whole list is hidden (page.css looks at that).
+// Capiz › Chat: the empty chat: a greeting, and four things to try, each with a small drawing of what comes out of it. An example only fills the
+// field; sending stays with the person. Recent chats stand here only while the sidebar with the whole list is hidden (page.css looks at that). On the
+// phone there is only the greeting.
+import { createGreetings, isPast } from './greetings.mjs';
 import { svg } from './rich/draw.mjs';
 import { createShared, say, show } from './talk-parts.mjs';
 
@@ -40,8 +42,13 @@ const DRAWINGS = {
 export function create(parts) {
   const { h, t, engine, act, go, kit } = parts;
   const shared = createShared(parts);
-  const title = h('h2', { text: t('startTitle') });
+  const greet = createGreetings();
+  let hello = greet();
+  let greeted = '';                      // the empty chat for which it stands here
+  let away = false;
+  const title = h('h2');
   const note = h('p');
+  const home = h('p', { class: 'hs-lc-start-home' }, shared.icon('local-chat:laptop', { size: 13 }), h('span', { text: t('helloHome') }));
   const again = kit.button({ label: t('buttonAgain'), kind: 'primary', onClick: () => { void engine.start(); } });
   const example = (name, onClick) => h('button', { class: 'hs-lc-try', on: { click: onClick } },
     svg('svg', { class: 'hs-lc-try-art', viewBox: `${LEFT[name]} 0 96 56`, 'aria-hidden': 'true', focusable: 'false' }, DRAWINGS[name]()), h('b', { text: t(`start${name}`) }), h('small', { text: t(`start${name}Note`) }));
@@ -53,10 +60,10 @@ export function create(parts) {
     if (at === document.body || (el.contains(at) && engine.state.open?.files.length)) void go('composer');
   }
   const tries = h('div', { class: 'hs-lc-tries', role: 'group', aria: { label: t('startExamples') } },
-    ask('Diagram'), ask('Table'), parts.phone ? null : example('File', () => { void pick(); }), ask('Drawing'));
+    ask('Diagram'), ask('Table'), example('File', () => { void pick(); }), ask('Drawing'));
   const list = h('ul');
   const recent = h('section', { class: 'hs-lc-start-recent', aria: { label: t('startRecent') } }, h('h3', { text: t('startRecent') }), list);
-  const el = h('div', { class: 'hs-lc-start' }, h('div', { class: 'hs-lc-start-in' }, h('div', { class: 'hs-lc-start-hello' }, title, note, again.el), tries, recent));
+  const el = h('div', { class: 'hs-lc-start' }, h('div', { class: 'hs-lc-start-in' }, h('div', { class: 'hs-lc-start-hello' }, title, note, home, again.el), ...(parts.phone ? [] : [tries, recent])));
 
   function when(time) {
     const at = new Date(time);
@@ -82,9 +89,15 @@ export function create(parts) {
       const failed = state.phase === 'failed';
       const ready = state.phase === 'ready';
       const temporary = ready && Boolean(state.open?.chat?.temporary);
-      say(title, t(failed ? 'startFailed' : temporary ? 'startTemporary' : 'startTitle'));
-      say(note, failed ? t(`error_${shared.known(state.error)}`) : t(state.phase === 'waiting' ? 'startWaiting' : temporary ? 'startTemporaryNote' : shared.coming() ? 'startComing' : 'startNote'));
+      const id = state.open?.id ?? '';
+      if (away || (greeted && id && id !== greeted) || (isPast(hello) && !state.open?.draft && !state.open?.files.length)) hello = greet();
+      away = false;
+      greeted = id;
+      say(title, t(failed ? 'startFailed' : temporary ? 'startTemporary' : `hello${hello}`));
+      say(note, failed ? t(`error_${shared.known(state.error)}`) : t(state.phase === 'waiting' ? 'startWaiting' : temporary ? 'startTemporaryNote' : shared.coming() ? 'startComing' : `hello${hello}Note`));
+      show(home, ready && !temporary && !shared.coming());
       show(again.el, failed);
+      if (parts.phone) return;
       show(tries, ready);
       // An example would mix with what somebody has begun, and older chats are in the way of it. They only fade, so that nothing moves under the
       // first letter.
@@ -93,6 +106,7 @@ export function create(parts) {
       if (!ready) { show(recent, false); return; }
       if (note_.has('open', 'chat', 'chats')) drawRecent(state);
     },
-    hide() {},
+    /** Whoever comes back is greeted anew. */
+    hide() { away = true; },
   };
 }

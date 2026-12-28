@@ -14,7 +14,7 @@ const TYPING = 3000;
 const NOTHING = Object.freeze({ text: '', parts: [] });
 
 export function create(parts) {
-  const { kit, h, t, fmt, engine, act, go, small, phone, mac } = parts;
+  const { kit, h, t, fmt, engine, act, go, small, phone, mac, onWay = null } = parts;
   const { state } = engine;
   const shared = createShared(parts);
   const { icon } = shared;
@@ -47,10 +47,10 @@ export function create(parts) {
   } } }, icon('globe', { size: 14 }), h('span', { text: t('composerWeb') }), h('i'));
   const stop = h('button', { class: 'hs-lc-stop', title: t('composerStopTitle'), hidden: true, on: { click: () => halt() } }, icon('stop', { size: 12 }), h('span', { text: t('composerStop') }));
   const send = h('button', { class: 'hs-lc-send', title: t('composerSend'), aria: { label: t('composerSend') }, on: { click: () => { void submit(); } } }, icon('send', { size: 16 }));
-  // Files and the microphone are those of the Mac. On the phone its keyboard writes down what somebody says.
-  const idle = h('div', { class: 'hs-lc-tools' }, phone ? null : plus, phone ? null : mic, web);
+  // The microphone is the one of the Mac. On the phone its keyboard writes down what somebody says.
+  const idle = h('div', { class: 'hs-lc-tools' }, plus, phone ? null : mic, web);
   const row = h('div', { class: 'hs-lc-comp-row' }, idle, voice.row, small ? null : place, h('span', { class: 'hs-lc-grow' }), voice.stop, stop, send);
-  const card = h('div', { class: 'hs-lc-comp', role: 'group', aria: { label: t('composerName') }, dataset: { hsDrop: 'local-chat' } }, top, lines, tray.el, field, voice.words, row);
+  const card = h('div', { class: 'hs-lc-comp', role: 'group', aria: { label: t('composerName') }, dataset: { hsDrop: 'local-chat' } }, top, lines, tray.el, onWay?.el ?? null, field, voice.words, row);
   const passing = h('p', { class: 'hs-lc-passing-note', hidden: true }, icon('local-chat:temporary', { size: 14 }), h('span', { text: t('composerTemporary') }));
   const el = h('div', { class: 'hs-lc-comp-box' }, setupBox, banner, card, passing);
 
@@ -158,7 +158,7 @@ export function create(parts) {
     return omlx.state === 'ready' || (omlx.state === 'loading' && Boolean(omlx.models.find((entry) => entry.id === state.open?.chat?.model)?.loaded));
   }
   const ready = () => state.phase === 'ready' && Boolean(state.open) && !state.open.loading && answers();
-  const canSend = () => ready() && !busy() && !sending && !voice.on() && !tray.blocked && (Boolean(field.value.trim()) || tray.count > 0);
+  const canSend = () => ready() && !busy() && !sending && !voice.on() && !tray.blocked && !onWay?.busy(state.open.id) && (Boolean(field.value.trim()) || tray.count > 0);
   async function submit() {
     if (!canSend()) {
       if (busy() && field.value.trim()) hint = 'composerLater'; else if (tray.blocked) hint = 'composerBlocked';
@@ -471,6 +471,7 @@ export function create(parts) {
     if (hint === 'composerWebOther' && !shared.other()) hint = '';
     if (trouble === 'voice_load' && now.voice?.can === 'yes') trouble = '';
     tray.draw(open);
+    onWay?.draw(here);
     const ended = note ? voice.draw(note) : false;
     drawBanner();
     drawTop();
@@ -549,6 +550,7 @@ export function create(parts) {
     if (!button || document.activeElement === field) event.preventDefault();
     if (!button) focus();
   });
+  onWay?.onChange(() => drawSend());
   const width = new ResizeObserver(() => fit());
 
   let seen = false;

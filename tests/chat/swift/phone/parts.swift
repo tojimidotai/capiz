@@ -73,7 +73,7 @@ func commands() {
     let all: [String: [String: Any]] = Contract.read("commands.json")
     let may = Set(all.keys.filter { ChatRule.phone[$0] != nil })
     same(may.count, ChatRule.phone.count, "every command of the list is one of Chat")
-    for no in ["chat.copy", "chat.save", "chat.link", "chat.file.pick", "chat.file.paste", "chat.file.scan", "chat.file.open", "chat.omlx.open", "chat.key.set", "chat.look", "chat.voice.listen", "chat.voice.stop",
+    for no in ["chat.copy", "chat.save", "chat.link", "chat.file.pick", "chat.file.paste", "chat.file.open", "chat.omlx.open", "chat.key.set", "chat.look", "chat.voice.listen", "chat.voice.stop",
                "chat.voice.load", "chat.voice.read", "chat.voice.quiet", "chat.window.open", "chat.window.set", "chat.window.main"] { check(all[no] != nil && ChatRule.phone[no] == nil, "not for the phone: \(no)") }
     for (name, command) in all {
         for example in (command["examples"] as? [[String: Any]] ?? []) {
@@ -86,6 +86,46 @@ func commands() {
     }
     check(ChatRule.fromPhone("chat.prefs.set", ["model": "a"]), "the model")
     for key in ["textSize", "voice", "language", "rate"] { check(!ChatRule.fromPhone("chat.prefs.set", [key: 15]), "a setting of the Mac: \(key)") }
+}
+
+/// The pieces of a file.
+func parcels() {
+    let store = PhoneParcels(), whole = Data((0..<10).map { UInt8($0) })
+    func body(_ change: [String: Any] = [:]) -> [String: Any] {
+        ["upload": "abcdefghijklmnop", "chat": "c-1", "name": "a.txt", "size": 10, "at": 0, "base64": whole.prefix(4).base64EncodedString()].merging(change) { $1 }
+    }
+    func good(_ change: [String: Any]) -> Bool { (try? PhoneParcels.read(body(change))) != nil }
+    check(good([:]) && good(["at": 6]) && good(["name": "Ein Brief – März.pdf"]), "a piece")
+    let most = PhoneParcels.Limit.piece
+    check(good(["size": ChatLimit.fileBytes, "base64": Data(count: most).base64EncodedString()]), "the largest one")
+    for (what, change) in [("one key more", ["more": 1]), ("a short number", ["upload": "abc"]), ("another number", ["upload": "abcdefgh/../ijklmnop"]), ("no chat", ["chat": "../c-1"]), ("no name", ["name": ""]), ("a way", ["name": "a/b.txt"]),
+                           ("a zero", ["name": "a\0.txt"]), ("a long name", ["name": String(repeating: "a", count: 801)]), ("nothing", ["size": 0]), ("minus", ["size": -1]), ("too much", ["size": ChatLimit.fileBytes + 1]), ("half", ["size": 1.5]),
+                           ("yes", ["size": true]), ("before it", ["at": -1]), ("behind it", ["at": 7]), ("far behind it", ["at": Int.max]), ("no piece", ["base64": ""]), ("no letters of it", ["base64": "a b"]), ("too large a piece", ["size": ChatLimit.fileBytes, "base64": Data(count: most + 1).base64EncodedString()]),
+                           ("a list", ["name": ["a"]])] as [(String, [String: Any])] { check(!good(change), "refused: \(what)") }
+    var without = body(); without["at"] = nil
+    check((try? PhoneParcels.read(without)) == nil, "a key is missing")
+
+    func head(_ id: String, _ name: String = "a.txt") -> PhoneParcels.Head { .init(id: id, chat: "c-1", name: name, size: 10) }
+    func put(_ from: Int, _ to: Int, _ head: PhoneParcels.Head, _ phone: String = "f-1", _ now: Double = 0) -> Result<PhoneParcels.Step, Error> { Result { try store.put(whole[from..<to], at: from, of: head, from: phone, now) } }
+    func step(_ result: Result<PhoneParcels.Step, Error>) -> PhoneParcels.Step? { try? result.get() }
+    func problem(_ result: Result<PhoneParcels.Step, Error>) -> PhoneParcels.Problem? { if case .failure(let error) = result { return error as? PhoneParcels.Problem }; return nil }
+    same(problem(put(4, 6, head("one"))), .restart, "the beginning is missing")
+    same(step(put(0, 4, head("one"))), .more(4), "the first"); same(step(put(0, 4, head("one"))), .more(4), "twice"); same(step(put(4, 8, head("one"))), .more(8), "the next")
+    same(step(put(6, 9, head("one"))), .more(9), "again with a part of the next one")
+    same(problem(put(10, 10, head("one"))), .restart, "a hole")
+    same(step(put(4, 10, head("one"))), nil, "after that only a new beginning counts"); same(step(put(0, 4, head("one"))), .more(4), "and that one does")
+    same(problem(put(4, 6, head("one", "b.txt"))), .bad, "another name on the way")
+    same(problem(put(4, 6, head("one"), "f-2")), .restart, "another phone knows nothing of it")
+    same(step(put(0, 2, head("two"), "f-2")), .more(2), "each phone has its own")
+    same(step(put(4, 10, head("one"))), .whole(whole), "whole"); same(problem(put(4, 10, head("one"))), .restart, "and gone from here")
+    _ = put(0, 4, head("old")); _ = put(0, 4, head("new"))
+    same(problem(put(4, 10, head("old"))), .restart, "a new one takes the place of the old one")
+    _ = put(0, 4, head("old"), "f-1", 100)
+    store.forget(before: 100 + PhoneParcels.Limit.seconds - 1)
+    same(problem(put(4, 5, head("two"), "f-2")), .restart, "nobody went on with it")
+    same(step(put(4, 5, head("old"), "f-1", 100)), .more(5), "this one is younger")
+    store.forget(phone: "f-1"); check(store.isEmpty, "the phone is gone")
+    _ = put(0, 4, head("one")); store.forgetAll(); check(store.isEmpty, "all of them")
 }
 
 @MainActor func keys() {

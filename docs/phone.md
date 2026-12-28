@@ -18,7 +18,7 @@ Every request has to pass all of these, and each is enough to be refused.
 2. **The door** (`PhoneDoor`). The exact host name with its port, the login of the owner of this Mac as Tailscale wrote it, no Funnel header; for commands also the exact origin, a request of the page itself, and a header that no form can send. It looks as soon as the first part of a request is there: a stranger is refused before the rest of it is waited for. Unfinished requests have 5 seconds for the first part and 15 for all of it, and only 32 places, where the oldest one makes way.
 3. **The key** (`PhoneAccess`). Being in the tailnet is not enough: the phone has to be paired. Its key (ECDSA P-256) is made on the phone and cannot be read out there. Capiz keeps only the public half, in `phone/access.json` (0600). Pairing needs the code that the Mac shows: 8 letters, one phone, 10 minutes, five tries.
 4. **The pass.** The phone signs a number that is good once and for a minute, together with the address. It gets a pass for 12 hours, which Capiz knows only as a hash and only until it quits.
-5. **The list** (`ChatRule.phone`). The commands a phone may use: read, ask, stop, try again, choose a model, web search on or off, rename, and delete only a chat that is not saved. Not: files of the Mac, the clipboard, keys, other apps, the microphone, windows.
+5. **The list** (`ChatRule.phone`). The commands a phone may use: read, ask, stop, try again, choose a model, web search on or off, rename, recognise the text of a scan, and delete only a chat that is not saved. Not: files of the Mac, the clipboard, keys, other apps, the microphone, windows.
 
 A phone is removed in the same window. Its lines end at once. One that was not used for 90 days is forgotten. Turning off and removing work even when nothing can be stored: then `access.json` goes, and Capiz starts without any phone.
 
@@ -33,6 +33,18 @@ When Capiz's window is closed, Capiz goes on in the menu bar as long as a paired
 - A link that the model wrote shows its whole address before it opens, as on the Mac.
 - When the network breaks, the page says hello anew on the next line and asks for the whole chat again. Words that were typed meanwhile are sent then. If it broke while a question was on its way, the page looks whether the question is in the chat before it gives the words back, so that nothing is asked twice.
 - The phone keeps the key, the size of the letters, and Safari's copy of the page. No chats.
+
+## Photos and files of the phone
+
+The + in the field opens the phone's own list: photos, camera, files. Each file goes to Capiz in pieces of at most 1 MB (`POST /api/file`), one file at a time for each phone, 25 MB at most (20 MB for a picture).
+
+- The pieces pass the same door, key and pass as a command, and belong to an open line. They stay in memory (`PhoneParcels`) until the last one is there. After 90 seconds without a new one, or when the phone is removed or the feature is turned off, they are gone.
+- Then Chat takes the file as if it was dropped on the Mac (`ChatDocs`, `DropIntake`): names of keys and passwords, programs, and files whose content is not what the name says are refused, most of them with the first piece already. The copy lies in the folder of its chat, can't be run, and is marked like a download, so macOS looks at it before another app opens it. The reading itself happens in the helper without rights, as always.
+- 1 GB of the disk stays free.
+- A photo is drawn anew on the phone before it goes: it gets smaller, and the place where it was taken stays on the phone. GIFs go as they are.
+- A piece that arrives twice changes nothing, so a broken network only costs time.
+
+There are no notifications: Capiz would have to send them through Apple.
 
 ## What it cannot protect from
 
@@ -51,4 +63,4 @@ Opening the address on the Mac itself does not work: Tailscale does not say who 
 
 ## Tests
 
-`tests/chat/swift/phone.sh` (parts: reading, files, tailscale, commands, keys, through, limits). To look at the page with sample chats: `phone.sh serve 48555` and `node tests/chat/web/phone-way.mjs 48556 48555`, then http://localhost:48556/.
+`tests/chat/swift/phone.sh` (parts: reading, files, tailscale, commands, parcels, keys, through, limits). To look at the page with sample chats: `phone.sh serve 48555` and `node tests/chat/web/phone-way.mjs 48556 48555`, then http://localhost:48556/.

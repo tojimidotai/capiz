@@ -44,6 +44,7 @@ final class ChatCenter {
     private var views: [View] = []
     private var told: [String: [String: ChatFile]] = [:]        // by chat, as the views that have it open know its files
     private var taking: [String: Int] = [:]                     // by chat, how many times files are being copied in
+    var isComing: (String) -> Bool = { _ in false }             // whether a file for this chat is on its way from the phone (PhoneHub)
     private var hadKey: Bool
     private var showNext: String?                               // the main page is not there yet
     private weak var listener: ChatOutlet?                      // where the microphone was turned on
@@ -410,7 +411,7 @@ final class ChatCenter {
 
     /// No question, no half sentence, no file, and none on its way.
     private func isBlank(_ meta: ChatMeta) -> Bool {
-        meta.empty && meta.draft.allSatisfy(\.isWhitespace) && taking[meta.id] == nil && store.files(meta.id).isEmpty
+        meta.empty && meta.draft.allSatisfy(\.isWhitespace) && taking[meta.id] == nil && !isComing(meta.id) && store.files(meta.id).isEmpty
     }
 
     /// For good. False: something of it is still there.

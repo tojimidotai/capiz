@@ -291,7 +291,6 @@ export default {
   composerOtherKeyNote: 'Capiz can’t give it one yet.',
 
   startTitle: 'What is on your mind?',
-  startNote: 'Ask, write, compare, draw, or hand over a document. The model that answers runs on this Mac.',
   startComing: 'You can write now, or look around. Capiz sends your question when the model is ready.',
   startTemporary: 'This chat is temporary',
   startTemporaryNote: 'Search does not find it. If it turns out to be worth more, you can still keep it.',

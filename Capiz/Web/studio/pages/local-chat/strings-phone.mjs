@@ -1,7 +1,11 @@
 // Capiz › Chat: the texts of the page on the owner's phone (phone.mjs).
 export default {
   phoneHint: 'Ask anything',
-  phoneStart: 'Ask, write, compare or draw. The model that answers runs on your Mac.',
+  phoneHome: 'Answered by your own Mac.',
+  phoneSending: 'Files on their way to your Mac',
+  phoneSendingWait: 'Waiting',
+  phoneSendingShare: 'Sending {share}',
+  phoneSendingLook: 'Capiz looks at it',
   phonePlace: 'Stays between your Mac and this phone',
   phoneMenu: 'Chats',
   phoneMenuClose: 'Close the list',

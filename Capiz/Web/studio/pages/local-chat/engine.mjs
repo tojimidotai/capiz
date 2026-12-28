@@ -30,9 +30,9 @@ export const WINDOW_COMMANDS = Object.freeze([
   'hello', 'open', 'set', 'send', 'again', 'more', 'stop', 'copy', 'link', 'file.pick', 'file.paste', 'file.remove', 'file.picture', 'file.page',
   'web.page', 'web.picture', 'voice.listen', 'voice.stop', 'voice.read', 'voice.quiet', 'window.set', 'window.main', 'omlx.find',
 ]);
-/** All that the page on the owner's phone may ask for (ChatRule.phone in ChatTypes.swift). `copy` and `link` are done on the phone itself (phone-line.mjs). */
+/** All that the page on the owner's phone may ask for (ChatRule.phone in ChatTypes.swift). `copy`, `link`, `file.pick` and `file.paste` are done on the phone itself (phone.mjs). */
 export const PHONE_COMMANDS = Object.freeze([
-  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'find', 'file.page', 'file.picture', 'file.use', 'file.remove',
+  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'find', 'file.page', 'file.picture', 'file.use', 'file.remove', 'file.scan',
   'web.page', 'web.picture', 'omlx.find', 'omlx.load', 'prefs.set',
 ]);
 const actionName = (command) => command.replace(/\.([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -135,6 +135,8 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
   }
 
   // ---------- the open chat ----------
+  /** How often each chat came as a whole. */
+  const seen = new Map();
   /** `before`: the same chat until now. What Capiz does not tell in a snapshot is kept from it. */
   function makeOpen(id, snapshot = null, before = null) {
     const messages = [...(snapshot?.messages ?? [])];
@@ -191,6 +193,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
   }
   /** The whole chat as Capiz has it now. What came for it before this is part of it. */
   function take(snapshot) {
+    seen.set(snapshot.chat.id, (seen.get(snapshot.chat.id) ?? 0) + 1);
     putChat(snapshot.chat);
     state.open = makeOpen(snapshot.chat.id, snapshot, here(snapshot.chat.id));
     // What was typed a moment ago is newer than what Capiz knew when it wrote this.
@@ -384,8 +387,9 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
 
   // ---------- what the answers say ----------
   const taken = (answer, { chat }, before) => {
-    // An event can be faster than the answer: then the file that is known is the newer one.
-    for (const file of answer.files) if ((told.get(file.id) ?? 0) === (before.get(file.id) ?? 0)) inOpen(chat, (known) => put(known.files, file), 'files');
+    // An event can be faster than the answer: then the file that is known is the newer one. So can the whole chat, after which only events count.
+    const old = (seen.get(chat) ?? 0) !== before.seen;
+    for (const file of answer.files) if (!old && (told.get(file.id) ?? 0) === (before.get(file.id) ?? 0)) inOpen(chat, (known) => put(known.files, file), 'files');
     refuse(chat, answer.refused);
   };
   const oneFile = (answer, payload, before) => taken({ files: [answer], refused: [] }, payload, before);
@@ -416,7 +420,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
   const act = Object.fromEntries(COMMANDS.map((command) => {
     const name = actionName(command);
     return [name, async (payload = {}) => {
-      const before = new Map(told);
+      const before = Object.assign(new Map(told), { seen: seen.get(payload.chat) ?? 0 });
       const body = PREPARE[name]?.(payload) ?? payload;
       // A draft that is still waiting must not come back after its question was sent.
       if (name === 'send' && waiting?.chat === body.chat) { asked = waiting; forgetDraft(); }

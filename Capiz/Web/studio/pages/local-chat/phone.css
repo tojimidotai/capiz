@@ -50,18 +50,13 @@ html.hs-phone .hs-lc-said { margin-inline-end: -4px; }
 html.hs-phone .hs-lc-bubble { max-width: 88%; }
 html.hs-phone .hs-lc-dock { padding: 0 10px 10px; }
 html.hs-phone .hs-lc-start-in { padding-inline: 18px; }
-html.hs-phone .hs-lc-tries, html.hs-phone .hs-lc-start-recent > ul { margin-inline: 0; }
-/* Without the example about a file there are three: the last one lies down. */
-html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child { display: grid; grid-column: 1 / -1; grid-template-columns: 96px minmax(0, 1fr); column-gap: 18px; align-content: center; }
-html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child > .hs-lc-try-art { grid-row: 1 / 3; margin: 0; }
-html.hs-phone .hs-lc .hs-lc-try:nth-child(3):last-child > b { align-self: end; }
-html.hs-phone .hs-lc .hs-lc-recent { min-height: 46px; }
 html.hs-phone :is(.hs-lc-acts, .hs-lc-under) > .hs-k-btn { min-width: 38px; min-height: 36px; }
 html.hs-phone .hs-lc .hs-lc-steps { height: 36px; }
 html.hs-phone .hs-lc .hs-lc-steps > button { width: 34px; height: 36px; }
 html.hs-phone .hs-lc-comp-top { min-height: 42px; }
 html.hs-phone :is(.hs-lc, .hs-lc-pop) .hs-lc-pick { height: 36px; }
 html.hs-phone .hs-lc-comp-row { min-height: 50px; }
+html.hs-phone .hs-lc .hs-lc-round { width: 38px; height: 38px; }
 html.hs-phone .hs-lc .hs-lc-web { height: 38px; border-radius: 19px; }
 html.hs-phone .hs-lc .hs-lc-send { width: 40px; height: 40px; border-radius: 20px; }
 html.hs-phone .hs-lc .hs-lc-stop { height: 40px; border-radius: 20px; }

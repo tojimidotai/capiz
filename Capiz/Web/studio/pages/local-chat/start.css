@@ -5,6 +5,8 @@ html.hs-studio .hs-lc-start-in { container: hs-lc-start / inline-size; box-sizin
 html.hs-studio .hs-lc .hs-lc-start-hello > h2 { font: 700 calc(30px * var(--hs-z))/1.2 var(--hs-font); letter-spacing: -0.024em; text-wrap: balance; }
 html.hs-studio .hs-lc .hs-lc-start-hello > p { max-width: 520px; margin-top: 8px; color: var(--hs-text-2); font: calc(14px * var(--hs-z))/1.5 var(--hs-font); text-wrap: pretty; }
 html.hs-studio .hs-lc-start-hello > .hs-k-btn { margin-top: 14px; }
+html.hs-studio .hs-lc .hs-lc-start-hello > .hs-lc-start-home { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: calc(12px * var(--hs-z)); }
+html.hs-studio .hs-lc .hs-lc-start-home[hidden] { display: none; }
 
 /* Four things to try. The drawings are made of the colours of the theme. */
 html.hs-studio .hs-lc-tries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 28px calc(var(--lc-hang) * -1) 0; transition: opacity var(--hs-dur-2); }

@@ -16,7 +16,7 @@ fi
 
 # What a temporary chat has on the disk goes at the very end of Capiz: `code` lets the main thread go on, and then Chat could still write something.
 ends="$(awk '/func applicationWillTerminate/ {on=1} on && /endAll\(\)|endTemporary\(\)/ {printf "%s ", $1} on && /^    }$/ {exit}' "$SRC/AppDelegate.swift")"
-[[ "$ends" == "chat?.endAll() code?.endAll() setup?.endAll() endTemporary() " ]] && grep -q '^        chatDocs\.endAll()' "$SRC/AppDelegate.swift" && grep -q '(chat, chatDocs, .*) = (center, docs, ' "$SRC/AppDelegate.swift" \
+[[ "$ends" == "phone?.endAll() chat?.endAll() code?.endAll() setup?.endAll() endTemporary() " ]] && grep -q '^        chatDocs\.endAll()' "$SRC/AppDelegate.swift" && grep -q '(chat, chatDocs, .*) = (center, docs, ' "$SRC/AppDelegate.swift" \
   || { echo "✗ the end of Capiz: $ends"; exit 1; }
 
 mkdir -p "$BIN"

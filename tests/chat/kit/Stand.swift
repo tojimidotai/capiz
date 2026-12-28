@@ -347,6 +347,10 @@ final class FakeReader: ChatReading {
         return out
     }
     @MainActor func take(_ data: Data, mime: String, chat: String) async -> ChatTaken { await take([URL(fileURLWithPath: "/Pasted.png")], chat: chat) }
+    /// The bytes that came from the phone, by name.
+    var fromPhone: [String: Data] = [:]
+    var beforeTake: () async -> Void = {}
+    @MainActor func take(_ data: Data, name: String, chat: String) async -> ChatTaken { await beforeTake(); fromPhone[name] = data; return await take([URL(fileURLWithPath: "/" + name)], chat: chat) }
     /// The reading ends: well, or with an error.
     func done(_ file: ChatFile, _ error: ChatErrorCode? = nil) {
         var file = file

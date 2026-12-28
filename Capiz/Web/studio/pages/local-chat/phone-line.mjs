@@ -4,6 +4,7 @@
 //   await line.begin();                      // 'new': this phone has to be paired first
 //   await line.pair(code, name);             // rejects with an Error whose message is a code: code_wrong, code_gone, too_many, away
 //   await line.call('chat.open', { chat });  // as the bridge of the main page does it
+//   await line.file({ chat, name, blob });    // a photo or a file of the phone
 //
 // The phone makes a pair of keys. The private one can't be read, not even by this page, and never leaves the phone. With it the phone signs a number that
 // Capiz made up a moment ago, and gets a pass for some hours, which stands in no file and in no cookie. One request stays open: through it Capiz says what
@@ -17,6 +18,9 @@ const SILENT_MS = 50_000;
 const STALE_MS = 24_000;
 const WAIT_MS = 12_000;
 const LONGEST_MS = 10_000;
+/** A file goes in pieces, larger ones the faster they arrive: Capiz waits 15 seconds for one, and takes 1 MB at most. */
+const PIECE = { first: 256 * 1024, least: 64 * 1024, most: 1024 * 1024, fast: 1500, slow: 4000 };
+const PIECE_TRIES = 6;
 /** These only look, so they can be asked twice. For all others nobody knows whether the first one arrived. */
 const LOOKS = new Set(['chat.hello', 'chat.open', 'chat.find', 'chat.file.page', 'chat.file.picture', 'chat.web.page', 'chat.web.picture', 'chat.omlx.find']);
 
@@ -56,6 +60,8 @@ export function isTyped({ role, text, pasted = [], mine = false }, url) {
   const own = [...pasted].sort((a, b) => b.length - a.length).reduce((left, piece) => (piece ? left.replaceAll(piece, '\n') : left), text);
   return own.split(/\s+/).map((word) => word.replace(/^[<>()[\]"'.,;!?]+|[<>()[\]"'.,;!?]+$/g, '')).some((word) => word === url || word === short);
 }
+
+const plain64 = (bytes) => { let out = ''; for (let at = 0; at < bytes.length; at += 32_768) out += String.fromCharCode(...bytes.subarray(at, at + 32_768)); return btoa(out); };
 
 /** "abcd efgh" → "ABCDEFGH", without what no code has. */
 export const plainCode = (typed) => String(typed).toUpperCase().replace(/[^A-HJKMNP-Z2-9]/g, '').slice(0, 8);
@@ -124,7 +130,7 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
     if (value && Object.hasOwn(value, 'ok')) return value.ok;
     throw fail(String(value?.error ?? 'unknown'), answer.status);
   }
-  const ask = async (path, body, more) => read(await post(path, body, more));
+  const ask = async (path, body, more, signal) => read(await post(path, body, more, signal));
   const sign = async (words, pair = me.pair) => text64(await crypto.subtle.sign(SIGN, pair.privateKey, new TextEncoder().encode(words)));
 
   // ---------- the pass ----------
@@ -230,8 +236,55 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
     }
   }
 
+  // ---------- files ----------
+  /**
+   * A photo or a file of the phone, piece by piece. onShare(0…1). → { files, refused }, as "chat.file.pick" on the Mac. A piece that is sent twice changes nothing,
+   * so whatever breaks on the way is tried again; if Capiz has forgotten the first pieces meanwhile, it begins anew. signal: ends it, but not while the last piece
+   * is on its way: Capiz may have the file already, so the answer says what is there.
+   */
+  async function file({ chat, name, blob, onShare = () => {}, signal }) {
+    if (!blob.size) throw fail('file_empty');
+    const upload = text64(crypto.getRandomValues(new Uint8Array(18)));
+    let [at, size, failed, begun, last] = [0, PIECE.first, 0, 0, false];
+    for (;;) {
+      if (signal?.aborted && !last) throw fail('stopped');
+      try {
+        const mine = await until(() => known === page && page, 3 * WAIT_MS);
+        let base64;
+        try { base64 = plain64(new Uint8Array(await blob.slice(at, at + size).arrayBuffer())); } catch { throw fail('file_broken'); }
+        const since = now();
+        last ||= at + size >= blob.size;
+        if (last) onShare(1);
+        const answer = await withPass(() => ask('/api/file', { upload, chat, name, size: blob.size, at, base64 }, { 'x-capiz-page': mine }, last ? undefined : signal));
+        if (answer.files) return answer;
+        // Capiz may have more of it than this page knows.
+        at = Math.min(Number.isInteger(answer.at) ? answer.at : at + size, blob.size);
+        const took = now() - since;
+        size = took < PIECE.fast ? Math.min(size * 2, PIECE.most) : took > PIECE.slow ? Math.max(size / 2, PIECE.least) : size;
+        failed = 0;
+        onShare(at / blob.size);
+      } catch (error) {
+        if (signal?.aborted && !last) throw fail('stopped');
+        if (error.message === 'restart') {
+          if (begun >= 3) throw fail('away');
+          [begun, at, last] = [begun + 1, 0, false];
+          onShare(0);
+          continue;
+        }
+        if (!['page_gone', 'away'].includes(error.message)) throw error;
+        failed += 1;
+        if (failed >= PIECE_TRIES) throw fail('away');
+        size = Math.max(size / 2, PIECE.least);
+        // Only a line that is there can be the broken one.
+        if (error.message === 'page_gone' && page && known === page) drop();
+        await new Promise((resolve) => { setTimer(resolve, 300 * failed); });
+      }
+    }
+  }
+
   return {
     call,
+    file,
     look,
     get state() { return state; },
     async begin() {

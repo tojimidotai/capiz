@@ -44,6 +44,7 @@ import Foundation
 
     // ---------- without being paired ----------
     let stranger = Phone(port)
+    same(await stranger.piece(Data("hi".utf8), 0, 2, name: "a.txt", chat: "c-1", id: "aaaaaaaaaaaaaaaa")?.status, 401, "a file without a pass")
     for path in ["/api/call", "/api/events"] { same(await ask(port, "POST", path, ["op": "chat.hello", "body": [:] as [String: Any]] as [String: Any])?.status, 401, "\(path) without a pass") }
     same(await stranger.pair("ABCD-EFGH")?.error, "code_gone", "there is no code")
     same(await stranger.enter()?.error, "unpaired", "not paired")
@@ -86,6 +87,8 @@ import Foundation
     }
     same(await phone.call("chat.hello", [:], ["Tailscale-User-Login": "guest@example.com"])?.status, 403, "the pass in other hands")
     same(await phone.call("chat.hello", [:], ["X-Capiz-Page": "other"])?.error, "page_gone", "the number of another page")
+
+    await sending(world, phone, chat)
 
     // The Mac turns its page, and the phone stays where it is.
     world.center.show(chat)
@@ -210,6 +213,65 @@ import Foundation
     next.hub.endAll()
 }
 
+/// Photos and files of the phone.
+@MainActor private func sending(_ world: PhoneWorld, _ phone: Phone, _ chat: String) async {
+    var random = SystemRandomNumberGenerator()
+    let big = Data((0..<2_500_000).map { _ in UInt8.random(in: 0...255, using: &random) }), small = Data("Hello".utf8), most = PhoneParcels.Limit.piece
+    let id = { (letter: String) in String(repeating: letter, count: 24) }
+    func names(_ reply: Reply?, _ key: String) -> [String] { ((reply?.json["ok"] as? [String: Any])?[key] as? [[String: Any]] ?? []).map { $0["name"] as? String ?? "?" } }
+    func codes(_ reply: Reply?) -> [String] { ((reply?.json["ok"] as? [String: Any])?["refused"] as? [[String: Any]] ?? []).map { $0["code"] as? String ?? "?" } }
+    same(names(await phone.piece(small, 0, 5, name: "a.txt", chat: chat, id: id("a")), "files"), ["a.txt"], "a small file in one piece")
+    same(world.reader.fromPhone["a.txt"], small, "its bytes")
+    check(world.store.files(chat).contains { $0.name == "a.txt" }, "it is in the chat")
+
+    for (from, to) in [(0, most), (0, most), (most, 2 * most)] { same(await phone.piece(big, from, to, name: "photo.jpg", chat: chat, id: id("b"))?.json["ok"] as? [String: Int], ["at": to], "a piece, \(from)") }
+    same(names(await phone.piece(big, 2 * most, big.count, name: "photo.jpg", chat: chat, id: id("b")), "files"), ["photo.jpg"], "the last one")
+    same(world.reader.fromPhone["photo.jpg"], big, "whole, and nothing twice")
+    let count = world.store.files(chat).count
+    same(names(await phone.piece(big, 2 * most, big.count, name: "photo.jpg", chat: chat, id: id("b")), "files"), ["photo.jpg"], "the answer was lost: the same again")
+    same(world.store.files(chat).count, count, "but not a second file")
+    // While Capiz still looks at it, the phone asks again.
+    var free = false
+    world.reader.beforeTake = { while !free { await seconds(0.005) } }
+    async let first = phone.piece(small, 0, 5, name: "slow.txt", chat: chat, id: id("c"))
+    await seconds(0.1)
+    async let second = phone.piece(small, 0, 5, name: "slow.txt", chat: chat, id: id("c"))
+    await seconds(0.1)
+    free = true
+    same(names(await first, "files") + names(await second, "files"), ["slow.txt", "slow.txt"], "both hear the same")
+    same(world.store.files(chat).count, count + 1, "and it is one file")
+    world.reader.beforeTake = {}
+
+    // An empty temporary chat stays while a photo is on its way to it.
+    let passing = (await phone.call("chat.new", ["temporary": true])?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
+    same(await phone.call("chat.open", ["chat": passing])?.status, 200, "open")
+    same(await phone.piece(big, 0, most, name: "photo.jpg", chat: passing, id: id("p"))?.json["ok"] as? [String: Int], ["at": most], "the first piece")
+    same(await phone.call("chat.open", ["chat": chat])?.status, 200, "another chat is opened")
+    check(world.store.chat(passing) != nil, "it is still there")
+    same(await phone.piece(big, most, 2 * most, name: "photo.jpg", chat: passing, id: id("p"))?.json["ok"] as? [String: Int], ["at": 2 * most], "the next one")
+    same(names(await phone.piece(big, 2 * most, big.count, name: "photo.jpg", chat: passing, id: id("p")), "files"), ["photo.jpg"], "and the file")
+    check(((await phone.call("chat.delete", ["chat": passing]))?.json["ok"] as? [String: Any])?["removed"] as? Bool == true, "erased")
+
+    same(await phone.piece(big, most, 2 * most, name: "photo.jpg", chat: chat, id: id("d"))?.error, "restart", "the beginning is missing")
+    same(await phone.piece(small, 0, 5, name: "a.txt", chat: "c-none", id: id("e"))?.error, "gone", "no such chat")
+    for (name, code) in [("server.key", "file_secret"), (".env", "file_secret"), ("id_rsa.txt", "file_secret"), ("table.xlsx", "file_type"), ("slides.pptx", "file_type"), ("run.command", "file_type"), ("Capiz.app", "file_type"), ("a", "file_type")] {
+        let no = await phone.piece(big, 0, 10, name: name, chat: chat, id: id("f") + name.filter(\.isLetter))
+        same(codes(no), [code], "refused with the first piece: \(name)"); same(world.reader.fromPhone[name], nil, "and it never gets further: \(name)")
+    }
+    same(codes(await phone.piece(small, 0, 5, name: "a.jpg", chat: chat, id: id("g"), more: ["size": ChatLimit.pictureBytes + 1])), ["file_big"], "a picture that is too large")
+    for (what, more) in [("too large", ["size": ChatLimit.fileBytes + 1]), ("a way up", ["name": "../../a.txt"]), ("a key more", ["path": "/etc/passwd"]), ("behind the end", ["at": 1])] as [(String, [String: Any])] {
+        same(await phone.piece(small, 0, 5, name: "a.txt", chat: chat, id: id("h"), more: more)?.status, 400, "not a piece: \(what)")
+    }
+    same(await phone.piece(small, 0, 5, name: "a.txt", chat: chat, id: id("i"), ["X-Capiz-Page": "other"])?.error, "page_gone", "without an open line")
+    for (what, change) in [("another page", ["Origin": "https://evil.example.com"]), ("a guest", ["Tailscale-User-Login": "guest@example.com"]), ("from the internet", ["Tailscale-Funnel-Request": "?1"]), ("without our sign", ["X-Capiz": nil])] as [(String, [String: String?])] {
+        same(await phone.piece(small, 0, 5, name: "a.txt", chat: chat, id: id("j"), change)?.status, 403, "a file, \(what)")
+    }
+    same(world.store.files(chat).count, count + 1, "nothing more is in the chat")
+    var many = 0
+    for n in 0..<34 where await phone.piece(small, 0, 1, name: "a.txt", chat: chat, id: id("k") + String(n))?.error == "too_many" { many += 1 }
+    check(many > 0, "not without end: \(many)")
+}
+
 /// Many, slow and endless ones.
 @MainActor func limits() async {
     let port = freePort(), world = PhoneWorld(port: port, moves: true), hub = world.hub
@@ -237,6 +299,17 @@ import Foundation
     same(codes["too_many"], 4, "answers, too many at once: \(codes)")
     world.forward(10)
     check(await line.call("chat.again", ["chat": chat, "message": "m-1", "how": "same"])?.error != "too_many", "after a while again")
+    // A file that stops in the middle, long after its first piece: what is there of it goes.
+    var waiting: [() -> Void] = []
+    hub.later = { _, block in waiting.append(block) }
+    let data = Data(count: 300), name = String(repeating: "q", count: 24)
+    same(await line.piece(data, 0, 100, name: "a.txt", chat: chat, id: name)?.json["ok"] as? [String: Int], ["at": 100], "the first piece")
+    world.forward(60)
+    same(await line.piece(data, 100, 200, name: "a.txt", chat: chat, id: name)?.json["ok"] as? [String: Int], ["at": 200], "the second one a minute later")
+    world.forward(PhoneParcels.Limit.seconds + 1)
+    same(waiting.count, 2, "Capiz looks after each of them")
+    waiting.last?()
+    same(await line.piece(data, 200, 300, name: "a.txt", chat: chat, id: name)?.error, "restart", "nothing is left of it")
     // Guessing a code: slowed down for everybody, and the code is gone after five.
     var tries: [String: Int] = [:]
     for _ in 0..<14 { tries[await Phone(port).pair("AAAA-AAAA")?.error ?? "", default: 0] += 1 }
