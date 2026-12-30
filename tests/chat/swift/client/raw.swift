@@ -78,6 +78,14 @@ final class FalseFinder: OmlxFinding {
     init(_ port: Int) { state = FakeOmlx.ready; state.port = port }
     var mayHaveKey = true
     var onChange: ((CodeOmlx) -> Void)?
-    func find(port: Int?) async -> CodeOmlx { state }
+    /// So many looks find nobody.
+    var gone = 0
+    private(set) var looks = 0
+    func find(port: Int?) async -> CodeOmlx {
+        looks += 1
+        guard gone > 0 else { return state }
+        gone -= 1
+        return CodeOmlx(state: .off, error: .omlx_off)
+    }
     func load(_ model: String) async -> CodeOmlx { state }
 }

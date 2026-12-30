@@ -222,6 +222,21 @@ private let reading: [ChatPiece] = [.reading(done: 0, total: 1_114), .reading(do
     guard case .success(let request) = await own.signed(.chat, body()) else { return check(false, "the app itself") }
     same(request.value(forHTTPHeaderField: "Authorization"), "Bearer \(key)", "the app itself gets it"); same(request.url?.host, "127.0.0.1", "at this Mac")
     same(request.url?.path, "/v1/chat/completions", "the path")
+    // For a moment it takes no connection: one more look, and only one.
+    for (gone, isThere) in [(1, true), (2, false)] {
+        let finder = FalseFinder(real.port); finder.gone = gone
+        let door = ChatOmlxLink(omlx: finder, store: store, saveKey: { _ in false }, places: .init(app: { real.pid }, installed: { true }, standardPort: 1))
+        let got = await door.signed(.chat, body()); same(finder.looks, 2, "off \(gone) times: looks")
+        switch got {
+        case .success(let request): check(isThere && request.value(forHTTPHeaderField: "Authorization") == "Bearer \(key)", "it is there again")
+        case .failure(let error): check(!isThere && error.code == .omlx_off, "it stays off: \(error.code)")
+        }
+    }
+    // Back at another place, with somebody else there: the look before the key goes out still counts.
+    let moved = FalseFinder(thief.port); moved.gone = 1
+    guard case .failure(let refused) = await ChatOmlxLink(omlx: moved, store: store, saveKey: { _ in false }, places: .init(app: { real.pid }, installed: { true }, standardPort: 1)).signed(.chat, body())
+    else { return check(false, "a thief after a moment without anybody") }
+    same(refused.code, .omlx_other, "a thief after a moment without anybody"); same(thief.requests.count, 0, "and it still got nothing")
 }
 
 @MainActor private func searches() async {

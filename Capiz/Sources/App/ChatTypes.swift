@@ -86,7 +86,7 @@ enum ChatLimit {
     static let fetchBytes = 2 << 20, fetchSeconds = 15.0, redirects = 3
     static let asked = 20                                               // results the search service is asked for; the best `found` of them go to the model
     static let found = 10, sourceTitle = 200, snippet = 600             // of a list of results: strangers write it, so it can't be endless
-    static let passage = 1_500                                          // the same in a search on one site: its pages often can't be opened, and this is all there is
+    static let passage = 1_500                                          // the same in a search on a site whose pages can't be opened (`ChatSite.isShut`): this is all there is
     static let hitBefore = 60, hitAfter = 120
 
     // Pictures of a page that was opened. `Offers`: so many are looked at to find the three, some are too small or can't be read
@@ -250,6 +250,8 @@ enum ChatSite: String, Codable, CaseIterable {
         case .stackOverflow: return "stack overflow"
         }
     }
+    /// It lets no program read its pages: the lines in a list of results are all there is.
+    var isShut: Bool { self == .reddit || self == .x }
 
     /// "site:reddit.com best tents": the model knows this from other searches. The words without it. Any other site is left out, for an address in the words can
     /// lead to a page that somebody made ready: "site:maker.example price" is searched as "price". Unless the owner has `typed` it.
@@ -393,7 +395,7 @@ struct ChatStep: CodeShape {
     var state: State
     var found: [Int]? = nil             // search, when it is done
     var error: ChatErrorCode? = nil     // when it failed; a search without one was ended by the owner
-    var by: [ChatService]? = nil        // search, when it is over: everybody who was given the words, in this order
+    var by: [ChatService]? = nil        // search: everybody who was given the words, in this order. Each one stands here before the words go out
 }
 
 /// Pages of a file that were in the request of an answer. Only marks into these become links.

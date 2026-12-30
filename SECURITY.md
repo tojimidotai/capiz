@@ -32,7 +32,8 @@ These are described in [Security and your data](docs/security.md), [Code](docs/c
 - If you choose **Use them** for a project folder in Code, its own programs and connected tools run with your full rights, too.
 - The check of search words in Chat can be tricked. For very private files, leave web search off.
 - With a key for Tavily or Firecrawl, the search words go to that service, which knows whose key it is and may keep them. If it fails or finds nothing, the
-  same words can go to the other service and to the free search too. Each answer names everybody who was given its search words.
+  same words can go to the other service and to the free search too. For searches on Reddit, Tavily and the free search are asked at the same time. Open the
+  line above an answer to see everybody who was given its search words.
 - Whoever holds a paired, unlocked phone can read and use your chats. Remove a lost phone in the window "Chat on Your Phone".
 - Hermes shortens commands before Capiz gets them. Capiz marks the places where something may be missing.
 - Capiz does not run in Apple's App Sandbox. It can't protect you from other software that already runs under your account.

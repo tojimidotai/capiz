@@ -56,7 +56,7 @@ Extras that the frame calls when the view has them: `composer.focus()`, `compose
 | `go('composer', { edit: messageId })` | edits a question: the field gets its text and files, and `act.send` gets `replace` |
 | `go('side', { mark, near })` | the panel with a page or a source; `mark` as `judgeMark` gives it. `{ close: true }` closes it |
 | `go('find', { text })` | the search |
-| `go('menus', { menu, at })` | `menu`: `model`, `setup`, `memory`, `search` (who searches the web, and the key for it); `at`: the element it hangs on; `closed()`, only for `search`: called when it is gone again. If `at` can't be seen then, the focus goes into the field |
+| `go('menus', { menu, at })` | `menu`: `model`, `setup`, `memory`, `search` (who searches the web, who is asked first, and the keys); `at`: the element it hangs on; `closed()`, only for `search`: called when it is gone again. If `at` can't be seen then, the focus goes into the field |
 
 In the small window `go('side')` with a page of a file, `go('find')`, `go('start')` and `go('menus')` end in `act.windowMain()`.
 
@@ -83,7 +83,7 @@ Read only. Shapes exactly as CHAT-PLAN.md 7.3.
 
 ```
 phase 'waiting' | 'ready' | 'failed', error (code)
-omlx, key { saved }, search { saved, error }, prefs, chats[] (also the empty one: see below), voice, window | null { chat, front, look }
+omlx, key { saved }, search { tavily, firecrawl }, prefs, chats[] (also the empty one: see below), voice, window | null { chat, front, look }
 open  null | { id, loading, chat, messages[], find(messageId), files[], file(fileId), sources[], source(n),
                live { phase, since, message, read, quiet, research }, firstKept, fill[], draft,
                refused [{ name, code }], heard { done, now }, level }
@@ -98,11 +98,13 @@ open  null | { id, loading, chat, messages[], find(messageId), files[], file(fil
 - The empty chat: ask for it with `act.new()`. It is not a chat of the list, and it can already hold files and a draft.
 - **The list shows `!chat.empty || chat.temporary`.** Temporary chats stand in their own group at the top, "Temporary", also while they are empty. They have no pin, and `state.chats` is the only place where they are: a search never finds them.
 - `source.pictures`: `[{ k, alt, w, h }]`, only for a page that was opened and had some. They come after the page: the source is told twice then, and the step stays `running` in between, for up to six seconds. `alt` can be `''`, and is a stranger's text.
-- `search`: the key of the owner's own for the search service. `error`: `web_key` (not accepted: Capiz does not ask with it again, another one has to be saved) or `web_used` (asked again after a few hours at the earliest); until then the free search of oMLX is used. The key itself is never on the page after the click that saves it (`act.searchKey({ key })`, `null` removes it; only the main page).
+- `search`: the keys of the owner's own for the two search services, `{ saved, error }` for each. `error`: `web_key` (not accepted: Capiz does not ask with it again, another one has to be saved) or `web_used` (asked again after a few hours at the earliest); until then the other service searches, or the free search of oMLX. A key itself is never on the page after the click that saves it (`act.searchKey({ service, key })`, `null` removes it; only the main page).
+- `prefs.searchFirst`: `tavily` or `firecrawl`, who is asked first if both have a key. `servicesOf(state)` gives those with a key in that order, each with its `error`.
+- `step.by` of a search: everybody who was given its words, in order: `tavily`, `firecrawl`, `free`. Older answers do not have it. `whoSearched(t, fmt, steps)` gives the names, or `''`.
 - `live.research`: "Answer now" (`act.enough({ chat })`) would do something. An answer can have ten searches and twenty pages, so the line above it only counts them.
 - `source.day`: "2026-11-03", when the page was published, if the search service says so. It is a stranger's: `dayOf(source, fmt)` gives the words, or `''`.
 - `step.site` of a search: it looked on this one site only (`reddit.com`, `x.com`, `github.com`, `news.ycombinator.com`, `stackoverflow.com`). `onSite(t, step)` gives the words that stand behind the words of the search, or `''`: also for anything that is not one of the five.
-- **The quiet line below the last answer** (`talk-end.mjs`), one at most: the chat has 999 sources and its web is on (no search is sent any more), else the key does not work, else nothing was found and there is no key.
+- **The quiet line below the last answer** (`talk-end.mjs`), one at most: the chat has 999 sources and its web is on (no search is sent any more), else no saved key works, else nothing was found and there is no key.
 - `step.state`: `running`, `done`, `failed` (with `error`; a search without one was ended by the owner, with Stop, "Answer now" or the web switched off, so no text says that it did not work), `refused`: the words may be private and were not sent (`ChatWall.swift`). Nobody was asked and nobody has to do anything; the line above the answer says so, and unfolded it shows the words.
 - `message.pasted` of a question: the pieces of its text that the person did not write. "Change" gives them back to the field.
 - `message.mine` of a question: the person said "This is my own text". `pasted` is then only what Capiz keeps back all the same: quotes, names of files, e-mail addresses, long numbers, passwords, codes and private links (`ChatWall.kept`). `message.unopened`: the sites of links in the pasted text that the model was not given, `[]` while the web is off.

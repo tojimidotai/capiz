@@ -42,6 +42,15 @@ import Foundation
     var dated = source("https://b.example/"); dated.day = "2026-11-03"
     _ = store.add([dated], chat: talk); same(store.sources(talk)[1].day, "2026-11-03", "a day that is heard later")
     dated.day = "2025-01-01"; _ = store.add([dated], chat: talk); same(store.sources(talk)[1].day, "2026-11-03", "the first one stays")
+    // The same page in a later search: the longer text and a real title are taken over, never the other way round, and it stays whose it was.
+    let place = newData(), fresh = open(place), more = fresh.new()
+    var known = source("https://known.example/", .owner); (known.title, known.snippet) = ("known.example", "")
+    _ = fresh.add([known], chat: more)
+    var fuller = source("https://known.example/"); (fuller.title, fuller.snippet) = ("Known", "One line and one more")
+    let taken = fresh.add([fuller], chat: more)[0]
+    same([taken.title, taken.snippet, taken.by.rawValue], ["Known", "One line and one more", "owner"], "more of a page that is known"); same(taken.n, 1, "with its number")
+    (fuller.title, fuller.snippet) = ("Other", "One line"); same(fresh.add([fuller], chat: more)[0], taken, "less of it changes nothing")
+    fresh.ask(more, "x"); same(open(place).sources(more), [taken], "also on the disk")
     check(store.saveWebPage(ChatPage(url: "https://b.example/", title: "", text: "short"), n: 2, chat: talk)?.cut == nil && store.sources(talk)[1].title == "T", "not cut")
     check(store.saveWebPage(ChatPage(url: "", title: "", text: ""), n: 9, chat: talk) == nil && store.webText(9, chat: talk) == nil && store.webText(3, chat: talk) == nil, "no such page")
     pagePictures(store, talk)

@@ -356,8 +356,22 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
             same(w.asker.bodies.count - asked, goesOn ? 2 : 1, "\(name): requests")
             if goesOn { check(s.isLast, "\(name): it may only write"); same(Array(s.replies.suffix(2)), Array(repeating: last(isEnough ? .enough : .unknown), count: 2), "\(name): what the other calls hear") }
             if how != "quit" { w.equal(s.chat, name) }
+            if what.contains("search") {
+                let by: [ChatService] = what == "a search" ? [.free] : [.tavily]
+                same(answer.steps?.first?.by, by, "\(name): who already had the words"); same(answer.steps?.first?.error, how == "quit" ? .web_none : nil, "\(name): nothing went wrong")
+            }
         }
     }
+    // Capiz is gone in the middle of it: what it wrote down until then names them too.
+    let gone = await Study(), there = gone.w
+    (there.finder.key, there.other.key) = ("made-up-search-key", "made-up-other-key"); there.finder.results = [.failure(ChatError(.web_busy))]
+    var isFree = false
+    there.other.before = { await until { isFree || Task.isCancelled } }
+    there.asker.turns = [FakeAsker.call(search("roof rules")), Study.done]
+    let open = await there.send(gone.chat, "Go on"); await until { there.other.words.count == 1 }
+    let running = there.center.runs[gone.chat]?.message.steps?.first
+    same(running?.state, .running, "it is still being asked"); same(running?.by, [.tavily, .firecrawl], "both stand in the step already")
+    isFree = true; await there.idle(gone.chat); same(there.answer(open.answer, gone.chat).steps?.first?.by, [.tavily, .firecrawl], "and later as well")
     // While the wall still looks at the words: nothing goes out.
     let s = await Study(), w = s.w
     await s.plays([searches(1)])
@@ -404,7 +418,9 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
         ("both find nothing", none, none, found, [.tavily, .firecrawl], .done, nil), ("one finds nothing, one fails", none, fails(.web_busy), found, [.tavily, .firecrawl], .done, nil),
         ("one fails, one finds nothing", fails(.web_used), none, found, [.tavily, .firecrawl], .done, nil), ("both fail", fails(.web_busy), fails(.web_none), found, [.tavily, .firecrawl, .free], .done, nil),
         ("all fail", fails(.web_busy), fails(.web_none), fails(.web_busy), [.tavily, .firecrawl, .free], .failed, .web_busy),
-        ("all fail, a key is why", fails(.web_busy), fails(.web_used), fails(.web_none), [.tavily, .firecrawl, .free], .failed, .web_used)]
+        ("a key is refused, the other service is busy", fails(.web_busy), fails(.web_used), fails(.web_none), [.tavily, .firecrawl, .free], .failed, .web_busy),
+        ("a key is refused, the other service fails", fails(.web_key), fails(.web_none), fails(.web_busy), [.tavily, .firecrawl, .free], .failed, .web_busy),
+        ("both keys are refused", fails(.web_used), fails(.web_used), fails(.web_none), [.tavily, .firecrawl, .free], .failed, .web_used)]
     for (what, first, second, free, by, state, code) in cases {
         for isTurned in [false, true] {
             let s = await Study(), w = s.w, what = isTurned ? "\(what), the other way round" : what, (a, b) = isTurned ? (w.other, w.finder) : (w.finder, w.other)
@@ -422,6 +438,9 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     await s.plays([[search("garden rules")]]); same([w.finder.words.count, w.other.words.count, w.asker.words.count], [0, 1, 0], "the other one"); same(s.answer.steps?.first?.by, [.firecrawl], "only that one")
     w.other.error = .web_key; w.other.rests = true; w.asker.results = [fails(.web_none)]
     await s.plays([[search("roof rules")]]); same(s.answer.steps?.first?.by, [.free], "both rest"); same(s.answer.steps?.first?.error, .web_used, "why the first one does")
+    // One rests, the other is only busy: then the key is not the reason.
+    w.other.error = nil; w.other.rests = false; w.other.results = [fails(.web_busy)]; w.asker.results = [fails(.web_none)]
+    await s.plays([[search("door rules")]]); same(s.answer.steps?.first?.by, [.firecrawl, .free], "the one that works, then the free search"); same(s.answer.steps?.first?.error, .web_busy, "wait a little, says the one that works")
     // Held back: it went to nobody.
     await s.plays([[search("mail anna@mail.example")]]); same(s.answer.steps?.first?.by, nil, "nobody got it")
     // Both keys are hidden.
@@ -448,6 +467,40 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
         await s.plays([[onSite("garden rules", "reddit.com")]])
         same(s.answer.steps?.first?.by, [.firecrawl, .tavily, .free], "all three"); same([w.other.words, w.finder.words, w.asker.words], [["garden rules"], ["garden rules reddit"], ["garden rules reddit"]], "the words")
         same(s.answer.steps?.first?.found?.compactMap { n in w.store.sources(s.chat).first { $0.n == n }?.url }, [thread.url, about.url], "the thread first")
+    }
+    // Nobody helps: found nothing is an answer, and why a key does not work counts only if none does.
+    for (first, second, state, code) in [(Result<[ChatFound], ChatError>.success([]), ChatErrorCode.web_busy, ChatStep.State.done, nil), (.failure(ChatError(.web_used)), .web_key, .failed, .web_used),
+                                         (.failure(ChatError(.web_used)), .web_busy, .failed, .web_busy), (.failure(ChatError(.web_busy)), .web_key, .failed, .web_busy)] as [(Result<[ChatFound], ChatError>, ChatErrorCode, ChatStep.State, ChatErrorCode?)] {
+        let s = await Study(), w = s.w; (w.finder.key, w.other.key) = ("made-up-search-key", "made-up-other-key")
+        (w.other.results, w.finder.results, w.asker.results) = ([first], [.failure(ChatError(second))], [.failure(ChatError(.web_none))])
+        await s.plays([[onSite("garden rules", "reddit.com")]])
+        same([s.answer.steps?.first?.state.rawValue, s.answer.steps?.first?.error?.rawValue], [state.rawValue, code?.rawValue], "Reddit: \(first), then \(second)")
+    }
+    // The same thread was found before with one line of it, or the owner wrote its address: the longer text is taken over, also for the wall.
+    let long = "u/one: " + String(repeating: "They never come on time. ", count: 40), more = ChatFound(url: thread.url, title: "Rules", snippet: long)
+    let s = await Study(), w = s.w; w.other.key = "made-up-other-key"; w.other.results = [.success([thread]), .success([more])]
+    let told = await s.plays([[search("garden rules")], [onSite("garden rules", "reddit.com")]])
+    check(!told[0].contains("on time") && told[1].contains("on time. They never"), "the model reads the longer text"); same(w.store.sources(s.chat).filter { $0.url == thread.url }.map { $0.snippet.contains("on time") }, [true], "one source, with that text")
+    let own = await Study(), it = own.w; it.other.key = "made-up-other-key"; it.other.results = [.success([more])]
+    let heard = await own.plays([[onSite("garden rules", "reddit.com")]], "What do they say at \(thread.url) ?")
+    check(heard[0].contains("on time"), "also of an address of the owner's own")
+    let typed = it.store.sources(own.chat).first { $0.url == thread.url }
+    // A stranger's text stands in it now, so the wall has to know it like any other result.
+    it.asker.turns = [.hold]; _ = await it.send(own.chat, "and then?"); await until { it.asker.isOpen }
+    if let run = it.center.runs[own.chat] { check(it.center.wall(run).web.contains { $0.contains("on time") }, "the wall knows this text") } else { check(false, "nothing runs") }
+    _ = it.center.stop(own.chat)
+    same(typed?.by, .owner, "it is still his"); same(typed?.title, "Rules", "with its real title")
+}
+
+/// A search on one site brings long texts. Where there is little room they are cut first, then the last results go, and there is room left for pages.
+@MainActor func crowded() async {
+    let many = (1...10).map { ChatFound(url: "https://reddit.com/r/gardens/\($0)", title: "Rules \($0)", snippet: String(repeating: "They never come on time. ", count: 55)) }
+    for (room, isShort) in [(131_072, false), (32_768, true)] {
+        let s = await Study(), w = s.w; (w.omlx.next.models, w.omlx.state.models) = ([FakeOmlx.model(FakeOmlx.qwen, context: room)], [FakeOmlx.model(FakeOmlx.qwen, context: room)]); w.other.key = "made-up-other-key"; w.other.results = Array(repeating: .success(many), count: 3)
+        let told = await s.plays([[onSite("garden rules", "reddit.com")], [onSite("lawn rules", "reddit.com")], [onSite("roof rules", "reddit.com")], [openPage(1)]])
+        same(told.prefix(3).map { $0.components(separatedBy: "\"source\":").count - 1 }, [10, 10, 10], "\(room): all results")
+        same(told[2].utf16.count < 9_000, isShort, "\(room): the last list has \(told[2].utf16.count) letters")
+        check(!told[3].contains("Limit reached"), "\(room): there is room for a page: \(told[3].prefix(80))")
     }
 }
 

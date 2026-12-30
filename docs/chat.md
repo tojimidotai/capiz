@@ -66,7 +66,7 @@ Tailscale: [what that means](phone.md#what-a-stranger-could-try-and-what-stops-t
 - If you save a key for Tavily or Firecrawl, Capiz sends the search words there (`api.tavily.com`, `api.firecrawl.dev`). The service gets the words, its key
   and your internet address, nothing else of the chat. It knows whose key it is and may keep the words: see its own privacy rules.
 - With both keys, the one that you chose is asked first. The same words go to the other one only if the first finds nothing, fails or is used up. If neither
-  could search, they go to oMLX's search services. The answer names everybody who was given its search words.
+  could search, they go to oMLX's search services. Open the line above an answer to see everybody who was given its search words.
 - Searches on Reddit and X go to Firecrawl first if you have a key for it, whatever you chose: it finds what people wrote there. Tavily has no pages of
   Reddit, so without Firecrawl these words go to Tavily and to oMLX's search services at once.
 - Capiz shows well-known sites, such as newspapers, health authorities, test labs, big shops and forums, to the model first, and asks Tavily to prefer them. It

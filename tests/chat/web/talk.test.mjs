@@ -568,12 +568,31 @@ describe('what the review found', { skip, concurrency: 4 }, () => {
       };
       const [first, second] = last.steps;
       bridge.emit([{ t: 'live', live: { ...state.open.live, phase: 'idle', message: null, research: false } }]);
-      return { line, two: await list('2 searches', [first, { ...second, state: 'done', found: [] }]), by: await list('2 searches with', [{ ...first, by: ['firecrawl'] }, { ...second, state: 'done', found: [], by: ['tavily', 'firecrawl'] }]), odd: await list('Searched the web for', [{ ...first, site: 'reddit.com.example' }]), ended: await list('Search ended', [{ ...second, state: 'failed' }]) };`);
+      return { line, two: await list('2 searches', [first, { ...second, state: 'done', found: [] }]), by: await list('2 searches with', [{ ...first, by: ['firecrawl'] }, { ...second, state: 'done', found: [], by: ['tavily', 'firecrawl'] }]), odd: await list('Searched the web for', [{ ...first, site: 'reddit.com.example' }]), ended: await list('Search ended', [{ ...second, state: 'failed' }]),
+        failedBy: await list('The web search did not work', [{ ...second, state: 'failed', error: 'web_none', by: ['tavily', 'firecrawl', 'free'] }]), endedBy: await list('Search ended', [{ ...second, state: 'failed', by: ['tavily', 'firecrawl'] }]) };`);
     assert.match(seen.line, /^Searching Acorn Notes on news\.ycombinator\.com(, \d+ .*)?$/);
     assert.deepEqual(seen.two.out, ['These words went to the search service: Acorn Notes on reddit.com', 'These words went to the search service: Acorn Notes on news.ycombinator.com']);
     assert.deepEqual(seen.by.out, ['These words went to Firecrawl: Acorn Notes on reddit.com', 'These words went to Tavily and Firecrawl: Acorn Notes on news.ycombinator.com']);
     assert.deepEqual(seen.odd.out, ['These words went to the search service: Acorn Notes'], 'only the five sites are shown');
     assert.deepEqual(seen.ended, { out: ['Search ended: Acorn Notes on news.ycombinator.com'], says: [] }, 'it was ended, so nothing went wrong and nobody knows what it would have found');
+    assert.deepEqual(seen.endedBy, { out: ['These words went to Tavily and Firecrawl, then the search was ended: Acorn Notes on news.ycombinator.com'], says: [] }, 'who had the words by then');
+    assert.deepEqual(seen.failedBy, { out: ['These words went to Tavily, Firecrawl, and the free search, but the search did not work: Acorn Notes on news.ycombinator.com'], says: ['The search did not work.'] }, 'all three had them');
+  });
+  test('where there is little room, who searched goes first, and what was searched, where, and what was held back stay', async () => {
+    for (const [width, words] of [[360, 'best running shoes for flat feet'], [420, 'best running shoes for flat feet'], [900, 'flat feet']]) {
+      const seen = await look('search-site', `
+        const last = state.open.messages.at(-1), [first] = last.steps;
+        bridge.emit([{ t: 'live', live: { ...state.open.live, phase: 'idle', message: null, research: false } }]);
+        const step = { ...first, words: '${words}', site: 'reddit.com', state: 'done', by: ['firecrawl', 'tavily', 'free'] };
+        bridge.emit([{ t: 'message', chat: state.open.id, message: { ...last, text: 'Fine.', end: 'done', steps: [step, { ...step, id: 's-9', state: 'refused', found: undefined, by: undefined }] } }]);
+        const part = await until(() => [...document.querySelectorAll('.hs-lc-turn.is-last .hs-lc-how-part')].find((entry) => entry.textContent.startsWith('Searched')), 'the line'); await settle();
+        const size = (name) => { const el = part.querySelector(name); return [el.clientWidth, el.scrollWidth]; };
+        return { text: part.textContent.trim(), site: size('.hs-lc-how-site'), by: size('.hs-lc-how-by'), tail: size('.hs-lc-how-tail'), over: part.scrollWidth - part.clientWidth, out: part.getBoundingClientRect().right - part.closest('.hs-lc-how-box').getBoundingClientRect().right };`, { width, height: 640 });
+      assert.equal(seen.text, `Searched ${words} on reddit.com with Firecrawl, Tavily, and the free search, 1 search held back`);
+      assert.ok(seen.site[0] >= seen.site[1] && seen.tail[0] >= seen.tail[1], `${width}: the site and what was held back are whole ${JSON.stringify(seen)}`);
+      assert.ok(seen.over <= 0 && seen.out <= 1, `${width}: nothing stands outside ${JSON.stringify(seen)}`);
+      if (width === 900) assert.ok(seen.by[0] >= seen.by[1], `with room everybody is named ${JSON.stringify(seen)}`);
+    }
   });
   test('"Stop" in the middle of a search: neither the line above nor the one below says that it failed', async () => {
     const seen = await look('search-none', `

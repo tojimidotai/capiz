@@ -89,7 +89,7 @@ final class ChatSearcher: ChatFinding {
                 guard let found = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any], let list = list(found) else { return .failure(ChatError(.web_none)) }
                 await note(nil, about: key)
                 return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: service == .tavily ? "content" : "description",
-                                                size: site == nil ? ChatLimit.snippet : ChatLimit.passage, most: ChatLimit.asked) { ChatClient.without(key, in: $0) })
+                                                size: site?.isShut == true ? ChatLimit.passage : ChatLimit.snippet, most: ChatLimit.asked) { ChatClient.without(key, in: $0) })
             case 401, 403: return await refused(.web_key, key)
             case 402, 432, 433: return await refused(.web_used, key)     // the plan of the owner, and what they allowed beyond it
             case 429: return .failure(ChatError(.web_busy))

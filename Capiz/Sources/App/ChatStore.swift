@@ -479,8 +479,14 @@ final class ChatStore: ChatStoring {
         let numbers = sources.compactMap { source -> Int? in
             guard var new = clean(source) else { return nil }
             if let known = list.number(new.url) {
-                // Another search service can know the day.
-                if let at = list.sources.firstIndex(where: { $0.n == known }), list.sources[at].day == nil { list.sources[at].day = new.day }
+                // Another search service can know the day, or more of the text: of a page that can't be opened that is all there is.
+                if let at = list.sources.firstIndex(where: { $0.n == known }) {
+                    var old = list.sources[at]
+                    if old.day == nil { old.day = new.day }
+                    if new.snippet.utf16.count > old.snippet.utf16.count { old.snippet = new.snippet }
+                    if old.title.isEmpty || old.title == old.site, !new.title.isEmpty { old.title = new.title }
+                    list.sources[at] = old
+                }
                 return known
             }
             guard list.top < ChatLimit.sourcesPerChat else { return nil }

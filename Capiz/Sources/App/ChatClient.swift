@@ -39,8 +39,17 @@ final class ChatOmlxLink: ChatOmlx {
         await Task { await omlx.measure(model) }.value.mapError { ChatError(ChatErrorCode(rawValue: $0.code.rawValue) ?? .model_error, detail: $0.detail.map(withoutKey)) }
     }
 
-    func signed(_ path: ChatPath, _ body: Data) async -> Result<URLRequest, ChatError> {
+    /// In the middle of its work oMLX sometimes takes no connection for a moment, and that looks like "off". An answer that has begun would be lost by it, so there
+    /// is one more look before anybody says so. Whether it is the real oMLX is checked in `signed` as always.
+    private func findTwice() async -> CodeOmlx {
         let found = await find()
+        guard found.state == .off, found.other == nil, !Task.isCancelled else { return found }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        return Task.isCancelled ? found : await find()
+    }
+
+    func signed(_ path: ChatPath, _ body: Data) async -> Result<URLRequest, ChatError> {
+        let found = await findTwice()
         if let code = ChatOmlxLink.problem(found, path, body) { return .failure(ChatError(code)) }
         guard let port = found.port, let url = URL(string: "http://127.0.0.1:\(port)\(path.rawValue)") else { return .failure(ChatError(.omlx_off)) }
         var request = URLRequest(url: url)

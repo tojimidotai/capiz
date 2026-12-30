@@ -27,23 +27,24 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
   let plain = null;                      // the unfolded thought
 
   const put = (box) => top.after(box);
-  function part(key, { glyph, text, quote = '', site = '', after = '', live = false, onOpen = null }) {
+  function part(key, { glyph, text, quote = '', site = '', by = '', after = '', live = false, onOpen = null }) {
     let known = parts.get(key);
     if (known && known.button !== Boolean(onOpen)) { known.el.remove(); parts.delete(key); known = null; }
     if (!known) {
       const words = h('span');
       const where = h('span', { class: 'hs-lc-how-site', hidden: true });
+      const who = h('span', { class: 'hs-lc-how-by', hidden: true });
       const tail = h('span', { class: 'hs-lc-how-tail' });
       const spot = h('span', { class: 'hs-lc-how-glyph' });
-      const made = h(onOpen ? 'button' : 'span', { class: 'hs-lc-how-part', ...(onOpen ? { aria: { expanded: 'false' }, on: { click: () => parts.get(key).open(made) } } : {}) }, spot, words, where, tail, onOpen ? shared.icon('chevron-right', { size: 8 }) : null);
-      known = { el: made, words, where, tail, spot, button: Boolean(onOpen), glyph: '' };
+      const made = h(onOpen ? 'button' : 'span', { class: 'hs-lc-how-part', ...(onOpen ? { aria: { expanded: 'false' }, on: { click: () => parts.get(key).open(made) } } : {}) }, spot, words, where, who, tail, onOpen ? shared.icon('chevron-right', { size: 8 }) : null);
+      known = { el: made, words, where, who, tail, spot, button: Boolean(onOpen), glyph: '' };
       parts.set(key, known);
     }
     known.open = onOpen;
     const look = live ? 'live' : glyph;
     if (known.glyph !== look) { known.glyph = look; known.spot.replaceChildren(live ? kit.spinner({ size: 12 }) : shared.icon(glyph, { size: 13 })); known.el.classList.toggle('is-live', live); }
-    const says = `${text}|${quote}|${site}|${after}`;
-    if (known.says !== says) { known.says = says; known.words.replaceChildren(text, ...(quote ? [' ', h('q', { text: quote })] : [])); known.where.textContent = site && ` ${site}`; show(known.where, Boolean(site)); known.tail.textContent = after; }
+    const says = `${text}|${quote}|${site}|${by}|${after}`;
+    if (known.says !== says) { known.says = says; known.words.replaceChildren(text, ...(quote ? [' ', h('q', { text: quote })] : [])); known.where.textContent = site && ` ${site}`; show(known.where, Boolean(site)); known.who.textContent = by && ` ${by}`; show(known.who, Boolean(by)); known.tail.textContent = after; }
     return known.el;
   }
 
@@ -106,7 +107,7 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
     // One search is told with its words. An answer can have ten of them and twenty pages: these are only counted.
     if (found && sent.length === 1 && read < 2 && !shut) {
       const site = onSite(t, sent[0]);
-      return { glyph: 'globe', text: t(site ? 'talkSearchedSite' : 'talkSearched'), quote: brief(sent[0].words, 60), site, after: by && ` ${by}` };
+      return { glyph: 'globe', text: t(site ? 'talkSearchedSite' : 'talkSearched'), quote: brief(sent[0].words, 60), site, by };
     }
     if (found || read) {
       const counts = [found ? `${t('talkSearches', { count: sent.length })} ${by}`.trim() : '', read ? t(found ? 'talkPagesRead' : 'talkOpened', { count: read }) : '', shut ? t('talkPagesShut', { count: shut }) : ''];
@@ -142,7 +143,9 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
     const lastHeld = searches(message).findLast((entry) => entry.state === 'refused');
     const went = (entry) => {
       const names = whoSearched(t, fmt, [entry]);
-      return entry.state === 'refused' ? t('talkSearchNo') : entry.state === 'failed' ? t(entry.error ? 'talkSearchTried' : 'talkSearchEndedFor') : names ? t('talkSearchSentTo', { names }) : t('talkSearchSent');
+      if (entry.state === 'refused') return t('talkSearchNo');
+      const [plain, named] = entry.state !== 'failed' ? ['talkSearchSent', 'talkSearchSentTo'] : entry.error ? ['talkSearchTried', 'talkSearchTriedBy'] : ['talkSearchEndedFor', 'talkSearchEndedBy'];
+      return names ? t(named, { names }) : t(plain);
     };
     const body = h('div', { class: 'hs-lc-found' }, ...searches(message).filter((entry) => entry.state !== 'running').flatMap((entry) => [
       h('p', null, went(entry), ' ', h('q', { text: entry.words }), onSite(t, entry) && ` ${onSite(t, entry)}`),

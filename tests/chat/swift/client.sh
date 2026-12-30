@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Asking oMLX (ChatClient, ChatRequest): lines of the stream, all scenes of the stand-in tests/chat/kit/fake_chat.py, the key, redirects, stop, silence, and which
 # messages and files go into a request, with whole bodies in client/samples. The same for another engine (client/other.swift): no key, only the fields that all know. The search
-# service with a key of the owner's own (ChatSearch, client/find.swift) against tests/chat/kit/fake_tavily.py. Also the wall in front of a search (ChatWall) with its list of
+# services with a key of the owner's own (ChatSearch, client/find.swift) against tests/chat/kit/fake_tavily.py. Also the wall in front of a search (ChatWall) with its list of
 # common words (ChatCommonWords), and the tags of colour that are taken out (ChatPlain). Nothing real is asked. Then the wall is measured with the texts of client/wall-samples: how much of what is private goes out, and how many
 # harmless searches are held back; and with those of client/wall-ways, by somebody who did not build it. `client.sh -v` shows each of them. One to two minutes.
 set -u

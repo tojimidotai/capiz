@@ -139,7 +139,13 @@ final class FakeStore: ChatStoring {
     func addresses(_ n: Int, chat: String) -> [String] { sources(chat).filter { $0.n == n }.map(\.url) + (earlier["\(chat)/\(n)"] ?? []) }
     func add(_ sources: [ChatSource], chat: String) -> [ChatSource] {
         sources.compactMap { source in
-            if let known = sourceList[chat]?.first(where: { $0.url == source.url }) { return known }
+            if let at = sourceList[chat]?.firstIndex(where: { $0.url == source.url }) {
+                var known = sourceList[chat]![at]
+                if source.snippet.utf16.count > known.snippet.utf16.count { known.snippet = source.snippet }
+                if known.title.isEmpty || known.title == known.site, !source.title.isEmpty { known.title = source.title }
+                sourceList[chat]![at] = known
+                return known
+            }
             var new = source
             new.n = (sourceList[chat]?.last?.n ?? 0) + 1
             guard new.n <= ChatLimit.sourcesPerChat else { return nil }

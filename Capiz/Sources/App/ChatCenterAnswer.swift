@@ -652,7 +652,7 @@ extension ChatCenter {
         wall.said = answers.dropLast().map(\.text)
         wall.files += files.map(\.name) + files.map { reader.pages($0).joined(separator: "\n") }.filter { !$0.isEmpty }
         wall.blind = files.contains { $0.kind == .picture }
-        for source in store.sources(chat) where source.by == .search || source.read {
+        for source in store.sources(chat) where source.by == .search || source.read || !source.snippet.isEmpty {
             let texts = [source.title, source.snippet, store.webText(source.n, chat: chat) ?? ""].filter { !$0.isEmpty }
             // What the owner opened with a secret link is theirs, like a file: "https://papers.example/s/9fK2xQ7LmZ3a"
             // Also when that link has led to a plain address.
@@ -679,43 +679,57 @@ extension ChatCenter {
     }
 
     /// The words have passed the wall. The services with a key are asked one after the other until one finds something, the one that the owner chose first. If none
-    /// of them could search, the free search of oMLX is asked. That one can't be told a site: it gets its name behind the words. `by`: who was given the words.
-    @MainActor private func find(_ words: String, _ site: ChatSite?, _ run: ChatRun) async -> (result: Result<[ChatFound], ChatError>, by: [ChatService]) {
-        let named = site.map { ChatText.words(words + " " + $0.word) } ?? words
+    /// of them could search, the free search of oMLX is asked. That one can't be told a site: it gets its name behind the words. Everybody stands in `step.by` before
+    /// the words go to them, so the answer names them also if it is stopped in the middle. Nil: the owner ended it, and nobody else was asked.
+    @MainActor private func find(_ step: ChatStep, _ run: ChatRun) async -> Result<[ChatFound], ChatError>? {
+        var step = step
+        let words = step.words ?? "", site = step.site, named = site.map { ChatText.words(words + " " + $0.word) } ?? words
         /// Between two requests: nothing more goes out for an answer that has ended, or after a click on "Web" or "Answer now".
         func isWanted() -> Bool { !Task.isCancelled && isAlive(run) && isWebOn(run) && !run.enough }
+        func tell(_ services: ChatService...) { step.by = (step.by ?? []) + services; show(step, run) }
+        // `refused`: why a key does not work. That helps the owner most, but not if there is another key that does: then `trouble` counts, what went wrong there.
+        var hasNone = false, works = false, refused: ChatError?, trouble: ChatError?
+        func failed(_ error: ChatError) {
+            guard error.code != .web_key, error.code != .web_used else { return refused = refused ?? error }
+            works = true
+            if error.code != .web_none { trouble = trouble ?? error }
+        }
+        /// What the last ones say. But `web_full` turns the web off.
+        func end(_ result: Result<[ChatFound], ChatError>) -> Result<[ChatFound], ChatError> {
+            guard case .failure(let error) = result, error.code != .web_full else { return result }
+            return hasNone ? .success([]) : .failure((works ? trouble : refused) ?? error)
+        }
         // Posts can't be opened from here, so what the list says is all there is, and Firecrawl says the most. Tavily has none of Reddit at all.
-        let first = site == .reddit || site == .x ? .firecrawl : store.prefs.searchFirst, saved = finders.filter(\.state.saved)
-        var by: [ChatService] = [], hasNone = false, why: ChatError?
+        let first = site?.isShut == true ? .firecrawl : store.prefs.searchFirst, saved = finders.filter(\.state.saved)
         for finder in saved.filter({ $0.service == first }) + saved.filter({ $0.service != first }) {
-            // Why a key does not work helps the owner more than why another search failed.
-            if finder.rests { why = why ?? finder.state.error.map { ChatError($0) }; continue }
-            guard by.isEmpty || isWanted() else { break }
-            by.append(finder.service)
+            if finder.rests { finder.state.error.map { failed(ChatError($0)) }; continue }
+            guard isWanted() else { return nil }
             // The free search has some pages of Reddit, now and then. So both are asked at once, Tavily for pages that speak of it.
             if site == .reddit, finder.service == .tavily {
+                tell(.tavily, .free)
                 async let free = asker.search(named)
                 async let paid = finder.search(named, site: nil)
-                return (ChatCenter.both(await free, await paid), by + [.free])
+                let (some, more) = await (free, paid)
+                if case .failure(let error) = more { failed(error) }
+                return end(ChatCenter.both(some, more))
             }
+            tell(finder.service)
             switch await finder.search(words, site: site) {
-            case .success(let found) where !found.isEmpty: return (.success(found), by)
+            case .success(let found) where !found.isEmpty: return .success(found)
             case .success: hasNone = true
-            case .failure(let error): if [.web_key, .web_used].contains(error.code) { why = why ?? error }
+            case .failure(let error): failed(error)
             }
         }
-        if hasNone { return (.success([]), by) }
-        guard by.isEmpty || isWanted() else { return (.failure(why ?? ChatError(.web_none)), by) }
+        if hasNone { return .success([]) }
+        guard isWanted() else { return nil }
         // oMLX picks another search service each time, and some of them find nothing where others do. The same words again tell nobody more.
-        by.append(.free)
+        tell(.free)
         var result = await asker.search(named)
         for _ in 1..<ChatLimit.searchTries {
             guard case .success(let found) = result, found.isEmpty, isWanted() else { break }
             result = await asker.search(named)
         }
-        // But `web_full` turns the web off.
-        if case .failure(let error) = result, error.code != .web_full, let why { return (.failure(why), by) }
-        return (result, by)
+        return end(result)
     }
 
     /// First what is from Reddit itself, then the others. If one of the two failed, the other one is enough; but `web_full` turns the web off.
@@ -743,13 +757,14 @@ extension ChatCenter {
         }
         show(step, run)
         enter(run, .searching)
-        guard let result = try await onWeb(run, { [weak self] in await self?.find(words, site, run) ?? (.failure(ChatError(.web_none)), []) }) else {
+        let shown = step, asked = try await onWeb(run, { [weak self] in await self?.find(shown, run) })
+        step.by = run.message.steps?.first { $0.id == shown.id }?.by
+        guard let asked, let result = asked else {
             step.state = .failed                                // no error: the owner ended it
             show(step, run)
             return .over(run.enough ? .enough : .unknown)
         }
-        step.by = result.by.isEmpty ? nil : result.by
-        switch result.result {
+        switch result {
         case .failure(let error):
             (step.state, step.error) = (.failed, error.code)
             show(step, run)
@@ -767,7 +782,10 @@ extension ChatCenter {
             guard !sources.isEmpty else { return .missed(.nothing) }
             var told = sources                                  // the best ones come first
             let note = ChatSites.missing(site, in: sources)
-            while told.count > 1, request.tokens(request.results(told, left: left(run)) + note) > room { told.removeLast() }
+            func size() -> Int { request.tokens(request.results(told, left: left(run)) + note) }
+            // Long texts are good, but other searches and the pages need their room too.
+            if size() > room / 3 { told = told.map { var one = $0; one.snippet = ChatText.cut(one.snippet, ChatLimit.snippet); return one } }
+            while told.count > 1, size() > room { told.removeLast() }
             return .said(request.results(told, left: left(run)) + note)
         }
     }
