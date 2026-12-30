@@ -36,7 +36,7 @@ final class FakeTailscale: CodeRunning {
 
 /// Capiz with the phone turned on, on any free port.
 @MainActor final class PhoneWorld {
-    let store = FakeStore(), omlx = FakeOmlx(), asker = FakeAsker(), desk = FakeDesk(), tailscale = FakeTailscale()
+    let store = FakeStore(), omlx = FakeOmlx(), asker = FakeAsker(), desk = FakeDesk(), tailscale = FakeTailscale(), finder = FakeFinder(), other = FakeFinder(.firecrawl)
     let reader: FakeReader, center: ChatCenter, bridge: ChatBridge, access: PhoneAccess, hub: PhoneHub, files: PhoneFiles
     let port: Int
     static let folder = Kit.work.appendingPathComponent("phone")
@@ -46,7 +46,8 @@ final class FakeTailscale: CodeRunning {
         self.port = port
         tailscale.port = port
         reader = FakeReader(store: store)
-        center = ChatCenter(.init(store: store, omlx: omlx, asker: asker, reader: reader, web: FakeWeb(), voice: FakeVoice(), request: ChatRequest.self, passage: ChatPassage.self))
+        center = ChatCenter(.init(store: store, omlx: omlx, asker: asker, reader: reader, web: FakeWeb(), voice: FakeVoice(), request: ChatRequest.self, passage: ChatPassage.self,
+                                   finders: [finder, other]))
         bridge = ChatBridge(center: center, desk: desk)
         bridge.readOnly = { false }
         bridge.takeClick = { false }

@@ -81,6 +81,10 @@ import Foundation
     world.center.emit(.searchKey(ChatSearchKeys(tavily: ChatSearchKey(saved: true))))
     let told = await phone.hear { $0.contains("\"searchKey\"") }
     check(told.contains("\"saved\":true"), "and hears of a change: \(told.suffix(300))")
+    // With both keys typed in on the Mac: who is asked first, too, and nothing of a key.
+    check((try? world.center.setSearchKey("made-up-other-key", of: .firecrawl)) != nil, "a key typed in on the Mac"); _ = world.center.setPrefs { $0.searchFirst = .firecrawl }
+    let turned = await phone.hear { $0.contains("\"searchFirst\":\"firecrawl\"") }
+    check(turned.contains("\"searchFirst\":\"firecrawl\"") && turned.contains("\"firecrawl\":{"), "and of who is asked first: \(turned.suffix(300))"); check(!turned.contains("made-up"), "never the key itself")
     let chat = (await phone.call("chat.new")?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
     same(await phone.call("chat.open", ["chat": chat])?.status, 200, "open")
     check((await phone.call("chat.send", ["chat": chat, "text": "Hello from the phone"]))?.json["ok"] is [String: Any], "a question")

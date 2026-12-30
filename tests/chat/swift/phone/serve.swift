@@ -31,7 +31,16 @@ def due(day, rent):
 /// The page of the phone against stand-ins, to look at. The first line that it prints is a code, and a new one comes whenever there is none.
 @MainActor func serve(_ port: Int) async {
     let world = PhoneWorld(port: port)
+    // Both services that search with a key, and one chat with the web on: its first search is on Reddit, its second one is done by both.
+    (world.finder.key, world.other.key) = ("made-up-search-key", "made-up-other-key")
+    let thread = ChatFound(url: "https://reddit.com/r/gardens/1", title: "Rules for a shared garden", snippet: "They never come on time.")
+    world.other.results = [.success([thread]), .success([ChatFound(url: "https://five.example/x", title: "Five gardens", snippet: "x")])]
+    world.finder.results = [.failure(ChatError(.web_busy))]
     world.asker.turn = { body in
+        let all = body["messages"] as? [[String: Any]] ?? []
+        if all.contains(where: { "\($0["content"] ?? "")".contains("Shared gardens") }), !all.contains(where: { $0["role"] as? String == "tool" }) {
+            return .say([.calls([ChatCall(id: "1", name: "web_search", arguments: #"{"query":"garden rules","site":"reddit.com"}"#), ChatCall(id: "2", name: "web_search", arguments: #"{"query":"garden rules"}"#)]), .end("tool_calls")])
+        }
         let last = ((body["messages"] as? [[String: Any]])?.last?["content"]).map { "\($0)" } ?? ""
         let words = last.contains("short") ? "Certainly. That is all." : rich
         let pieces = words.split(separator: " ", omittingEmptySubsequences: false).map { ChatPiece.text($0 + " ") }
@@ -51,6 +60,11 @@ def due(day, rent):
         await until(5) { world.center.runs[chat] == nil }
         _ = await ask("set", ["chat": chat, "title": title])
     }
+    let web = await ask("new")["id"] as? String ?? ""
+    _ = await ask("set", ["chat": web, "web": true])
+    _ = await ask("send", ["chat": web, "text": "Shared gardens: which rules work? A short answer."])
+    await until(5) { world.center.runs[web] == nil }
+    _ = await ask("set", ["chat": web, "title": "Shared gardens"])
     // kill -USR1: the Mac turns dark, and light again.
     signal(SIGUSR1, SIG_IGN)
     let dark = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
