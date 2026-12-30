@@ -116,8 +116,9 @@ three.example and www.; `wrong.example` shows a certificate nobody trusts. The t
   in 0.5 MB), heavy (over 4 MB), page (HTML), late (10 s), home (leads to this Mac), moved
 - hostile text: /hostile (orders to the model), /loading (everything that could load something while it is read)
 
-## fake_tavily.py: the search service with a key
+## fake_tavily.py: the search services with a key
 
 `/usr/bin/python3 -I -B fake_tavily.py --scene normal --key KEY --log FILE --time 0.02`. First line `{"port", "elsewhere", "pid"}`. A dev run takes the port as `CAPIZ_CHAT_SEARCH`;
-without it a dev run asks where nobody listens. `{"event": "elsewhere"}` must never be in the log: somebody followed a redirect with the key. Scenes (`--list`):
-normal, none, hostile, ads, many, refused, forbidden, used, paid, busy, bad, down, moved, rubbish, list, wrong, half, letters, cut, huge (6 MB), slow (60 s).
+without it a dev run asks where nobody listens. `{"event": "elsewhere"}` must never be in the log: somebody followed a redirect with the key. It plays Tavily (`/search`) and Firecrawl (`/v2/search`);
+a scene is for both, `play("firecrawl:used")` for one of them. Scenes (`--list`):
+normal, none, nodata, failed, hostile, ads, many, refused, forbidden, used, paid, busy, bad, down, moved, rubbish, list, wrong, half, letters, cut, huge (6 MB), slow (60 s).

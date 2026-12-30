@@ -1473,14 +1473,16 @@ enum DevSetup {
 /// The "Chat" section in dev builds. Only the copies that the owner opens by hand have the internet and the microphone. Every other dev run has none,
 /// or the internet that this names:
 ///   CAPIZ_CHAT_WEB={…}           the line that tests/chat/kit/fake_web.py prints: every name ending in .example is there
-///   CAPIZ_CHAT_SEARCH=8125       the port of tests/chat/kit/fake_tavily.py, the stand-in for the search service of the owner
+///   CAPIZ_CHAT_SEARCH=8125       the port of tests/chat/kit/fake_tavily.py, the stand-in for the search services of the owner
 enum DevChat {
     /// Without the port a dev run asks where nobody listens, also with a real key in its data folder.
-    static var service: ChatTavily.Place {
-        guard let port = AppPaths.devEnvironment("CAPIZ_CHAT_SEARCH") else { return DevCode.isTryCopy ? .tavily : onMac(DevCode.nowhere) }
+    static var services: [ChatSearcher.Place] {
+        guard let port = AppPaths.devEnvironment("CAPIZ_CHAT_SEARCH") else { return DevCode.isTryCopy ? ChatSearcher.Place.real : onMac(DevCode.nowhere) }
         return onMac(UInt16(port).map(Int.init) ?? DevCode.nowhere)
     }
-    private static func onMac(_ port: Int) -> ChatTavily.Place { ChatTavily.Place(url: URL(string: "http://127.0.0.1:\(port)/search")!) }
+    private static func onMac(_ port: Int) -> [ChatSearcher.Place] {
+        ChatSearcher.Place.real.map { ChatSearcher.Place(service: $0.service, url: URL(string: "http://127.0.0.1:\(port)\($0.url.path)")!) }
+    }
 
     static var internet: ChatWeb.Places {
         let none = ChatWeb.Places(resolve: { _ in [] }, own: { [] }, isPublic: { _, _ in false }, port: 1, anchor: nil, seconds: 1)

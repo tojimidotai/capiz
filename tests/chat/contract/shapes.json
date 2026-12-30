@@ -14,8 +14,8 @@
     {"state": "missing", "models": [], "port": 1234, "error": "omlx_other", "other": {"name": "LM Studio", "kind": "lmstudio"}}
   ],
   "Prefs": [
-    {"model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "textSize": 15, "language": "en-US", "voice": "", "rate": 0.5},
-    {"model": "", "thinking": "low", "textSize": 15, "language": "", "voice": "", "rate": 1}
+    {"model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "textSize": 15, "language": "en-US", "voice": "", "rate": 0.5, "searchFirst": "tavily"},
+    {"model": "", "thinking": "low", "textSize": 15, "language": "", "voice": "", "rate": 1, "searchFirst": "firecrawl"}
   ],
   "Chat": [
     {"id": "c-5d1e0a7b", "title": "Rental contract for the studio", "pinned": false, "empty": false, "temporary": false, "model": "Sample-35B-A3B-Quality-oQ4-mtp", "thinking": "low", "web": false, "created": 1798150000000, "updated": 1798156800000, "phase": "idle", "unread": false, "files": 1, "pictures": 0, "memory": {"used": 17200, "max": 131072}},
@@ -55,9 +55,10 @@
   ],
   "Step": [
     {"id": "s-1", "kind": "search", "words": "New York security deposit limit", "state": "done", "found": [3, 4, 5]},
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "site": "reddit.com", "state": "done", "found": [3], "by": ["firecrawl", "tavily", "free"]},
     {"id": "s-1", "kind": "search", "words": "deposit limit", "site": "x.com", "state": "running"},
     {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "refused"},
-    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "failed", "error": "web_busy"}
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "failed", "error": "web_busy", "by": ["free"]}
   ],
   "PageStep": [
     {"id": "s-2", "kind": "page", "n": 3, "state": "failed", "error": "page_none"},

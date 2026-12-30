@@ -59,14 +59,16 @@ awk '/SFSpeech[A-Za-z]*Request\(/{ want=NR } /requiresOnDeviceRecognition = true
 ! grep -nE 'documentType: *\.(html|webArchive)|NSAttributedString\((html|url):|initWithHTML|DocumentType\.(html|webArchive)' ChatReader.swift ChatDocs.swift ChatWeb.swift && ok "Chat: no reader that fetches what a file names" || bad "Chat: a reader could fetch what a file names"
 only_in 'CAPIZ_CHAT_' DevHarness.swift "Chat: test switches"
 awk '/^#if HS_DEV$/{dev=1} /^#else$/{dev=0} /DevChat|CAPIZ_CHAT_/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' DevHarness.swift \
-  && awk '/#if HS_DEV$/{dev=1} /#else$|#endif$/{dev=0} /DevChat/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' AppDelegate.swift && grep -qF '(places, internet, service, voice) = (.mac, .internet, .tavily, ChatVoice())' AppDelegate.swift && ok "Chat: stand-ins only in dev builds" || bad "Chat: a stand-in is in the release build"
+  && awk '/#if HS_DEV$/{dev=1} /#else$|#endif$/{dev=0} /DevChat/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' AppDelegate.swift && grep -qF '(places, internet, services, voice) = (.mac, .internet, ChatSearcher.Place.real, ChatVoice())' AppDelegate.swift && ok "Chat: stand-ins only in dev builds" || bad "Chat: a stand-in is in the release build"
 grep -qF 'guard let line = AppPaths.devEnvironment("CAPIZ_CHAT_WEB") else { return DevCode.isTryCopy ? .internet : none }' DevHarness.swift \
-  && grep -qF 'guard let port = AppPaths.devEnvironment("CAPIZ_CHAT_SEARCH") else { return DevCode.isTryCopy ? .tavily : onMac(DevCode.nowhere) }' DevHarness.swift && ok "Chat: a dev run has no internet by itself" || bad "Chat: a dev run can reach the internet"
-# The search service: one address, one question, the key only in the header of that one. `CodeWeb.ask` follows no redirect and keeps no cookies, `local` means no proxy.
-only_in 'api\.tavily\.com' ChatSearch.swift "Chat: the host of the search service"
-only_in 'ChatTavily.Place(' DevHarness.swift "Chat: another place for it only in dev builds"
-[[ $(grep -oE '[a-z]+://' ChatSearch.swift | wc -l) -eq 1 && $(grep -c 'URLRequest(' ChatSearch.swift) == 1 && $(grep -c 'Authorization' ChatSearch.swift) == 1 && $(grep -c 'CodeWeb\.' ChatSearch.swift) == 1 ]] \
-  && grep -qF 'Place(url: URL(string: "https://api.tavily.com/search")!)' ChatSearch.swift && grep -qF 'await CodeWeb.ask(request, seconds: ChatTavily.seconds, local: true, limit: ChatTavily.answerBytes)' ChatSearch.swift \
+  && grep -qF 'guard let port = AppPaths.devEnvironment("CAPIZ_CHAT_SEARCH") else { return DevCode.isTryCopy ? ChatSearcher.Place.real : onMac(DevCode.nowhere) }' DevHarness.swift && ok "Chat: a dev run has no internet by itself" || bad "Chat: a dev run can reach the internet"
+# The search services: one address and one key for each, one question, the key only in the header of that one. `CodeWeb.ask` follows no redirect and keeps no cookies, `local` means no proxy.
+only_in 'api\.tavily\.com' ChatSearch.swift "Chat: the host of the first search service"
+only_in 'api\.firecrawl\.dev' ChatSearch.swift "Chat: the host of the second one"
+only_in 'ChatSearcher.Place(' DevHarness.swift "Chat: another place for it only in dev builds"
+[[ $(grep -oE '[a-z]+://' ChatSearch.swift | wc -l) -eq 2 && $(grep -c 'URLRequest(' ChatSearch.swift) == 1 && $(grep -c 'Authorization' ChatSearch.swift) == 1 && $(grep -c 'CodeWeb\.' ChatSearch.swift) == 1 ]] \
+  && grep -qF 'Place(service: .tavily, url: URL(string: "https://api.tavily.com/search")!)' ChatSearch.swift && grep -qF 'Place(service: .firecrawl, url: URL(string: "https://api.firecrawl.dev/v2/search")!)' ChatSearch.swift \
+  && grep -qF 'folder.appendingPathComponent("\(service.rawValue).key")' ChatSearch.swift && grep -qF 'var request = URLRequest(url: place.url)' ChatSearch.swift && grep -qF 'await CodeWeb.ask(request, seconds: ChatSearcher.seconds, local: true, limit: ChatSearcher.answerBytes)' ChatSearch.swift \
   && ! grep -nE 'URLSession|\bLog\.|SecurityLog|print\(|detail:' ChatSearch.swift && ok "Chat: the key of the search service goes to that service only, and into no error and no log" || bad "Chat: the key or the words of a search could go elsewhere"
 # The rules of the reader, word for word: whoever loosens them has to change this too.
 grep -qF '(version 1)(allow default)(deny network*)(deny process-fork)(deny process-exec*)(allow process-exec (literal (param "APP")))' ChatDocs.swift && [[ $(grep -c '(deny network\*)(deny process-fork)(deny process-exec\*)' ChatDocs.swift) == 2 ]] \
@@ -79,7 +81,7 @@ grep -qF "content=\"default-src 'none'; script-src 'self'; style-src 'self' 'uns
 # The set-up on this Mac: loads from two places only, runs its oMLX closed off, and does nothing without a click.
 setup=(Setup*.swift CheckedFetch.swift Engine*.swift ModelStore.swift)
 ! grep -nE 'Process\(\)|posix_spawn|URLSession|evaluateJavaScript|NSWorkspace|UserDefaults|\.homeDirectoryForCurrentUser' ${setup:#(CheckedFetch|EngineProcess).swift} && ok "Set-up: programs only in EngineProcess, downloads only in CheckedFetch" || bad "Set-up: a program, a download or a way out in another file"
-only_in 'huggingface\.co' ModelStore.swift "Set-up: the hosts of Hugging Face, and not in NetworkPolicy"
+only_in 'huggingface\.co' ModelStore.swift ChatSites.swift "Set-up: the hosts of Hugging Face, and not in NetworkPolicy"
 only_in 'hf\.co' ModelStore.swift "Set-up: its file servers"
 only_in 'FetchHosts(first' ModelStore.swift EngineInstall.swift "Set-up: places to load from"
 grep -qF 'FetchHosts(first: "github.com", next: ["release-assets.githubusercontent.com"])' EngineInstall.swift && grep -qF 'FetchHosts(first: "huggingface.co", next: ["huggingface.co", ".hf.co"])' ModelStore.swift \

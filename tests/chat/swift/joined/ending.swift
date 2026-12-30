@@ -102,7 +102,7 @@ import Foundation
             if name.hasPrefix("/web-rules/") { continue }                       // WebKit makes these itself, in a folder that is closed
             check(info.st_mode & 0o077 == 0 && info.st_uid == own, "rights of \(name): \(String(info.st_mode & 0o777, radix: 8))")
             check(info.st_mode & S_IFMT != S_IFLNK, "a link: \(name)")
-            if info.st_mode & S_IFMT == S_IFREG, !["/code/omlx.key", "/chat/tavily.key"].contains(name), let bytes = try? Data(contentsOf: file) {
+            if info.st_mode & S_IFMT == S_IFREG, !["/code/omlx.key", "/chat/tavily.key", "/chat/firecrawl.key"].contains(name), let bytes = try? Data(contentsOf: file) {
                 check(!secrets.contains { bytes.range(of: Data($0.utf8)) != nil }, "the key is in \(name)")
             }
         }

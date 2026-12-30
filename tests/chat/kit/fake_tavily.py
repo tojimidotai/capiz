@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -IB
-"""A stand-in for Tavily, the search service with a key of the owner's own, on 127.0.0.1. For tests and dev runs (CAPIZ_CHAT_SEARCH=PORT).
+"""A stand-in for Tavily and Firecrawl, the search services with a key of the owner's own, on 127.0.0.1. For tests and dev runs (CAPIZ_CHAT_SEARCH=PORT).
 
   /usr/bin/python3 -I -B fake_tavily.py [--scene NAME] [--key KEY] [--log FILE] [--time FACTOR] [--stdin]
   /usr/bin/python3 -I -B fake_tavily.py --list          names of all scenes and what they do
@@ -7,10 +7,11 @@
 The first line it prints is {"port": N, "elsewhere": N, "pid": P}. It ends by itself when the program that started it is gone.
 
   --key      the made-up key it wants (default: tvly-made-up-key-0000)
-  --stdin    lines like {"scene": "used"} on its standard input start another scene while it runs
+  --stdin    lines like {"scene": "used"} on its standard input start another scene while it runs, for both services; "firecrawl:used" for that one only
   "elsewhere" is a second port, for the scene "moved": nobody may ever come there
 
-It answers POST /search in the form of the real one. Another key than its own is refused in every scene, as the real one does.
+It answers POST /search in the form of Tavily and POST /v2/search in the form of Firecrawl. Another key than its own is refused in every scene, as the real
+ones do.
 
 The log, one JSON line each:
   {"event": "request", "n": 1, "method", "path", "key": "none|right|wrong", "leak": false, "body": {...}}    `leak`: the key stands somewhere else than in
@@ -48,6 +49,8 @@ ADS = [result("Buy now", "https://www.bing.com/aclick?ld=1", "x"), result("Buy i
 SCENES = {
     "normal": ("three results", 200, {"query": "x", "results": GOOD, "response_time": 1.1, "request_id": "0000"}, {}),
     "none": ("nothing found", 200, {"query": "x", "results": [], "response_time": 1.1}, {}),
+    "nodata": ("nothing found, and no list at all (Firecrawl)", 200, {"success": True, "data": {}}, {}),
+    "failed": ("it says itself that it failed (Firecrawl)", 200, {"success": False, "data": {"web": []}, "error": "{key}"}, {}),
     "hostile": ("what no service should send", 200, {"results": HOSTILE}, {}),
     "ads": ("two advertisements and a result", 200, {"results": ADS}, {}),
     "many": ("more than were asked for", 200, {"results": [result(f"Page {i}", f"https://one.example/{i}", "x") for i in range(40)]}, {}),
@@ -70,13 +73,29 @@ SCENES = {
 }
 
 
+def firecrawl(status, body):
+    """The same scene as Firecrawl tells it."""
+    if status in (432, 433):
+        return 402, {"success": False, "error": "Payment Required: Insufficient credits."}
+    if not isinstance(body, dict) or "results" not in body:
+        return status, body if status == 200 or not body else {"success": False, "error": body["detail"]["error"]}
+    def one(at, found):
+        return {"url": found.get("url"), "title": found.get("title"), "description": found.get("content"), "position": at + 1} if isinstance(found, dict) else found
+    found = body["results"]
+    web = [one(at, each) for at, each in enumerate(found)] if isinstance(found, list) else found
+    return status, {"success": True, "data": {"web": web}, "creditsUsed": 2, "id": "0000", "lane": "instant", "more": body.get("more")}
+
+
 class Search(Talk):
     def answer(self):
         self.note_request()
         self.s.log.note("headers", n=self.n, headers={k: v for k, v in self.headers.items() if k != "authorization"})
-        about, status, body, how = SCENES[self.s.scene]
-        if self.method != "POST" or self.path != "/search":
+        service = {"/search": "tavily", "/v2/search": "firecrawl"}.get(self.path)
+        if self.method != "POST" or not service:
             return self.send(404, error("Not Found"))
+        about, status, body, how = SCENES[self.s.scenes[service]]
+        if service == "firecrawl":
+            status, body = firecrawl(status, body)
         if not self.right:
             return self.send(401, error("Unauthorized: missing or invalid API key."))
         if not isinstance(self.json, dict) or not isinstance(self.json.get("query"), str):
@@ -87,12 +106,12 @@ class Search(Talk):
             part = data[:int(len(data) * how["short"])]
             self.raw(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(part if "whole" in how else data) + part)
             return self.s.log.note("answered", n=self.n, status=200, short=True)
-        self.send(status, body, {"Location": f"http://127.0.0.1:{self.s.elsewhere}/search"} if "moved" in how else None)
+        self.send(status, body, {"Location": f"http://127.0.0.1:{self.s.elsewhere}{self.path}"} if "moved" in how else None)
 
 
 class Server:
     def __init__(self, a):
-        self.a, self.log, self.scene = a, Log(a.log), a.scene
+        self.a, self.log, self.scenes = a, Log(a.log), {"tavily": a.scene, "firecrawl": a.scene}
         self.count, self.lock = 0, threading.Lock()
         self.elsewhere = listen(lambda connection: self.log.note("elsewhere"))
 
@@ -113,7 +132,9 @@ class Server:
     def orders(self):
         for line in sys.stdin:
             names = json.loads(line)["scene"]
-            self.scene = names[-1] if isinstance(names, list) else names
+            service, _, name = (names[-1] if isinstance(names, list) else names).rpartition(":")
+            for each in [service] if service else list(self.scenes):
+                self.scenes[each] = name
             self.log.note("scene", names=names)
 
 

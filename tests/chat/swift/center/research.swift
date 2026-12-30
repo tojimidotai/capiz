@@ -381,7 +381,7 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     // The wall stands before both.
     told = await s.plays([[search("mail anna@mail.example")]])
     same([w.finder.words.count, w.asker.words.count], [1, 1], "private words reach none of them"); same(told, [miss(.refused)], "held back")
-    // Nothing found is an answer, nobody else is asked.
+    // Nothing found is an answer. Without a second key nobody else is asked.
     w.finder.results = [.success([])]
     same(await s.plays([[search("no such thing")]]), [miss(.nothing, 1)], "nothing found"); same(w.asker.words.count, 1, "that is no failure"); same(s.answer.steps?.map(\.state), [.done], "nor in the step")
     // Its key in a text of the owner or of the model
@@ -390,6 +390,65 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     let ids = await w.say(s.chat, "Is it \(key)?")
     check(!w.finder.words.contains { $0.contains("made-up") } && !text(w.main.outlet.batches).contains(key) && !text(w.asker.bodies.last?["messages"] ?? "").contains("Is it \(key)"), "its key goes nowhere")
     same([w.answer(ids.question, s.chat).text, w.answer(ids.answer, s.chat).text], ["Is it [key]?", "It is [key]."], "and is not stored")
+}
+
+/// Two services with a key: the owner's first choice, then the other one, then the free search. `step.by` says who was given the words.
+@MainActor func services() async {
+    let found = Result<[ChatFound], ChatError>.success([ChatFound(url: "https://five.example/x", title: "Five", snippet: "x")]), none = Result<[ChatFound], ChatError>.success([])
+    func fails(_ code: ChatErrorCode) -> Result<[ChatFound], ChatError> { .failure(ChatError(code)) }
+    // what Tavily, Firecrawl and the free search say; who is asked; the state and the error of the step
+    let cases: [(String, Result<[ChatFound], ChatError>, Result<[ChatFound], ChatError>, Result<[ChatFound], ChatError>, [ChatService], ChatStep.State, ChatErrorCode?)] = [
+        ("the first finds something", found, found, found, [.tavily], .done, nil), ("the first is used up", fails(.web_used), found, found, [.tavily, .firecrawl], .done, nil),
+        ("the first is refused", fails(.web_key), found, found, [.tavily, .firecrawl], .done, nil), ("the first is busy", fails(.web_busy), found, found, [.tavily, .firecrawl], .done, nil),
+        ("the first is not there", fails(.offline), found, found, [.tavily, .firecrawl], .done, nil), ("the first finds nothing", none, found, found, [.tavily, .firecrawl], .done, nil),
+        ("both find nothing", none, none, found, [.tavily, .firecrawl], .done, nil), ("one finds nothing, one fails", none, fails(.web_busy), found, [.tavily, .firecrawl], .done, nil),
+        ("one fails, one finds nothing", fails(.web_used), none, found, [.tavily, .firecrawl], .done, nil), ("both fail", fails(.web_busy), fails(.web_none), found, [.tavily, .firecrawl, .free], .done, nil),
+        ("all fail", fails(.web_busy), fails(.web_none), fails(.web_busy), [.tavily, .firecrawl, .free], .failed, .web_busy),
+        ("all fail, a key is why", fails(.web_busy), fails(.web_used), fails(.web_none), [.tavily, .firecrawl, .free], .failed, .web_used)]
+    for (what, first, second, free, by, state, code) in cases {
+        for isTurned in [false, true] {
+            let s = await Study(), w = s.w, what = isTurned ? "\(what), the other way round" : what, (a, b) = isTurned ? (w.other, w.finder) : (w.finder, w.other)
+            (w.finder.key, w.other.key) = ("made-up-search-key", "made-up-other-key"); w.store.prefs.searchFirst = isTurned ? .firecrawl : .tavily
+            (a.results, b.results, w.asker.results) = ([first], [second], [free])
+            await s.plays([[search("garden rules")]])
+            let turned: [ChatService] = by.map { isTurned && $0 != .free ? $0 == .tavily ? .firecrawl : .tavily : $0 }, step = s.answer.steps?.first
+            same(step?.by, turned, "\(what): who got the words"); same([a.words.count, b.words.count, w.asker.words.count], [.tavily, .firecrawl, .free].map { by.contains($0) ? 1 : 0 }, "\(what): each once, and nobody else")
+            same([step?.state.rawValue, step?.error?.rawValue], [state.rawValue, code?.rawValue], "\(what): how it ended"); w.equal(s.chat, what)
+        }
+    }
+    // A service that refused its key a short time ago is left out, and is not said to have got the words.
+    let s = await Study(), w = s.w
+    (w.finder.key, w.other.key) = ("made-up-search-key", "made-up-other-key"); w.finder.error = .web_used; w.finder.rests = true
+    await s.plays([[search("garden rules")]]); same([w.finder.words.count, w.other.words.count, w.asker.words.count], [0, 1, 0], "the other one"); same(s.answer.steps?.first?.by, [.firecrawl], "only that one")
+    w.other.error = .web_key; w.other.rests = true; w.asker.results = [fails(.web_none)]
+    await s.plays([[search("roof rules")]]); same(s.answer.steps?.first?.by, [.free], "both rest"); same(s.answer.steps?.first?.error, .web_used, "why the first one does")
+    // Held back: it went to nobody.
+    await s.plays([[search("mail anna@mail.example")]]); same(s.answer.steps?.first?.by, nil, "nobody got it")
+    // Both keys are hidden.
+    let ids = await w.say(s.chat, "Is it made-up-search-key or made-up-other-key?"); same(w.answer(ids.question, s.chat).text, "Is it [key] or [key]?", "no key is stored")
+    // Only one key, and it is not the one that was chosen
+    let one = await Study(); one.w.other.key = "made-up-other-key"
+    await one.plays([[search("garden rules")]]); same(one.answer.steps?.first?.by, [.firecrawl], "the only one there is")
+}
+
+/// Posts of people: always first where their words are, whatever the owner chose.
+@MainActor func posts() async {
+    let thread = ChatFound(url: "https://reddit.com/r/gardens/1", title: "Rules", snippet: "u/one: they never come"), about = ChatFound(url: "https://five.example/x", title: "Five", snippet: "x")
+    for site in [ChatSite.reddit, .x] {
+        let s = await Study(), w = s.w; (w.finder.key, w.other.key) = ("made-up-search-key", "made-up-other-key"); w.other.results = [.success([thread])]
+        await s.plays([[onSite("garden rules", site.rawValue)]])
+        same(s.answer.steps?.first?.by, [.firecrawl], "\(site): at Firecrawl"); same(w.other.sites, [site], "only there"); same(w.other.words, ["garden rules"], "the plain words"); same([w.finder.words.count, w.asker.words.count], [0, 0], "nobody else")
+    }
+    let git = await Study(); (git.w.finder.key, git.w.other.key) = ("made-up-search-key", "made-up-other-key")
+    await git.plays([[onSite("garden rules", "github.com")]]); same(git.answer.steps?.first?.by, [.tavily], "any other site: the first choice")
+    // Firecrawl can't: then as without it, Tavily for pages that speak of Reddit and the free search for its own ones.
+    for result in [Result<[ChatFound], ChatError>.failure(ChatError(.web_used)), .success([])] {
+        let s = await Study(), w = s.w; (w.finder.key, w.other.key) = ("made-up-search-key", "made-up-other-key")
+        (w.other.results, w.finder.results, w.asker.results) = ([result], [.success([about])], [.success([thread])])
+        await s.plays([[onSite("garden rules", "reddit.com")]])
+        same(s.answer.steps?.first?.by, [.firecrawl, .tavily, .free], "all three"); same([w.other.words, w.finder.words, w.asker.words], [["garden rules"], ["garden rules reddit"], ["garden rules reddit"]], "the words")
+        same(s.answer.steps?.first?.found?.compactMap { n in w.store.sources(s.chat).first { $0.n == n }?.url }, [thread.url, about.url], "the thread first")
+    }
 }
 
 /// The service fails: the free search gets the same words, once.
@@ -404,9 +463,9 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
         same(w.store.chat(s.chat)?.web, second != .web_full, "\(what): the web"); same(s.answer.end, .done, "\(what): the answer goes on"); w.equal(s.chat, what)
         same(w.main.outlet.events("searchKey").count, first == .web_key || first == .web_used ? 1 : 0, "\(what): the page hears about the key")
     }
-    // The free one finds nothing either: it is not asked three times.
+    // The free one finds nothing either: it is asked three times, as without a key.
     let s = await Study(); s.w.finder.key = "made-up-search-key"; s.w.finder.results = [.failure(ChatError(.web_busy))]; s.w.asker.results = [.success([])]
-    same(await s.plays([[search("garden rules")]]), [miss(.nothing, 1)], "nothing found"); same(s.w.asker.words.count, 1, "once")
+    same(await s.plays([[search("garden rules")]]), [miss(.nothing, 1)], "nothing found"); same(s.w.asker.words.count, ChatLimit.searchTries, "each time with another search service")
     // What was sent and found nothing or failed is no secret from the search service in the next question.
     for result in [Result<[ChatFound], ChatError>.success([]), .failure(ChatError(.web_none))] {
         let s = await Study(); s.w.asker.results = [result]
@@ -420,18 +479,24 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
 @MainActor func searchKey() async {
     let w = World(), key = "made-up-search-key"
     await w.hello()
-    same(text(w.center.finder?.state.json ?? ""), "{\"error\":null,\"saved\":false}", "none at first")
-    same(await w.ask("search.key", ["key": key], click: false)["failed"] as? String, "need_click", "without a click"); same(w.finder.key, nil, "nothing is stored")
-    same(text(await w.ask("search.key", ["key": key])), "{\"error\":null,\"saved\":true}", "stored"); same(w.finder.key, key, "the key"); w.pass(1)
-    same(w.main.outlet.events("searchKey").map(text), ["{\"search\":{\"error\":null,\"saved\":true},\"t\":\"searchKey\"}"], "the page hears of it once")
+    func keys(_ tavily: String, _ firecrawl: String = #"{"error":null,"saved":false}"#) -> String { "{\"firecrawl\":\(firecrawl),\"tavily\":\(tavily)}" }
+    let none = #"{"error":null,"saved":false}"#, saved = #"{"error":null,"saved":true}"#, used = #"{"error":"web_used","saved":true}"#
+    same(text(w.center.searchKeys.json), keys(none), "none at first")
+    same(await w.ask("search.key", ["service": "tavily", "key": key], click: false)["failed"] as? String, "need_click", "without a click"); same(w.finder.key, nil, "nothing is stored")
+    same(text(await w.ask("search.key", ["service": "tavily", "key": key])), keys(saved), "stored"); same(w.finder.key, key, "the key"); w.pass(1)
+    same(w.main.outlet.events("searchKey").map(text), ["{\"search\":\(keys(saved)),\"t\":\"searchKey\"}"], "the page hears of it once"); same(w.other.key, nil, "the other service has none")
     w.finder.error = .web_used; w.pass(1)
-    same(text(w.main.outlet.events("searchKey").last?["search"] ?? ""), "{\"error\":\"web_used\",\"saved\":true}", "and what the service says")
-    same(text((await w.ask("hello"))["search"] ?? ""), "{\"error\":\"web_used\",\"saved\":true}", "a page that comes later")
+    same(text(w.main.outlet.events("searchKey").last?["search"] ?? ""), keys(used), "and what the service says")
+    same(text((await w.ask("hello"))["search"] ?? ""), keys(used), "a page that comes later")
+    same(text(await w.ask("search.key", ["service": "firecrawl", "key": "made-up-other-key"])), keys(used, saved), "the key of the other service"); same([w.finder.key, w.other.key], [key, "made-up-other-key"], "each its own")
+    same(text(await w.ask("search.key", ["service": "firecrawl", "key": NSNull()])), keys(used), "removed"); same(w.finder.key, key, "only that one")
+    same((await w.ask("prefs.set", ["searchFirst": "firecrawl"]))["searchFirst"] as? String, "firecrawl", "who is asked first"); same(w.store.prefs.searchFirst, .firecrawl, "stored")
     w.finder.stores = false
-    same(await w.ask("search.key", ["key": NSNull()])["failed"] as? String, "no_space", "it could not be removed"); same(w.finder.key, key, "then it is still there")
+    same(await w.ask("search.key", ["service": "tavily", "key": NSNull()])["failed"] as? String, "no_space", "it could not be removed"); same(w.finder.key, key, "then it is still there")
     w.finder.stores = true
-    same(text(await w.ask("search.key", ["key": NSNull()])), "{\"error\":null,\"saved\":false}", "removed"); same(w.finder.key, nil, "gone")
+    same(text(await w.ask("search.key", ["service": "tavily", "key": NSNull()])), keys(none), "removed"); same(w.finder.key, nil, "gone")
     let small = await w.window(await w.chat())
-    same(await w.ask("search.key", ["key": key], from: small)["failed"] as? String, "bad_request", "not from a small window")
+    same(await w.ask("search.key", ["service": "tavily", "key": key], from: small)["failed"] as? String, "bad_request", "not from a small window")
     check(!text(w.main.outlet.batches + small.outlet.batches).contains(key), "the key is in no event"); check(!Log.lines.contains { $0.contains(key) }, "nor in the log")
 }
+private func onSite(_ words: String, _ site: String) -> ChatCall { ChatCall(id: "1", name: "web_search", arguments: text(["query": words, "site": site])) }

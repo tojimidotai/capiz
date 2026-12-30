@@ -316,8 +316,12 @@ final class FakeAsker: ChatAsking {
     }
 }
 
-/// The search service of the owner. Without a key (`key`) nobody asks it, as in Capiz.
+/// A search service of the owner. Without a key (`key`) nobody asks it, as in Capiz.
 final class FakeFinder: ChatFinding {
+    let service: ChatService
+    init(_ service: ChatService = .tavily) { self.service = service }
+    /// True: it refused the key a short time ago, and Capiz has to leave it alone.
+    var rests = false
     var key: String?
     /// What it said last: `web_key`, `web_used`.
     var error: ChatErrorCode? { didSet { if error != oldValue { onChange?(state) } } }
@@ -327,7 +331,7 @@ final class FakeFinder: ChatFinding {
     func setKey(_ key: String?) -> Bool {
         note(key == nil ? "finder.removeKey" : "finder.setKey")
         guard stores else { return false }
-        (self.key, error) = (key, nil)
+        (self.key, error, rests) = (key, nil, false)
         return true
     }
     /// The last result stays.

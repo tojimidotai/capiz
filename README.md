@@ -67,7 +67,8 @@ Not every question is a job for an agent. Chat talks to a model on your own Mac.
 ![An answer in Chat about a PDF: a tip, small marks that name the page, and a chart](docs/chat.jpg)
 
 Drop in a PDF, a Word file or a picture. Answers come with tables, charts and diagrams. Web search is off until you turn it on in a chat, and then the
-answer names its sources. If you like, add a key of your own for [Tavily](https://tavily.com), a search service.
+answer names its sources. If you like, add a key of your own for [Tavily](https://tavily.com)
+or [Firecrawl](https://www.firecrawl.dev), two search services, or for both.
 
 ### The same chats on your phone
 
@@ -175,7 +176,7 @@ You can also import a theme file or let an agent design one. The phone takes the
 
 | | Stays on your Mac | Can leave |
 |---|---|---|
-| **Chat** | Questions, files and answers | Search words and page visits, if you turn on web search. With a key for Tavily, the words go to Tavily, and some also to the free search. If you pair your phone: all your chats, to that phone, through Tailscale |
+| **Chat** | Questions, files and answers | Search words and page visits, if you turn on web search. With a key for Tavily or Firecrawl, the words go there, and some also to the free search. If you pair your phone: all your chats, to that phone, through Tailscale |
 | **Code** | Requests and code, with the model on your Mac | What the agent looks up or sends. Your text too, if you set up a cloud key or agree to a project's settings that name another model. With **Only this Mac** on, only models on your Mac answer |
 | **Agents** | Your chats, memories and routines, in Hermes' own folder | Whatever Hermes sends, for example to a cloud model. Live voice, if you allow it, goes straight to OpenAI |
 | **Capiz itself** | Its settings. It has no account and collects no usage statistics | Downloads you click, and the lists of plugins and models |

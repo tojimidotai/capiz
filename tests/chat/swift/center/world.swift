@@ -2,7 +2,7 @@ import Foundation
 
 /// The center and the bridge with everything around them, a clock that only the test moves, and pages that keep up with the events.
 @MainActor final class World {
-    let store: ChatStoring, omlx = FakeOmlx(), asker = FakeAsker(), web = FakeWeb(), voice = FakeVoice(), desk = FakeDesk(), finder = FakeFinder()
+    let store: ChatStoring, omlx = FakeOmlx(), asker = FakeAsker(), web = FakeWeb(), voice = FakeVoice(), desk = FakeDesk(), finder = FakeFinder(), other = FakeFinder(.firecrawl)
     let search: SlowSearch, reader: FakeReader, center: ChatCenter, bridge: ChatBridge, main: Page
     var time = 1_000.0, clicks = 0, here = false
     private var timers: [(due: Double, run: () -> Void)] = []
@@ -13,7 +13,7 @@ import Foundation
         reader = FakeReader(store: store)
         search = SlowSearch(asker)
         center = ChatCenter(.init(store: store, omlx: omlx, asker: search, reader: reader, web: web, voice: voice, request: ChatRequest.self, passage: ChatPassage.self,
-                                   finder: finder))
+                                   finders: [finder, other]))
         bridge = ChatBridge(center: center, desk: desk)
         main = Page(FakeOutlet())
         center.now = { [unowned self] in time }

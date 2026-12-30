@@ -177,12 +177,13 @@ final class ChatBridge {
                 prefs.language = v.may("language") ?? prefs.language
                 prefs.voice = v.may("voice") ?? prefs.voice
                 prefs.rate = v.number("rate") ?? prefs.rate
+                prefs.searchFirst = v.may("searchFirst").flatMap(ChatService.init) ?? prefs.searchFirst
             }.json
         case "chat.omlx.find": return await center.omlx.find().json
         case "chat.omlx.load": return await center.omlx.load(v.text("model")).json
         case "chat.omlx.open": return ["opened": await desk.openOmlx()]
         case "chat.key.set": return ["saved": try center.setKey(v.text("key"))]
-        case "chat.search.key": return try center.setSearchKey(v.may("key")).json
+        case "chat.search.key": return try center.setSearchKey(v.may("key"), of: v.may("service").flatMap(ChatService.init)).json
 
         case "chat.voice.listen":
             _ = try center.existing(chat)

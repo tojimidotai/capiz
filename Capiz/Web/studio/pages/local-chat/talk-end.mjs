@@ -2,7 +2,7 @@
 // names, and the row of actions.
 import { usedMarks } from './marks.mjs';
 import { siteOf } from './prose.mjs';
-import { dayOf, say, show } from './talk-parts.mjs';
+import { dayOf, say, servicesOf, show } from './talk-parts.mjs';
 
 const HOW = { shorter: 'talkHowShorter', simpler: 'talkHowSimpler', more: 'talkHowMore', less: 'talkHowLess' };
 /** "Copied" stands there for so long. */
@@ -127,13 +127,15 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
   const searched = () => (now.message.steps ?? []).filter((step) => step.kind === 'search' && (step.state === 'done' || (step.state === 'failed' && step.error && step.error !== 'offline')));
   const isFull = () => now.open.chat?.web === true && now.open.sources.length >= SOURCES;
   /** Nothing was found, and a key of the owner's own would help. */
-  const wantsKey = () => state.search?.saved === false && now.message.end !== 'stopped' && searched().length > 0 && searched().every((step) => !step.found?.length);
+  const wantsKey = () => Boolean(state.search) && !servicesOf(state).length && now.message.end !== 'stopped' && searched().length > 0 && searched().every((step) => !step.found?.length);
   /** One quiet line at most. Not with an engine that never searches, and nothing about the key on the phone, which can't enter one. */
   function findsNow() {
     if (!now.message.end || shared.other()) return '';
     if (isFull()) return 'talkNoRoom';
     if (phone) return '';
-    if (state.search?.error) return searched().length ? `error_${state.search.error}` : '';
+    // While one key works its service steps in for the other one, and there is nothing to do.
+    const services = servicesOf(state);
+    if (services.length && services.every((one) => one.error)) return searched().length ? `error_${services[0].error}` : '';
     return wantsKey() ? 'talkNoFinds' : '';
   }
   function drawFinds() {

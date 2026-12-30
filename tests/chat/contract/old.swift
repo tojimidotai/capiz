@@ -10,7 +10,9 @@ import Foundation
         do { return try JSONDecoder().decode(type, from: data) } catch { check(false, "\(what) of a version before 0.3.0: \(error)"); return nil }
     }
     check(String(decoding: file("prefs.json"), as: UTF8.self).contains("askWeb") && String(decoding: file("chats/c-09daac6a/meta.json"), as: UTF8.self).contains("assistant"), "the old files are old ones")
-    same(read(ChatPrefs.self, file("prefs.json"), "prefs.json"), ChatPrefs(model: FakeOmlx.qwen, thinking: "high", textSize: 17, language: "en-US", rate: 0.6), "the settings")
+    // As `ChatStore` reads it: what a later version brought has its first value.
+    let prefs = (try? JSONSerialization.jsonObject(with: file("prefs.json"))) as? [String: Any] ?? [:], now = ChatPrefs().json as? [String: Any] ?? [:]
+    same(read(ChatPrefs.self, (try? JSONSerialization.data(withJSONObject: now.merging(prefs) { $1 })) ?? Data(), "prefs.json"), ChatPrefs(model: FakeOmlx.qwen, thinking: "high", textSize: 17, language: "en-US", rate: 0.6), "the settings")
     let first = read(ChatMeta.self, file("chats/c-09daac6a/meta.json"), "meta.json")
     same(first.map { [$0.title, $0.model, $0.thinking, $0.leaf ?? ""] }, ["Why the sky is blue", FakeOmlx.qwen, "high", "m-3"], "a chat that had an assistant")
     same(first?.info(phase: .idle).temporary, false, "is not a temporary one")

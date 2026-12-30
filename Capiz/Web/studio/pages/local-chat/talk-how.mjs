@@ -2,7 +2,7 @@
 // read, searched and thought. Each part unfolds. Thoughts stay folded and are not drawn until somebody wants to see them.
 import { isOwnable } from './composer-paste.mjs';
 import { createPlain, siteOf } from './prose.mjs';
-import { brief, dayOf, onSite, say, show } from './talk-parts.mjs';
+import { brief, dayOf, onSite, say, show, whoSearched } from './talk-parts.mjs';
 
 /** Only what takes longer gets a time. */
 const SLOW = 4000;
@@ -73,7 +73,7 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
     const links = question?.unopened?.length ?? 0;
     const sent = sentPart(message);
     const tail = held ? t('talkSearchHeld', { count: held }) : '';
-    if (sent) return { ...sent, after: tail + (links ? t('talkLinkHeld', { count: links }) : '') };
+    if (sent) return { ...sent, after: (sent.after ?? '') + tail + (links ? t('talkLinkHeld', { count: links }) : '') };
     // The reason that one can do something about: a text that was pasted counts as somebody else's.
     if (links && held && isPasted(question)) return { glyph: 'slash-circle', text: t('talkBothPasted') };
     if (links) return { glyph: 'slash-circle', text: t(question.mine ? 'talkLinkPrivate' : 'talkLinkPasted', { count: links }), after: tail };
@@ -100,14 +100,16 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
     const shut = states('page', 'failed').length;
     const found = states('search', 'done').length;
     const setting = sent.find((step) => isSetting(step.error));
+    const names = whoSearched(t, fmt, sent);
+    const by = names && t('talkSearchBy', { names });
     if (setting) return { glyph: 'warning', text: t('talkSearchSetting') };
     // One search is told with its words. An answer can have ten of them and twenty pages: these are only counted.
     if (found && sent.length === 1 && read < 2 && !shut) {
       const site = onSite(t, sent[0]);
-      return { glyph: 'globe', text: t(site ? 'talkSearchedSite' : 'talkSearched'), quote: brief(sent[0].words, 60), site };
+      return { glyph: 'globe', text: t(site ? 'talkSearchedSite' : 'talkSearched'), quote: brief(sent[0].words, 60), site, after: by && ` ${by}` };
     }
     if (found || read) {
-      const counts = [found ? t('talkSearches', { count: sent.length }) : '', read ? t(found ? 'talkPagesRead' : 'talkOpened', { count: read }) : '', shut ? t('talkPagesShut', { count: shut }) : ''];
+      const counts = [found ? `${t('talkSearches', { count: sent.length })} ${by}`.trim() : '', read ? t(found ? 'talkPagesRead' : 'talkOpened', { count: read }) : '', shut ? t('talkPagesShut', { count: shut }) : ''];
       return { glyph: 'globe', text: counts.filter(Boolean).join(', ') };
     }
     // Without an error the owner ended it: then nothing went wrong.
@@ -138,8 +140,12 @@ export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
       return [list(sources.filter((source) => !others.includes(source))), others.length ? h('details', { class: 'hs-lc-detail' }, h('summary', null, shared.icon('chevron-right', { size: 8 }), t('talkSearchOthers', { count: others.length })), list(others)) : null];
     };
     const lastHeld = searches(message).findLast((entry) => entry.state === 'refused');
+    const went = (entry) => {
+      const names = whoSearched(t, fmt, [entry]);
+      return entry.state === 'refused' ? t('talkSearchNo') : entry.state === 'failed' ? t(entry.error ? 'talkSearchTried' : 'talkSearchEndedFor') : names ? t('talkSearchSentTo', { names }) : t('talkSearchSent');
+    };
     const body = h('div', { class: 'hs-lc-found' }, ...searches(message).filter((entry) => entry.state !== 'running').flatMap((entry) => [
-      h('p', null, t(entry.state === 'refused' ? 'talkSearchNo' : entry.state !== 'failed' ? 'talkSearchSent' : entry.error ? 'talkSearchTried' : 'talkSearchEndedFor'), ' ', h('q', { text: entry.words }), onSite(t, entry) && ` ${onSite(t, entry)}`),
+      h('p', null, went(entry), ' ', h('q', { text: entry.words }), onSite(t, entry) && ` ${onSite(t, entry)}`),
       entry === lastHeld && !isPasted(question) ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchAllow') }) : null,
       entry.state === 'failed' && entry.error ? h('p', { class: 'hs-lc-slip-says', text: shared.words(shared.known(entry.error)) }) : null, isSetting(entry.error) ? openOmlx(entry.error) : null,
       entry.state === 'done' && !entry.found?.length ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchNothing') }) : null,

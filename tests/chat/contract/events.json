@@ -6,8 +6,8 @@
     {"t": "key", "saved": true}
   ],
   "searchKey": [
-    {"t": "searchKey", "search": {"saved": true, "error": "web_used"}},
-    {"t": "searchKey", "search": {"saved": false, "error": null}}
+    {"t": "searchKey", "search": {"tavily": {"saved": true, "error": "web_used"}, "firecrawl": {"saved": true, "error": null}}},
+    {"t": "searchKey", "search": {"tavily": {"saved": false, "error": null}, "firecrawl": {"saved": false, "error": null}}}
   ],
   "prefs": [
     {"t": "prefs", "prefs": "=Prefs"}

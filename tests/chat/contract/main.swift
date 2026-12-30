@@ -20,7 +20,7 @@ struct Enough: CodeShape { var enough: Bool }
 
 let answers: [String: any CodeShape.Type] = [
     "hello": ChatHello.self, "open": ChatSnapshot.self, "new": ChatInfo.self, "set": ChatInfo.self, "delete": Removed.self, "send": Sent.self, "again": Again.self,
-    "more": Again.self, "stop": Stopped.self, "enough": Enough.self, "search.key": ChatSearchKey.self, "find": ChatHits.self, "copy": Copied.self, "save": Saved.self, "link": Opened.self, "file.pick": ChatTaken.self,
+    "more": Again.self, "stop": Stopped.self, "enough": Enough.self, "search.key": ChatSearchKeys.self, "find": ChatHits.self, "copy": Copied.self, "save": Saved.self, "link": Opened.self, "file.pick": ChatTaken.self,
     "file.paste": ChatTaken.self, "file.remove": Removed.self, "file.scan": ChatFile.self, "file.page": ChatPageText.self, "file.picture": ChatImage.self,
     "file.use": ChatFile.self, "file.open": Opened.self, "web.page": ChatWebText.self, "web.picture": ChatImage.self, "prefs.set": ChatPrefs.self,
     "omlx.find": CodeOmlx.self, "omlx.load": CodeOmlx.self,

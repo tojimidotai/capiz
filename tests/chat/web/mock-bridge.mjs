@@ -39,7 +39,7 @@ const copy = (value) => structuredClone(value);
 const chatOf = (e) => e.chat?.id ?? e.live?.chat ?? e.file?.chat ?? e.snapshot?.chat.id ?? e.chat;
 
 export function createMockBridge(world, { window = '', slow = false, fail = '', wait = 0, target = globalThis } = {}) {
-  world.search ??= { saved: false, error: null };
+  world.search ??= { tavily: { saved: false, error: null }, firecrawl: { saved: false, error: null } };
   const calls = [];
   let seq = 0;
   let lost = 0;
@@ -414,7 +414,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     },
     'omlx.open': () => ({ opened: true }),
     'key.set': () => { say({ t: 'key', saved: true }); if (['needs-key', 'bad-key'].includes(world.omlx.state)) say({ t: 'omlx', omlx: world.ready }); return { saved: true }; },
-    'search.key': ({ key }) => { say({ t: 'searchKey', search: { saved: key !== null, error: null } }); return world.search; },
+    'search.key': ({ service, key }) => { say({ t: 'searchKey', search: { ...world.search, [service]: { saved: key !== null, error: null } } }); return world.search; },
     'voice.listen'({ chat: id }) {
       find(id);
       if (world.voice.can !== 'yes') throw new Error({ load: 'voice_load', no: 'voice_no', denied: 'voice_denied' }[world.voice.can]);

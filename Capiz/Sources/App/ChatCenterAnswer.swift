@@ -678,33 +678,44 @@ extension ChatCenter {
         }
     }
 
-    /// The words have passed the wall. With a key the service of the owner is asked, else or if that one fails the free search of oMLX. That one can't be told a
-    /// site: it gets its name behind the words.
-    @MainActor private func find(_ words: String, _ site: ChatSite?, _ run: ChatRun) async -> Result<[ChatFound], ChatError> {
+    /// The words have passed the wall. The services with a key are asked one after the other until one finds something, the one that the owner chose first. If none
+    /// of them could search, the free search of oMLX is asked. That one can't be told a site: it gets its name behind the words. `by`: who was given the words.
+    @MainActor private func find(_ words: String, _ site: ChatSite?, _ run: ChatRun) async -> (result: Result<[ChatFound], ChatError>, by: [ChatService]) {
         let named = site.map { ChatText.words(words + " " + $0.word) } ?? words
         /// Between two requests: nothing more goes out for an answer that has ended, or after a click on "Web" or "Answer now".
         func isWanted() -> Bool { !Task.isCancelled && isAlive(run) && isWebOn(run) && !run.enough }
-        guard let finder, finder.state.saved else {
-            // oMLX picks another search service each time, and some of them find nothing where others do. The same words again tell nobody more.
-            var result = await asker.search(named)
-            for _ in 1..<ChatLimit.searchTries {
-                guard case .success(let found) = result, found.isEmpty, isWanted() else { break }
-                result = await asker.search(named)
+        // Posts can't be opened from here, so what the list says is all there is, and Firecrawl says the most. Tavily has none of Reddit at all.
+        let first = site == .reddit || site == .x ? .firecrawl : store.prefs.searchFirst, saved = finders.filter(\.state.saved)
+        var by: [ChatService] = [], hasNone = false, why: ChatError?
+        for finder in saved.filter({ $0.service == first }) + saved.filter({ $0.service != first }) {
+            // Why a key does not work helps the owner more than why another search failed.
+            if finder.rests { why = why ?? finder.state.error.map { ChatError($0) }; continue }
+            guard by.isEmpty || isWanted() else { break }
+            by.append(finder.service)
+            // The free search has some pages of Reddit, now and then. So both are asked at once, Tavily for pages that speak of it.
+            if site == .reddit, finder.service == .tavily {
+                async let free = asker.search(named)
+                async let paid = finder.search(named, site: nil)
+                return (ChatCenter.both(await free, await paid), by + [.free])
             }
-            return result
+            switch await finder.search(words, site: site) {
+            case .success(let found) where !found.isEmpty: return (.success(found), by)
+            case .success: hasNone = true
+            case .failure(let error): if [.web_key, .web_used].contains(error.code) { why = why ?? error }
+            }
         }
-        // Tavily has no pages of Reddit, and the free search has some of them, now and then. So both are asked at once, Tavily for pages that speak of it.
-        if site == .reddit {
-            async let free = asker.search(named)
-            async let paid = finder.search(named, site: nil)
-            return ChatCenter.both(await free, await paid)
+        if hasNone { return (.success([]), by) }
+        guard by.isEmpty || isWanted() else { return (.failure(why ?? ChatError(.web_none)), by) }
+        // oMLX picks another search service each time, and some of them find nothing where others do. The same words again tell nobody more.
+        by.append(.free)
+        var result = await asker.search(named)
+        for _ in 1..<ChatLimit.searchTries {
+            guard case .success(let found) = result, found.isEmpty, isWanted() else { break }
+            result = await asker.search(named)
         }
-        let first = await finder.search(words, site: site)
-        guard case .failure(let error) = first, isWanted() else { return first }
-        let second = await asker.search(named)
-        // Why the key does not work helps the owner more than why the free search failed. But `web_full` turns the web off.
-        if case .failure(let other) = second, other.code != .web_full, error.code == .web_key || error.code == .web_used { return first }
-        return second
+        // But `web_full` turns the web off.
+        if case .failure(let error) = result, error.code != .web_full, let why { return (.failure(why), by) }
+        return (result, by)
     }
 
     /// First what is from Reddit itself, then the others. If one of the two failed, the other one is enough; but `web_full` turns the web off.
@@ -732,12 +743,13 @@ extension ChatCenter {
         }
         show(step, run)
         enter(run, .searching)
-        guard let result = try await onWeb(run, { [weak self] in await self?.find(words, site, run) ?? .failure(ChatError(.web_none)) }) else {
+        guard let result = try await onWeb(run, { [weak self] in await self?.find(words, site, run) ?? (.failure(ChatError(.web_none)), []) }) else {
             step.state = .failed                                // no error: the owner ended it
             show(step, run)
             return .over(run.enough ? .enough : .unknown)
         }
-        switch result {
+        step.by = result.by.isEmpty ? nil : result.by
+        switch result.result {
         case .failure(let error):
             (step.state, step.error) = (.failed, error.code)
             show(step, run)

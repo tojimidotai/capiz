@@ -1,6 +1,7 @@
 // Capiz › Chat: what is missing before the model can answer: oMLX, its key or a model. The old chats can be read all the same. And the part
 // "Web search": who searches, and a key of the owner's own for the search service.
 import { errorText } from './around.mjs';
+import { SERVICES, servicesOf } from './talk-parts.mjs';
 
 /** Which picture the card shows: looking, missing, other, off, key, empty or ready. */
 export function pictureOf(omlx) {
@@ -112,42 +113,73 @@ export function createSetup(parts, { changed, done }) {
   };
 }
 
-/** What the search service says in a few words, for a line of the menu: free search, Tavily, or what is wrong with the key. */
-export const searchWords = (t, { saved, error }) => t(error ? `menusSearch_${error}` : saved ? 'menusSearchTavily' : 'menusSearchFree');
+/** Who searches, in a few words: "Tavily, then Firecrawl", "Firecrawl" or "Free search". A key that does not work counts as none. */
+export function searchWords(t, state) {
+  const [first, second] = servicesOf(state).filter((one) => !one.error);
+  return second ? t('menusSearchThen', { first: first.name, second: second.name }) : first?.name ?? t('menusSearchFree');
+}
+/** What is wrong with a key, a line for each: "Tavily: used up for now". */
+export const searchTrouble = (t, state) => servicesOf(state).filter((one) => one.error).map(({ name, error }) => t(`menusSearch_${error}`, { name }));
 
-/** The part "Web search". changed(): it has another height. done(): it can go. With a saved key it says so and shows no field: an empty one looks as if
-    nothing was saved. */
+/** The part "Web search": a line for each service with its key, and who is asked first. changed(): it has another height. done(): it can go. */
 export function createSearch(parts, { changed, done }) {
   const { kit, h, t, engine, act } = parts;
   const { state } = engine;
   const attempt = createTry(parts, changed);
-  let another = false; // The owner wants to enter another key.
+  let open = '';                           // the service whose field is there
   const now = h('p', { role: 'status' });
-  const key = createKeyField(parts, { label: t('menusSearchField'), words: t('menusSearchSave'), attempt, changed, take: (value) => act.searchKey({ key: value }).then(() => { another = false; land(); }) });
   const close = kit.button({ label: t('menusDone'), kind: 'primary', onClick: done });
-  const other = kit.button({ label: t('menusSearchOther'), onClick: () => { another = true; draw(); key.field.focus({ preventScroll: true }); } });
-  const remove = kit.button({ label: t('menusSearchRemove'), onClick: (_event, me) => { void attempt.ask(me, act.searchKey({ key: null })).then((done) => { if (done) land(); }); } });
-  const where = line(h, t('menusSearchWhere'));
   const sign = h('span', { class: 'hs-lc-menus-sign', attrs: { 'aria-hidden': 'true' } });
+  const choice = kit.segmented({
+    items: Object.entries(SERVICES).map(([id, title]) => ({ id, title })), value: state.prefs?.searchFirst, role: 'radiogroup', ariaLabel: t('menusSearchFirst'),
+    onChange: (id) => { attempt.say(null); act.prefsSet({ searchFirst: id }).catch((error) => { attempt.say(error); draw(); }); },
+  });
+  const order = h('div', { class: 'hs-lc-menus-first' }, h('h3', { text: t('menusSearchFirst') }), choice.el, h('p', { class: 'hs-lc-menus-note', text: t('menusSearchOther') }));
+
+  const rows = Object.entries(SERVICES).map(([id, name]) => {
+    const says = h('span');
+    const named = (words, onClick) => kit.button({ label: t(words), size: 'small', ariaLabel: `${t(words)}: ${name}`, onClick });
+    const enter = () => { open = id; attempt.say(null); draw(); key.field.focus({ preventScroll: true }); };
+    const [add, change] = [named('menusSearchAdd', enter), named('menusSearchChange', enter)];
+    const remove = named('menusSearchRemove', (_event, me) => { void attempt.ask(me, act.searchKey({ service: id, key: null })).then((gone) => { if (gone) land(add); }); });
+    const key = createKeyField(parts, {
+      label: t('menusSearchField', { name }), words: t('menusSearchSave'), attempt, changed,
+      take: (value) => act.searchKey({ service: id, key: value }).then(() => { open = ''; land(close); }),
+    });
+    const back = kit.button({ label: t('menusSearchBack'), onClick: () => { open = ''; key.field.value = ''; attempt.say(null); land(state.search[id].saved ? change : add); } });
+    const form = h('div', { class: 'hs-lc-menus-body' }, line(h, t('menusSearchWhere', { name, site: `${id}.${id === 'tavily' ? 'com' : 'dev'}` })), key.el, row(h, key.save, back));
+    const el = h('li', { dataset: { service: id } }, h('div', { class: 'hs-lc-menus-service' }, h('b', { text: name }), says, add.el, change.el, remove.el), form);
+    return { el, key, draw() {
+      const { saved, error } = state.search[id];
+      const text = error ? t(`menusSearchKey_${error}`) : t(saved ? 'menusSearchSaved' : `menusSearchFree_${id}`);
+      if (says.textContent !== text) says.textContent = text;
+      says.classList.toggle('hs-lc-menus-problem', Boolean(error));
+      form.hidden = open !== id;
+      add.el.hidden = saved || open === id;
+      change.el.hidden = remove.el.hidden = !saved || open === id;
+    } };
+  });
   const el = h('div', { class: 'hs-lc-menus-setup' },
     h('header', null, sign, h('h2', { tabIndex: -1, text: t('menusSearch') })),
-    h('div', { class: 'hs-lc-menus-body' }, now, where, key.el, row(h, close, key.save, other, remove), attempt.problem));
-  /** Only what Capiz says about the key changes: what is being typed stays. */
+    h('div', { class: 'hs-lc-menus-body' }, now, h('ul', { class: 'hs-lc-menus-services' }, ...rows.map((one) => one.el)), order, attempt.problem, row(h, close)));
+
+  /** Only what Capiz says about the keys changes: what is being typed stays. */
   function draw() {
-    const { saved, error } = state.search;
-    const good = saved && !error, form = !good || another, picture = form ? 'key' : 'ready';
-    const text = error ? t(`error_${error}`) : t(saved ? 'menusSearchNowTavily' : 'menusSearchNowFree');
+    const all = servicesOf(state);
+    const [first, second] = all.filter((one) => !one.error);
+    const text = second ? t('menusSearchNowBoth', { first: first.name, second: second.name }) : first ? t('menusSearchNowOne', { name: first.name }) : t('menusSearchNowFree');
     if (now.textContent !== text) now.textContent = text;
-    now.classList.toggle('hs-lc-menus-problem', Boolean(error));
-    if (el.dataset.picture !== picture) { el.dataset.picture = picture; sign.replaceChildren(kit.icon(form ? 'globe' : 'check', { size: 18 })); }
-    where.hidden = key.el.hidden = key.save.el.hidden = !form;
-    close.el.hidden = other.el.hidden = form;
-    remove.el.hidden = !saved;
+    const picture = first ? 'ready' : 'key';
+    if (el.dataset.picture !== picture) { el.dataset.picture = picture; sign.replaceChildren(kit.icon(first ? 'check' : 'globe', { size: 18 })); }
+    for (const one of rows) one.draw();
+    order.hidden = all.length < 2;
+    close.el.hidden = Boolean(open);        // while a key is entered there is one button to press: "Save"
+    choice.set(all[0]?.id ?? state.prefs?.searchFirst);
     changed();
   }
-  const focus = () => (key.el.hidden ? close.el : key.field).focus({ preventScroll: true });
-  /** The part one stood in is gone: whoever works with the keyboard goes on in the one that came. */
-  function land() { draw(); if (document.activeElement === document.body || document.activeElement.closest('[hidden]')) focus(); }
+  const focus = () => { (el.querySelector('.hs-lc-menus-services button:not([hidden])') ?? close.el).focus({ preventScroll: true }); };
+  /** The part one stood in is gone: whoever works with the keyboard goes on at `next`. */
+  function land(next) { draw(); const at = document.activeElement; if (at === document.body || at.closest('[hidden]')) next.el.focus({ preventScroll: true }); }
   draw();
-  return { el, draw, focus, stop() { attempt.stop(); key.field.value = ''; } };
+  return { el, draw, focus: () => (servicesOf(state).length ? close.el.focus({ preventScroll: true }) : focus()), stop() { attempt.stop(); for (const one of rows) one.key.field.value = ''; } };
 }

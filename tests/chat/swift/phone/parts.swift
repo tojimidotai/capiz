@@ -86,7 +86,8 @@ func commands() {
             check(!ChatRule.fromPhone(name, with.merging(["window": "c-1"]) { $1 }) || with["window"] != nil, "\(name): a key that it does not have")
         }
     }
-    check(ChatRule.fromPhone("chat.prefs.set", ["model": "a"]), "the model")
+    check(ChatRule.fromPhone("chat.prefs.set", ["model": "a"]), "the model"); check(!ChatRule.fromPhone("chat.prefs.set", ["searchFirst": "tavily"]), "but not who searches")
+    check(!ChatRule.fromPhone("chat.search.key", ["service": "firecrawl", "key": NSNull()]), "nor a key")
     for key in ["textSize", "voice", "language", "rate"] { check(!ChatRule.fromPhone("chat.prefs.set", [key: 15]), "a setting of the Mac: \(key)") }
 }
 

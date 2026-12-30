@@ -13,11 +13,11 @@ final class ChatCenter {
         var voice: ChatVoicing
         var request: ChatRequesting.Type
         var passage: ChatPassaging.Type
-        var finder: ChatFinding? = nil                          // nil: only oMLX searches
+        var finders: [ChatFinding] = []                         // none: only oMLX searches
     }
 
     let store: ChatStoring, omlx: ChatOmlx, asker: ChatAsking, reader: ChatReading, web: ChatFetching, voice: ChatVoicing
-    let request: ChatRequesting.Type, passage: ChatPassaging.Type, finder: ChatFinding?
+    let request: ChatRequesting.Type, passage: ChatPassaging.Type, finders: [ChatFinding]
 
     /// Uptime for lengths of time, `clock` for the times that are stored.
     var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
@@ -67,11 +67,11 @@ final class ChatCenter {
 
     init(_ parts: Parts) {
         (store, omlx, asker, reader) = (parts.store, parts.omlx, parts.asker, parts.reader)
-        (web, voice, request, passage, finder) = (parts.web, parts.voice, parts.request, parts.passage, parts.finder)
+        (web, voice, request, passage, finders) = (parts.web, parts.voice, parts.request, parts.passage, parts.finders)
         hadKey = parts.omlx.hasKey
         omlx.onChange = { [weak self] in self?.changed($0) }
         reader.onChange = { [weak self] in self?.changed($0) }
-        finder?.onChange = { [weak self] in self?.emit(.searchKey($0)) }
+        for finder in finders { finder.onChange = { [weak self] _ in if let self { emit(.searchKey(searchKeys)) } } }
         voice.onChange = { [weak self] in self?.emit(.voice($0)) }
         voice.onHeard = { [weak self] in self?.emit(.heard(chat: $0, text: $1, final: $2)) }
         voice.onLevel = { [weak self] in self?.emit(.level(chat: $0, level: $1)) }
@@ -160,7 +160,7 @@ final class ChatCenter {
             if !outlet.isPhone, let chat = showNext { showNext = nil; emit(.show(chat: chat)) }
         }
         let chats = store.chats.filter { !($0.window && $0.empty) || $0.id == outlet.chat }.map(info)
-        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), search: finder?.state ?? ChatSearchKey(saved: false), prefs: store.prefs,
+        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), search: searchKeys, prefs: store.prefs,
                          chats: chats, voice: voice.state, window: window).seen(by: place(outlet))
     }
 
@@ -320,19 +320,21 @@ final class ChatCenter {
         return omlx.hasKey
     }
 
-    /// nil takes the key of the search service away.
-    func setSearchKey(_ key: String?) throws -> ChatSearchKey {
-        guard let finder else { throw ChatError(.not_now) }
-        guard finder.setKey(key) else { throw ChatError(.no_space) }
-        emit(.searchKey(finder.state))
-        return finder.state
+    var searchKeys: ChatSearchKeys {
+        func state(_ service: ChatService) -> ChatSearchKey { finders.first { $0.service == service }?.state ?? ChatSearchKey() }
+        return ChatSearchKeys(tavily: state(.tavily), firecrawl: state(.firecrawl))
     }
 
-    /// Neither the key of oMLX nor the one of the search service: no text with one of them is stored, shown or searched for.
-    func withoutKey(_ text: String) -> String {
-        let text = omlx.withoutKey(text)
-        return finder?.withoutKey(text) ?? text
+    /// nil takes the key of this search service away.
+    func setSearchKey(_ key: String?, of service: ChatService?) throws -> ChatSearchKeys {
+        guard let finder = finders.first(where: { $0.service == service }) else { throw ChatError(.not_now) }
+        guard finder.setKey(key) else { throw ChatError(.no_space) }
+        emit(.searchKey(searchKeys))
+        return searchKeys
     }
+
+    /// Neither the key of oMLX nor one of a search service: no text with one of them is stored, shown or searched for.
+    func withoutKey(_ text: String) -> String { finders.reduce(omlx.withoutKey(text)) { $1.withoutKey($0) } }
 
     func setPrefs(_ edit: (inout ChatPrefs) -> Void) -> ChatPrefs {
         let old = store.prefs

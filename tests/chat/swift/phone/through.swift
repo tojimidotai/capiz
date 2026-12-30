@@ -78,7 +78,7 @@ import Foundation
     same((hello?["voice"] as? [String: Any])?["can"] as? String, "no", "no microphone")
     // The phone shows who searches the web. The key is entered on the Mac, and nothing of it comes here.
     check(hello?["search"] is [String: Any], "who searches")
-    world.center.emit(.searchKey(ChatSearchKey(saved: true, error: nil)))
+    world.center.emit(.searchKey(ChatSearchKeys(tavily: ChatSearchKey(saved: true))))
     let told = await phone.hear { $0.contains("\"searchKey\"") }
     check(told.contains("\"saved\":true"), "and hears of a change: \(told.suffix(300))")
     let chat = (await phone.call("chat.new")?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"

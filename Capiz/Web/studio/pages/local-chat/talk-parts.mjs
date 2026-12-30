@@ -64,6 +64,15 @@ export function dayOf({ day }, fmt) {
 const SITES = ['reddit.com', 'x.com', 'github.com', 'news.ycombinator.com', 'stackoverflow.com'];
 /** "on x.com": stands behind the words of a search that looked on this one site only, or ''. */
 export const onSite = (t, { site }) => (SITES.includes(site) ? t('talkOnSite', { site }) : '');
+/** The services that search with a key of the owner's own. */
+export const SERVICES = Object.freeze({ tavily: 'Tavily', firecrawl: 'Firecrawl' });
+/** Those with a key in the order in which Capiz asks them: [{ id, name, error }]. */
+export function servicesOf({ search, prefs }) {
+  const saved = Object.entries(SERVICES).map(([id, name]) => ({ id, name, ...search?.[id] })).filter((one) => one.saved);
+  return saved.sort((a, b) => (b.id === prefs?.searchFirst) - (a.id === prefs?.searchFirst));
+}
+/** "Tavily and Firecrawl": who was given the words of these searches (`step.by`), or '' for an old answer that does not know it. */
+export const whoSearched = (t, fmt, steps) => fmt.list([...new Set(steps.flatMap((step) => step.by ?? []))].map((id) => SERVICES[id] ?? t('talkSearchFree')));
 /** Motion is only for people who want it. */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('hs-reduced-motion');
 /** Keeps an element in the document only while there is something in it to see. */

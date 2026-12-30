@@ -37,12 +37,12 @@ import Foundation
     check((small["w"] as? Int ?? 9_999) <= ChatLimit.smallSide, "a small one for the page: \(small["w"] ?? "none")")
 
     // Keys, also Capiz's own, and what is hostile
-    try? Data("made-up".utf8).write(to: capiz.store.folder.appendingPathComponent("tavily.key"))
-    defer { try? FileManager.default.removeItem(at: capiz.store.folder.appendingPathComponent("tavily.key")) }
-    capiz.desk.files = [files.appendingPathComponent(".env"), files.appendingPathComponent("server.key"), capiz.code.folder.appendingPathComponent("omlx.key"), capiz.store.folder.appendingPathComponent("tavily.key"),
-                        capiz.code.folder.appendingPathComponent("prefs.json")]
+    let searchKeys = ["tavily.key", "firecrawl.key"].map { capiz.store.folder.appendingPathComponent($0) }
+    for file in searchKeys { try? Data("made-up".utf8).write(to: file) }
+    defer { for file in searchKeys { try? FileManager.default.removeItem(at: file) } }
+    capiz.desk.files = [files.appendingPathComponent(".env"), files.appendingPathComponent("server.key"), capiz.code.folder.appendingPathComponent("omlx.key"), capiz.code.folder.appendingPathComponent("prefs.json")] + searchKeys
     let count = capiz.store.files(chat).count, secrets = await capiz.ask("file.pick", ["chat": chat])
-    same((secrets["files"] as? [Any])?.count, 0, "no key is taken"); same((secrets["refused"] as? [Any])?.count, 5, "each one is named: \(secrets)")
+    same((secrets["files"] as? [Any])?.count, 0, "no key is taken"); same((secrets["refused"] as? [Any])?.count, 6, "each one is named: \(secrets)")
     same(capiz.store.files(chat).count, count, "nothing is stored")
     let bomb = await capiz.pick(["bomb.pdf"], in: chat).files.first?["id"] as? String ?? "?"
     await until(10) { capiz.store.files(chat).first { $0.id == bomb }?.state != .reading }

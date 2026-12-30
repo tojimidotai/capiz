@@ -62,7 +62,7 @@ final class ChatStore: ChatStoring {
 
     /// What a value of the file must be. The others are only texts.
     private static let prefsRules: [String: ChatField] = [
-        "thinking": .level, "textSize": .oneOf(ChatLimit.textSizes), "language": .languageOrEmpty, "voice": .code(.ascii(0...200)), "rate": .number(0...1)
+        "thinking": .level, "textSize": .oneOf(ChatLimit.textSizes), "language": .languageOrEmpty, "voice": .code(.ascii(0...200)), "rate": .number(0...1), "searchFirst": .service
     ]
 
     private func loadPrefs() {

@@ -21,8 +21,8 @@ export function createWorld(change = {}) {
     omlx: ready,
     ready,
     key: { saved: true },
-    search: { saved: false, error: null },
-    prefs: { model: MODEL, thinking: 'low', textSize: 15, language: 'en-US', voice: '', rate: 0.5 },
+    search: { tavily: { saved: false, error: null }, firecrawl: { saved: false, error: null } },
+    prefs: { model: MODEL, thinking: 'low', textSize: 15, language: 'en-US', voice: '', rate: 0.5, searchFirst: 'tavily' },
     voice: {
       can: 'yes', listening: null, language: 'en-US', languages: [{ id: 'en-US', state: 'ready' }, { id: 'de-DE', state: 'load' }, { id: 'uk-UA', state: 'no' }],
       reading: null, voices: [{ id: 'com.apple.voice.compact.en-US.Samantha', name: 'Samantha', language: 'en-US', good: false }, { id: 'com.apple.voice.premium.en-US.Ava', name: 'Ava', language: 'en-US', good: true }],

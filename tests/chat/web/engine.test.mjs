@@ -121,7 +121,7 @@ test('chat.hello fills the state, for the page and for a small window', async ()
   assert.equal(state.phase, 'ready');
   assert.equal(state.chats.length, 6);
   assert.deepEqual([state.omlx.state, state.key.saved, state.window, state.open], ['ready', true, null, null]);
-  assert.deepEqual(state.search, { saved: false, error: null });
+  assert.deepEqual(state.search.tavily, { saved: false, error: null });
   const small = await begin('window', { window: LEASE });
   assert.equal(small.state.window.chat, LEASE);
   assert.deepEqual(small.state.chats.map((chat) => chat.id), [LEASE]);
@@ -421,16 +421,21 @@ test('settings, model and key: the answer is in the state when the promise resol
 
 test('the key for the search service: the page learns whether there is one, and a small window can neither save nor remove it', async () => {
   const { act, state, target } = await begin('web');
-  await act.searchKey({ key: 'made-up-key-0000' });
-  assert.deepEqual(state.search, { saved: true, error: null });
-  target.__hsLocalChat.push({ v: 1, seq: 1e6, events: [{ t: 'searchKey', search: { saved: true, error: 'web_used' } }] });
-  await act.searchKey({ key: null });
-  assert.deepEqual(state.search, { saved: false, error: null });
+  const [none, saved] = [{ saved: false, error: null }, { saved: true, error: null }];
+  await act.searchKey({ service: 'firecrawl', key: 'made-up-key-0000' });
+  assert.deepEqual(state.search, { tavily: none, firecrawl: saved });
+  target.__hsLocalChat.push({ v: 1, seq: 1e6, events: [{ t: 'searchKey', search: { tavily: { saved: true, error: 'web_used' }, firecrawl: saved } }] });
+  await act.searchKey({ service: 'tavily', key: null });
+  assert.deepEqual(state.search, { tavily: none, firecrawl: saved });
+  await act.prefsSet({ searchFirst: 'firecrawl' });
+  assert.equal(state.prefs.searchFirst, 'firecrawl');
+  await assert.rejects(act.prefsSet({ searchFirst: 'free' }), { message: 'bad_request' });
+  await assert.rejects(act.searchKey({ key: 'made-up-key-0000' }), { message: 'bad_request' });
   assert.ok(!JSON.stringify(state).includes('made-up-key-0000'));
-  await assert.rejects(act.searchKey({ key: 'two words' }), { message: 'bad_request' });
+  await assert.rejects(act.searchKey({ service: 'tavily', key: 'two words' }), { message: 'bad_request' });
   const small = await begin('window', { window: LEASE });
-  assert.deepEqual(small.state.search, { saved: false, error: null });
-  await assert.rejects(small.act.searchKey({ key: null }), { message: 'bad_request' });
+  assert.deepEqual(small.state.search, { tavily: none, firecrawl: none });
+  await assert.rejects(small.act.searchKey({ service: 'tavily', key: null }), { message: 'bad_request' });
 });
 
 test('"Answer now" ends the searching, and the answer comes', async () => {

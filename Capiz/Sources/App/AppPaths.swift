@@ -158,7 +158,7 @@ enum AppPaths {
             let path = (root as NSString).appendingPathComponent(name)
             if lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR, st.st_uid == getuid(), (st.st_mode & 0o077) != 0 { chmod(path, 0o700) }
         }
-        let privateFiles = ["storage-local.json", "secrets.key", "logs/capiz.log", "logs/capiz.1.log", "code/omlx.key", "chat/tavily.key", "setup.json", "engines.json"]
+        let privateFiles = ["storage-local.json", "secrets.key", "logs/capiz.log", "logs/capiz.1.log", "code/omlx.key", "chat/tavily.key", "chat/firecrawl.key", "setup.json", "engines.json"]
         for name in privateFiles {
             let path = (root as NSString).appendingPathComponent(name)
             if lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_uid == getuid(), (st.st_mode & 0o077) != 0 { chmod(path, 0o600) }

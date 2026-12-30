@@ -86,6 +86,7 @@ enum ChatLimit {
     static let fetchBytes = 2 << 20, fetchSeconds = 15.0, redirects = 3
     static let asked = 20                                               // results the search service is asked for; the best `found` of them go to the model
     static let found = 10, sourceTitle = 200, snippet = 600             // of a list of results: strangers write it, so it can't be endless
+    static let passage = 1_500                                          // the same in a search on one site: its pages often can't be opened, and this is all there is
     static let hitBefore = 60, hitAfter = 120
 
     // Pictures of a page that was opened. `Offers`: so many are looked at to find the three, some are too small or can't be read
@@ -315,6 +316,7 @@ struct ChatPrefs: CodeShape {
     var language = ""                   // empty: the language of this Mac
     var voice = ""                      // empty: the one macOS picks for the language
     var rate = 0.5
+    var searchFirst = ChatService.tavily    // of the services with a key; the other one steps in
 }
 
 /// Tokens of the last answer, as oMLX counted them, of `max`.
@@ -364,6 +366,12 @@ struct ChatQuestion: CodeShape {
     var ver: ChatVersions
 }
 
+/// Who searches the web: a service with a key of the owner's own, or oMLX with its free search.
+enum ChatService: String, Codable, CaseIterable {
+    case tavily, firecrawl, free
+    static let keyed: [ChatService] = [.tavily, .firecrawl]
+}
+
 struct ChatStep: CodeShape {
     enum Kind: String, Codable, CaseIterable { case search, page }
     enum State: String, Codable, CaseIterable {
@@ -385,6 +393,7 @@ struct ChatStep: CodeShape {
     var state: State
     var found: [Int]? = nil             // search, when it is done
     var error: ChatErrorCode? = nil     // when it failed; a search without one was ended by the owner
+    var by: [ChatService]? = nil        // search, when it is over: everybody who was given the words, in this order
 }
 
 /// Pages of a file that were in the request of an answer. Only marks into these become links.
@@ -571,18 +580,19 @@ struct ChatLook: CodeShape {
 
 struct ChatWindowInfo: CodeShape { var chat: String; var front: Bool; var look: ChatLook }
 
-/// The search service with a key of the owner's own (`ChatFinding`). `error`: `web_key` or `web_used`, what it said last. Then the free search of oMLX is used.
+/// The key of the owner's own for one search service (`ChatFinding`). `error`: `web_key` or `web_used`, what the service said last. Then the others are asked.
 struct ChatSearchKey: CodeShape {
-    var saved: Bool
+    var saved = false
     @ChatNull var error: ChatErrorCode? = nil
 }
+struct ChatSearchKeys: CodeShape { var tavily = ChatSearchKey(); var firecrawl = ChatSearchKey() }
 
 struct ChatHello: CodeShape {
     var v = 1
     var seq: Int                        // of the last batch of this view
     var omlx: CodeOmlx
     var key: CodeKeyState
-    var search = ChatSearchKey(saved: false)
+    var search = ChatSearchKeys()
     var prefs: ChatPrefs
     var chats: [ChatInfo]               // the empty chat too; in a small window only its own one
     var voice: ChatVoiceState
@@ -645,7 +655,7 @@ struct ChatView: Equatable {
 enum ChatEvent {
     case omlx(CodeOmlx)
     case key(saved: Bool)
-    case searchKey(ChatSearchKey)
+    case searchKey(ChatSearchKeys)
     case prefs(ChatPrefs)
     case chat(ChatInfo)
     case chatGone(chat: String)
@@ -752,6 +762,7 @@ enum ChatField {
     case files, pasted, span, parts, vars, theme
 
     static let id = ChatField.code(.id), bool = ChatField.code(.bool), level = ChatField.code(.level)
+    static let service = ChatField.code(.word(ChatService.keyed.map(\.rawValue)))
     static func word<T: RawRepresentable & CaseIterable>(_: T.Type) -> ChatField where T.RawValue == String { .code(.word(T.allCases.map(\.rawValue))) }
     static func int(_ range: ClosedRange<Int>) -> ChatField { .code(.int(range)) }
 
@@ -908,13 +919,13 @@ struct ChatRule {
         "chat.web.page": ChatRule(needs: with(chat, ["n": .int(1...ChatLimit.sourcesPerChat)]), may: ["near": near], place: .both),
         "chat.web.picture": ChatRule(needs: with(chat, ["n": .int(1...ChatLimit.sourcesPerChat), "k": .int(1...ChatLimit.webPictures)]), place: .both),
         "chat.prefs.set": ChatRule(may: ["model": model, "thinking": .level, "textSize": .oneOf(ChatLimit.textSizes), "language": .languageOrEmpty,
-                                         "voice": .code(.ascii(0...200)), "rate": .number(0...1)], some: true),
+                                         "voice": .code(.ascii(0...200)), "rate": .number(0...1), "searchFirst": .service], some: true),
         "chat.omlx.find": ChatRule(place: .both),
         "chat.omlx.load": ChatRule(needs: ["model": model], gate: .click),
         "chat.omlx.open": ChatRule(gate: .click),
         "chat.key.set": ChatRule(needs: ["key": .code(.ascii(1...ChatLimit.key))], gate: .click),
-        // The key of the search service; null takes it away.
-        "chat.search.key": ChatRule(needs: ["key": .keyOrNull], gate: .click),
+        // The key of a search service; null takes it away.
+        "chat.search.key": ChatRule(needs: ["service": .service, "key": .keyOrNull], gate: .click),
         "chat.voice.listen": ChatRule(needs: chat, gate: .click, place: .both),
         "chat.voice.stop": ChatRule(place: .both),
         "chat.voice.load": ChatRule(needs: ["language": .language], gate: .click),
@@ -1058,7 +1069,7 @@ struct ChatMessage: CodeShape {
 // How the real ones are made, so that they can be put together by somebody else (`joined.sh`, `AppDelegate.setUpChat`):
 //   ChatOmlxLink(omlx: OmlxFinding, store: CodeStore, saveKey: (String) -> Bool), told by `link.changed(_: CodeOmlx)`     ChatClient(omlx: ChatOmlx)
 //   ChatStore(data: URL, withoutKey: (String) -> String)     ChatDocs(store: ChatStoring, runner: CodeRunning, app: URL)     ChatWeb(places: .internet, reader: ChatReading)
-//   ChatVoice()     ChatTavily(data: URL, place: .tavily)     ChatCenter(ChatCenter.Parts(store:omlx:asker:reader:web:voice:request:passage:finder:))     ChatBridge(center: ChatCenter, desk: ChatDesk)
+//   ChatVoice()     ChatSearcher(data: URL, place: ChatSearcher.Place)     ChatCenter(ChatCenter.Parts(store:omlx:asker:reader:web:voice:request:passage:finders:))     ChatBridge(center: ChatCenter, desk: ChatDesk)
 
 /// Where a request may go. There is no third place.
 enum ChatPath: String, CaseIterable {
@@ -1129,11 +1140,14 @@ enum ChatPiece: Equatable {
 /// One line of a list of results. `day`: "2026-11-03", when it was published.
 struct ChatFound: Equatable { var url: String; var title: String; var snippet: String; var day: String? = nil }
 
-/// The search service of the owner, with a key of their own (`ChatTavily`). Without a key oMLX searches (`ChatAsking.search`).
+/// A search service with a key of the owner's own (`ChatSearcher`). Without a key for any of them oMLX searches (`ChatAsking.search`).
 protocol ChatFinding: AnyObject {
+    var service: ChatService { get }
     var state: ChatSearchKey { get }
     /// `state` is another one. On the main thread.
     var onChange: ((ChatSearchKey) -> Void)? { get set }
+    /// It has refused the key a short time ago: `search` would fail with that again, and send nothing. Main thread only.
+    var rests: Bool { get }
     /// `chat.search.key`, after the click; nil: remove it. False: it could not be stored (`no_space`).
     func setKey(_ key: String?) -> Bool
     /// As `ChatAsking.search`: the words have passed the wall and go out exactly as given. Fails with `web_key`, `web_used`, `web_busy`, `web_none`, `offline`.

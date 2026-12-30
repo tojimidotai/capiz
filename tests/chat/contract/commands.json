@@ -1,7 +1,7 @@
 {
   "chat.hello": {"from": "both", "gate": "none", "examples": [
-    {"with": {}, "answer": {"v": 1, "seq": 41, "omlx": "=Omlx", "key": {"saved": true}, "search": {"saved": true, "error": null}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": null}},
-    {"with": {}, "answer": {"v": 1, "seq": 3, "omlx": "=Omlx", "key": {"saved": true}, "search": {"saved": true, "error": null}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": {"chat": "c-5d1e0a7b", "front": false, "look": {"theme": "studio", "mode": "dark", "effective": "dark", "vars": {"--hermes-accent": "#7c5cff"}}}}, "only": "window"}
+    {"with": {}, "answer": {"v": 1, "seq": 41, "omlx": "=Omlx", "key": {"saved": true}, "search": {"tavily": {"saved": true, "error": null}, "firecrawl": {"saved": false, "error": null}}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": null}},
+    {"with": {}, "answer": {"v": 1, "seq": 3, "omlx": "=Omlx", "key": {"saved": true}, "search": {"tavily": {"saved": true, "error": null}, "firecrawl": {"saved": false, "error": null}}, "prefs": "=Prefs", "chats": ["=Chat"], "voice": "=Voice", "window": {"chat": "c-5d1e0a7b", "front": false, "look": {"theme": "studio", "mode": "dark", "effective": "dark", "vars": {"--hermes-accent": "#7c5cff"}}}}, "only": "window"}
   ]},
   "chat.open": {"from": "both", "gate": "none", "examples": [
     {"with": {"chat": "c-5d1e0a7b", "message": "m-31"}, "answer": "=Snapshot"},
@@ -105,7 +105,7 @@
   ]},
   "chat.prefs.set": {"from": "main", "gate": "none", "examples": [
     {"with": {"textSize": 17}, "answer": "=Prefs"},
-    {"with": {"model": "Demo-24B-4bit", "thinking": "high", "language": "", "voice": "", "rate": 1}, "answer": "=Prefs/1"}
+    {"with": {"model": "Demo-24B-4bit", "thinking": "high", "language": "", "voice": "", "rate": 1, "searchFirst": "firecrawl"}, "answer": "=Prefs/1"}
   ]},
   "chat.omlx.find": {"from": "both", "gate": "none", "examples": [
     {"with": {}, "answer": "=Omlx"},
@@ -121,8 +121,8 @@
     {"with": {"key": "example-key-0000"}, "answer": {"saved": true}}
   ]},
   "chat.search.key": {"from": "main", "gate": "click", "examples": [
-    {"with": {"key": "example-key-0000"}, "answer": {"saved": true, "error": null}},
-    {"with": {"key": null}, "answer": {"saved": false, "error": null}}
+    {"with": {"service": "tavily", "key": "example-key-0000"}, "answer": {"tavily": {"saved": true, "error": null}, "firecrawl": {"saved": false, "error": null}}},
+    {"with": {"service": "firecrawl", "key": null}, "answer": {"tavily": {"saved": true, "error": null}, "firecrawl": {"saved": false, "error": null}}}
   ]},
   "chat.voice.listen": {"from": "both", "gate": "click", "examples": [
     {"with": {"chat": "c-5d1e0a7b"}, "answer": "=Voice"}

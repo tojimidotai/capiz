@@ -534,61 +534,71 @@ describe('the menus', { skip, concurrency: 4 }, () => {
     assert.deepEqual([seen.gone, seen.call, seen.ready, seen.closed, seen.left], ['', [['key.set', { key: 'example-key-0000' }]], 'oMLX is ready', true, false]);
   });
 
-  test('the key for the web search: who searches, where the words go, saved and removed with a click, never shown again', async () => {
+  test('the keys for the web search: who searches, where the words go, saved and removed with a click, never shown again', async () => {
     const seen = await look('web', `await go('menus', { menu: 'model', at: model }); await settle();
-      const short = () => $('.hs-lc-menus-web').textContent;
-      const out = { short: short() };
+      const out = { short: $('.hs-lc-menus-web').textContent };
       $('.hs-lc-menus-web button').click(); await settle();
       const card = $('.hs-lc-menus-setup');
-      const field = card.querySelector('input');
-      const [done, save, other, remove] = card.querySelectorAll('.hs-lc-menus-buttons button');
+      const [tavily, firecrawl] = ['tavily', 'firecrawl'].map((id) => card.querySelector('[data-service="' + id + '"]'));
       const now = () => card.querySelector('[role="status"]').textContent;
-      const words = () => [...card.querySelectorAll('p')].filter((entry) => entry.checkVisibility()).map((entry) => entry.textContent);
-      const seen = () => [card.dataset.picture, field.checkVisibility(), ...[done, save, other, remove].filter((entry) => entry.checkVisibility()).map((entry) => entry.textContent)];
-      const calls = () => sent().filter(([command]) => command === 'search.key');
-      Object.assign(out, { field: [field.type, field.autocomplete, document.activeElement === field], free: now(), where: card.textContent, buttons: [save.textContent, save.hidden, remove.textContent, remove.hidden] });
-      save.click(); await settle();
-      out.empty = $('.hs-k-field-error').textContent;
+      const shownIn = (el, what) => [...el.querySelectorAll(what)].filter((entry) => entry.checkVisibility());
+      const seen = (el) => [el.querySelector('span').textContent, ...shownIn(el, 'button').map((entry) => entry.textContent)];
+      const press = (el, words) => shownIn(el, 'button').find((entry) => entry.textContent === words).click();
+      const focused = () => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent;
+      const calls = () => sent().filter(([command]) => ['search.key', 'prefs.set'].includes(command));
+      const none = { saved: false, error: null }, saved = { saved: true, error: null };
+      const says = async (search) => { demo.bridge.emit([{ t: 'searchKey', search }]); await settle(); };
+      Object.assign(out, { free: now(), first: [seen(tavily), seen(firecrawl)], choice: shownIn(card, '[role="radio"]').length, fields: shownIn(card, 'input').length, at: focused(), picture: card.dataset.picture });
+      press(tavily, 'Add key'); await settle();
+      const field = shownIn(card, 'input')[0], save = shownIn(tavily, 'button').find((entry) => entry.textContent === 'Save');
+      out.field = [field.type, field.autocomplete, document.activeElement === field, shownIn(card, 'input').length]; out.where = shownIn(tavily, 'p').map((entry) => entry.textContent); out.form = seen(tavily);
+      save.click(); await settle(); out.empty = tavily.querySelector('.hs-k-field-error').textContent;
       field.value = 'example-key-0000'; field.focus();
-      await demoPress('Enter'); await settle();
-      out.enter = [document.activeElement === save, calls().length];
+      await demoPress('Enter'); await settle(); out.enter = [document.activeElement === save, calls().length];
       // What Capiz says in the meantime does not take away what is being typed.
-      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_key' } }]); await settle();
-      out.refused = [now(), field.value];
+      await says({ tavily: none, firecrawl: none }); out.typed = [field.value, field.checkVisibility()];
       save.click(); out.gone = field.value; await settle();
-      Object.assign(out, { saved: now(), left: document.documentElement.innerHTML.includes('example-key-0000') || JSON.stringify(engine.state).includes('example-key-0000'), remove: remove.hidden, view: seen(), words: words(), onDone: document.activeElement === done });
-      other.click(); await settle(); out.other = [...seen(), document.activeElement === field];
-      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: null } }]); await settle(); out.stays = seen()[1];
-      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_used' } }]); await settle();
-      out.used = now();
-      remove.focus(); remove.click(); await settle();
-      Object.assign(out, { removed: [now(), remove.hidden, document.activeElement === field], calls: calls() });
-      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: null } }]); await settle();
-      done.click(); await settle();
+      const clean = () => !document.documentElement.innerHTML.includes('example-key-0000') && !JSON.stringify(engine.state).includes('example-key-0000');
+      Object.assign(out, { one: now(), clean: clean(), row: seen(tavily), onDone: focused(), words: shownIn(card, 'p').map((entry) => entry.textContent), ready: card.dataset.picture });
+      press(firecrawl, 'Add key'); await settle(); const other = shownIn(card, 'input')[0]; out.own = [other === field, shownIn(firecrawl, 'p')[0].textContent];
+      press(firecrawl, 'Cancel'); await settle(); out.cancel = [seen(firecrawl), focused()];
+      press(firecrawl, 'Add key'); other.value = 'example-key-0000'; press(firecrawl, 'Save'); await settle();
+      const choices = () => shownIn(card, '[role="radio"]').map((entry) => [entry.textContent.trim(), entry.getAttribute('aria-checked')]);
+      Object.assign(out, { both: now(), choices: choices(), help: shownIn(card, '.hs-lc-menus-note').map((entry) => entry.textContent) });
+      shownIn(card, '[role="radio"]')[1].click(); await settle(); out.turned = [now(), choices().map(([, on]) => on)];
+      await says({ tavily: saved, firecrawl: { saved: true, error: 'web_used' } }); out.used = [now(), seen(firecrawl), card.dataset.picture];
+      await says({ tavily: { saved: true, error: 'web_key' }, firecrawl: { saved: true, error: 'web_used' } }); out.none = [now(), seen(tavily)[0], card.dataset.picture];
+      await says({ tavily: saved, firecrawl: saved });
+      const remove = shownIn(firecrawl, 'button').find((entry) => entry.textContent === 'Remove'); remove.focus(); remove.click(); await settle();
+      Object.assign(out, { removed: [now(), seen(firecrawl), focused(), shownIn(card, '[role="radio"]').length], calls: calls(), clean2: clean() });
+      shownIn(card, 'button').find((entry) => entry.textContent === 'Done').click(); await settle();
       return { ...out, closed: !$('.hs-lc-menus-setup') };`);
     assert.match(seen.short, /^Web search\s*Free search\s*Set up$/);
-    assert.deepEqual([seen.field, seen.buttons], [['password', 'new-password', true], ['Save', false, 'Remove', true]]);
     assert.match(seen.free, /free search/);
-    assert.match(seen.where, /your search words go to Tavily, and Tavily may keep them\. 1,000 searches a month are free at tavily\.com\./);
+    assert.deepEqual([seen.first, seen.choice, seen.fields, seen.at, seen.picture], [[['1,000 free searches a month', 'Add key'], ['500 free searches a month', 'Add key']], 0, 0, 'Add key: Tavily', 'key']);
+    assert.deepEqual([seen.field, seen.form], [['password', 'new-password', true, 1], ['1,000 free searches a month', 'Save', 'Cancel']]);
+    assert.equal(seen.where[0], 'You get a key at tavily.com. Then your search words go to Tavily, and Tavily may keep them.');
     assert.ok(seen.empty.startsWith('Please enter the key.'));
-    assert.deepEqual([seen.enter, seen.refused], [[true, 0], ['The search service does not accept your key. Until you enter another one, Capiz uses the free search.', 'example-key-0000']]);
-    assert.deepEqual([seen.gone, seen.saved, seen.left, seen.remove], ['', 'Your key is saved. Capiz searches with Tavily.', false, false]);
-    // A saved key is plain to see: no empty field that asks for it again.
-    assert.deepEqual(seen.words, ['Your key is saved. Capiz searches with Tavily.'], 'and no more words than that');
-    assert.deepEqual([seen.view, seen.onDone], [['ready', false, 'Done', 'Use another key', 'Remove'], true]);
-    assert.deepEqual([seen.other, seen.stays, seen.closed], [['key', true, 'Save', 'Remove', true], true, true]);
-    assert.match(seen.used, /used up.+tries your key again in a few hours at the earliest\.$/);
-    assert.deepEqual([seen.removed, seen.calls], [[seen.free, true, true], [['search.key', { key: 'example-key-0000' }], ['search.key', { key: null }]]]);
+    assert.deepEqual([seen.enter, seen.typed, seen.gone, seen.clean, seen.clean2], [[true, 0], ['example-key-0000', true], '', true, true]);
+    // A saved key is plain to see: no empty field that asks for it again, and no more words than that.
+    assert.deepEqual([seen.one, seen.words, seen.row, seen.onDone, seen.ready], ['Your key is saved. Capiz searches with Tavily.', ['Your key is saved. Capiz searches with Tavily.'], ['Key saved', 'Change', 'Remove'], 'Done', 'ready']);
+    assert.deepEqual([seen.own, seen.cancel], [[false, 'You get a key at firecrawl.dev. Then your search words go to Firecrawl, and Firecrawl may keep them.'], [['500 free searches a month', 'Add key'], 'Add key: Firecrawl']]);
+    assert.deepEqual([seen.both, seen.choices, seen.help], ['Your keys are saved. Capiz searches with Tavily, then with Firecrawl.', [['Tavily', 'true'], ['Firecrawl', 'false']], ['The other one steps in if the first finds nothing, fails or is used up.']]);
+    assert.deepEqual(seen.turned, ['Your keys are saved. Capiz searches with Firecrawl, then with Tavily.', ['false', 'true']]);
+    assert.deepEqual([seen.used, seen.none], [['Your key is saved. Capiz searches with Tavily.', ['Used up for now', 'Change', 'Remove'], 'ready'], [seen.free, 'Key not accepted', 'key']]);
+    assert.deepEqual([seen.removed, seen.closed], [['Your key is saved. Capiz searches with Tavily.', ['500 free searches a month', 'Add key'], 'Add key: Firecrawl', 0], true]);
+    assert.deepEqual(seen.calls, [['search.key', { service: 'tavily', key: 'example-key-0000' }], ['search.key', { service: 'firecrawl', key: 'example-key-0000' }], ['prefs.set', { searchFirst: 'firecrawl' }], ['search.key', { service: 'firecrawl', key: null }]]);
   });
 
-  test('the line "Web search" says in a few words what is wrong, and is not there with an engine that never searches', async () => {
+  test('the line "Web search" says in a few words who searches and what is wrong, and is not there with an engine that never searches', async () => {
     const seen = await look('web', `const out = [];
-      for (const search of [{ saved: true, error: null }, { saved: true, error: 'web_key' }, { saved: true, error: 'web_used' }]) { demo.bridge.emit([{ t: 'searchKey', search }]); await go('menus', { menu: 'model', at: model }); await settle(); out.push($('.hs-lc-menus-web span').textContent); views.menus.hide(); await settle(); }
+      const none = { saved: false, error: null }, good = { saved: true, error: null }, used = { saved: true, error: 'web_used' }, bad = { saved: true, error: 'web_key' };
+      for (const [tavily, firecrawl] of [[good, none], [none, good], [good, good], [used, good], [bad, used]]) { demo.bridge.emit([{ t: 'searchKey', search: { tavily, firecrawl } }]); await go('menus', { menu: 'model', at: model }); await settle(); out.push([$('.hs-lc-menus-web span').textContent, ...$$('.hs-lc-menus-web p').map((entry) => entry.textContent)].join(' / ')); views.menus.hide(); await settle(); }
       demo.bridge.emit([{ t: 'omlx', omlx: { ...engine.state.omlx, other: true } }]); await settle();
       await go('menus', { menu: 'model', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus')), Boolean($('.hs-lc-menus-web'))); views.menus.hide(); await settle();
       await go('menus', { menu: 'search', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus-setup')));
       return out;`);
-    assert.deepEqual(seen, ['Tavily', 'Key not accepted', 'Used up for now', true, false, false]);
+    assert.deepEqual(seen, ['Tavily', 'Firecrawl', 'Tavily, then Firecrawl', 'Firecrawl / Tavily: used up for now', 'Free search / Tavily: key not accepted / Firecrawl: used up for now', true, false, false]);
   });
 
   test('without oMLX: what is missing, one step that helps, and back in Capiz it looks again by itself', async () => {
@@ -615,7 +625,8 @@ describe('names, focus, contrast and room', { skip, concurrency: 5 }, () => {
     find: ['find,side', ''], list: ['long,side', ''], temporary: ['temporary,side', ''],
     side: ['file,side', `${MARKS} await go('side', { mark: m[1], near: 'three months rent' });`], source: ['web', `${MARKS} await go('side', { mark: m.at(-1) });`],
     model: ['full', "await go('menus', { menu: 'model', at: model });"], load: ['unloaded', "await go('menus', { menu: 'model', at: model });"], key: ['key', "await go('menus', { menu: 'setup', at: model });"], missing: ['omlx-missing', "await go('menus', { menu: 'setup', at: model });"],
-    search: ['search-none', "await go('menus', { menu: 'search', at: model });"], searchkey: ['web', "demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_key' } }]); await go('menus', { menu: 'search', at: model });"],
+    search: ['search-none', "await go('menus', { menu: 'search', at: model });"], searchkey: ['web', "demo.bridge.emit([{ t: 'searchKey', search: { tavily: { saved: true, error: 'web_key' }, firecrawl: { saved: true, error: null } } }]); await go('menus', { menu: 'search', at: model });"],
+    searchform: ['web', "await go('menus', { menu: 'search', at: model }); await settle(); $('.hs-lc-menus-services button').click();"],
   };
   // The ring of the kit's search field is on the field around the input, where the audit does not look (kit.css, .hs-k-search:focus-within).
   const wrongs = (result) => JSON.parse(result).wrong.filter((entry) => !entry.startsWith("focus can't be seen: input.hs-k-search-input"));

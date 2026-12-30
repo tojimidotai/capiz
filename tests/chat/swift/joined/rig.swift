@@ -33,9 +33,9 @@ enum Mac {
     /// Of everything that this test started.
     static var ports = Set<Int>()
     static var places: OmlxClient.Places { .init(app: { app }, installed: { true }, standardPort: port) }
-    /// The search service. Port 1: nobody is there.
+    /// The search services: one stand-in plays both. Port 1: nobody is there.
     static var search = 1
-    static var service: ChatTavily.Place { .init(url: URL(string: "http://127.0.0.1:\(search)/search")!) }
+    static var services: [ChatSearcher.Place] { ChatSearcher.Place.real.map { .init(service: $0.service, url: URL(string: "http://127.0.0.1:\(search)\($0.url.path)")!) } }
 }
 
 /// An answer that is written here instead of in `scenes`.
@@ -76,15 +76,15 @@ extension StandIn {
         try! FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let code = CodeStore(data: data), omlx = OmlxClient(store: code, places: Mac.places)
         let link = ChatOmlxLink(omlx: omlx, store: code, saveKey: { code.setKey($0) }, places: Mac.places), client = ChatClient(omlx: link)
-        let finder = ChatTavily(data: data, place: Mac.service)
-        store = ChatStore(data: data, withoutKey: { finder.withoutKey(link.withoutKey($0)) })
+        let finders = Mac.services.map { ChatSearcher(data: data, place: $0) }
+        store = ChatStore(data: data, withoutKey: { finders.reduce(link.withoutKey($0)) { $1.withoutKey($0) } })
         docs = ChatDocs(store: store, runner: CodeRunner(), app: URL(fileURLWithPath: CommandLine.arguments[0]))
         let certificate = web.flatMap { SecCertificateCreateWithData(nil, (try! Data(contentsOf: URL(fileURLWithPath: $0.first["cert"] as! String))) as CFData) }
         let mac = ChatAddress("127.0.0.1")!
         let internet = ChatWeb.Places(resolve: { $0 == "home.example" ? [ChatAddress("192.168.1.5")!] : $0.hasSuffix(".example") ? [mac] : [] }, own: { [ChatNet("192.168.1.20/24")] },
                                       isPublic: { $0 == mac || ChatAddress.isPublic($0, own: $1) }, port: UInt16(web?.port ?? 1), anchor: certificate, seconds: 8)
         center = ChatCenter(.init(store: store, omlx: link, asker: client, reader: docs, web: ChatWeb(places: internet, reader: docs), voice: voice,
-                                  request: ChatRequest.self, passage: ChatPassage.self, finder: finder))
+                                  request: ChatRequest.self, passage: ChatPassage.self, finders: finders))
         bridge = ChatBridge(center: center, desk: desk)
         bridge.page = main.outlet
         var show: () -> Void = {}

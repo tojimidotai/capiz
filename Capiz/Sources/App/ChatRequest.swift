@@ -48,7 +48,7 @@ enum ChatRequest: ChatRequesting {
     static func results(_ sources: [ChatSource], left: ChatLeft) -> String {
         let list = sources.map { source -> [String: Any] in
             var one: [String: Any] = ["source": source.n, "site": ChatWords.name(source.site), "address": address(source), "title": ChatWords.name(source.title, ChatLimit.sourceTitle),
-                                      "text": ChatWords.name(source.snippet, ChatLimit.snippet)]
+                                      "text": ChatWords.name(source.snippet, ChatLimit.passage)]
             one["day"] = day(source)
             // Only this one is said. "Known" would sound like "right".
             if !ChatSites.isKnown(source.site) { one["unknown_site"] = true }

@@ -1,22 +1,27 @@
 import Foundation
 
-/// The search service of the owner: Tavily, with a key of their own. Without a key nothing here is asked, and oMLX searches (`ChatClient.search`).
-/// The words have passed `ChatWall` before they get here. The service learns them, the key and the address of this internet connection, nothing else about the
+/// A search service with a key of the owner's own: Tavily or Firecrawl. Without a key nothing here is asked, and oMLX searches (`ChatClient.search`).
+/// The words have passed `ChatWall` before they get here. The service learns them, its key and the address of this internet connection, nothing else about the
 /// owner or this Mac. The key stands in one file and in the header of this one request: it is read again each time and not kept, and no log, error or event gets it.
-final class ChatTavily: ChatFinding {
-    /// Where the service is. The app only ever uses `.tavily`. A test, and a dev run that a driver started, give a stand-in on this Mac.
+/// Each service has its own object and never hears of the other one.
+final class ChatSearcher: ChatFinding {
+    /// Which service, and where it is. The app only ever uses `real`. A test, and a dev run that a driver started, give a stand-in on this Mac.
     struct Place {
+        var service: ChatService
         var url: URL
-        static let tavily = Place(url: URL(string: "https://api.tavily.com/search")!)
+        static let real = [Place(service: .tavily, url: URL(string: "https://api.tavily.com/search")!),
+                           Place(service: .firecrawl, url: URL(string: "https://api.firecrawl.dev/v2/search")!)]
     }
 
     private let folder: URL, place: Place
+    var service: ChatService { place.service }
     private static let seconds = 20.0, answerBytes = 4 << 20
     var onChange: ((ChatSearchKey) -> Void)?
     /// What the service said last about the key. Main thread only.
     private var error: ChatErrorCode?
     /// Until then nobody asks it: the answer would be the same, and the words would be told for nothing. Main thread only.
-    private var rests = Date.distantPast
+    private var until = Date.distantPast
+    var rests: Bool { error != nil && until > Date() }
     private static let restSeconds = 6.0 * 3_600
 
     /// `data` is the data folder of this copy of Capiz.
@@ -27,7 +32,7 @@ final class ChatTavily: ChatFinding {
 
     // MARK: - The key
 
-    private var keyFile: URL { folder.appendingPathComponent("tavily.key") }
+    private var keyFile: URL { folder.appendingPathComponent("\(service.rawValue).key") }
 
     /// One line without blanks, anything else is no key. Any thread.
     private var key: String? {
@@ -49,7 +54,7 @@ final class ChatTavily: ChatFinding {
             CodeDisk.removeLeftover(keyFile)
             guard unlink(keyFile.path) == 0 || errno == ENOENT else { return false }
         }
-        (error, rests) = (nil, .distantPast)
+        (error, until) = (nil, .distantPast)
         if state != before { onChange?(state) }
         return true
     }
@@ -58,7 +63,7 @@ final class ChatTavily: ChatFinding {
     @MainActor private func note(_ new: ChatErrorCode?, about used: String) {
         guard key == used else { return }
         // Most likely it is the same in an hour. But a new month begins sometime, and a refusal can come from something on the way.
-        rests = new == .web_key || new == .web_used ? Date().addingTimeInterval(ChatTavily.restSeconds) : .distantPast
+        until = new == .web_key || new == .web_used ? Date().addingTimeInterval(ChatSearcher.restSeconds) : .distantPast
         guard error != new else { return }
         error = new
         onChange?(state)
@@ -74,25 +79,32 @@ final class ChatTavily: ChatFinding {
         // As in `ChatClient.search`: the caller has done this, and here is the last place before the words leave this Mac.
         guard !words.isEmpty, words == ChatText.words(words), let key, !Task.isCancelled, let request = request(words, site, key) else { return .failure(ChatError(.web_none)) }
         // `local`: never through a proxy, which would learn that this Mac searches there, and with a certificate of its own also the words and the key.
-        let answer = await CodeWeb.ask(request, seconds: ChatTavily.seconds, local: true, limit: ChatTavily.answerBytes)
+        let answer = await CodeWeb.ask(request, seconds: ChatSearcher.seconds, local: true, limit: ChatSearcher.answerBytes)
         guard !Task.isCancelled else { return .failure(ChatError(.web_none)) }
         switch answer {
         case .failure(let miss): return .failure(ChatError(miss == .silent ? .web_none : .offline))
         case .success(let answer):
             switch answer.status {
             case 200:
-                guard let found = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any], let list = found["results"] as? [Any] else { return .failure(ChatError(.web_none)) }
+                guard let found = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any], let list = list(found) else { return .failure(ChatError(.web_none)) }
                 await note(nil, about: key)
-                return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: "content", most: ChatLimit.asked) { ChatClient.without(key, in: $0) })
+                return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: service == .tavily ? "content" : "description",
+                                                size: site == nil ? ChatLimit.snippet : ChatLimit.passage, most: ChatLimit.asked) { ChatClient.without(key, in: $0) })
             case 401, 403: return await refused(.web_key, key)
-            case 432, 433: return await refused(.web_used, key)          // the plan of the owner, and what they allowed beyond it
+            case 402, 432, 433: return await refused(.web_used, key)     // the plan of the owner, and what they allowed beyond it
             case 429: return .failure(ChatError(.web_busy))
             default: return .failure(ChatError(.web_none))               // also a redirect: nobody follows it with the key
             }
         }
     }
 
-    @MainActor private func resting() -> ChatErrorCode? { rests > Date() ? error : nil }
+    private func list(_ answer: [String: Any]) -> [Any]? {
+        if service == .tavily { return answer["results"] as? [Any] }
+        guard CodeField.bool(answer["success"] ?? false) == true, let data = answer["data"] as? [String: Any] else { return nil }
+        return (data["web"] ?? [Any]()) as? [Any]                       // no "web" at all: it found nothing
+    }
+
+    @MainActor private func resting() -> ChatErrorCode? { rests ? error : nil }
 
     private func refused(_ code: ChatErrorCode, _ key: String) async -> Result<[ChatFound], ChatError> {
         await note(code, about: key)
@@ -100,11 +112,17 @@ final class ChatTavily: ChatFinding {
     }
 
     private func request(_ words: String, _ site: ChatSite?, _ key: String) -> URLRequest? {
-        var body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.asked, "topic": "general", "include_published_date": true,
-                                   "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false,
-                                   "safe_search": true]
-        // `prefer`: the service looks at these sites as well as at the rest of the web. Without it nothing else would be found.
-        if let site { body["include_domains"] = [site.rawValue] } else { (body["include_domains"], body["include_domains_mode"]) = (ChatSites.known, "prefer") }
+        var body: [String: Any]
+        if service == .tavily {
+            body = ["query": words, "search_depth": "basic", "max_results": ChatLimit.asked, "topic": "general", "include_published_date": true,
+                    "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false, "safe_search": true]
+            // `prefer`: the service looks at these sites as well as at the rest of the web. Without it nothing else would be found.
+            if let site { body["include_domains"] = [site.rawValue] } else { (body["include_domains"], body["include_domains_mode"]) = (ChatSites.known, "prefer") }
+        } else {
+            // Ten results cost the owner the same as one, eleven twice as much. It knows no "prefer", so the known sites come first only in the list.
+            body = ["query": words, "limit": ChatLimit.found, "sources": ["web"], "safe": true]
+            if let site { body["includeDomains"] = [site.rawValue] }
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys) else { return nil }
         var request = URLRequest(url: place.url)
         request.httpMethod = "POST"

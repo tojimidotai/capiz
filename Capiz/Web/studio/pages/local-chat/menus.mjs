@@ -2,8 +2,8 @@
 // the kit's popovers, moved so that they stand on the edge of the composer and never cover what is being typed.
 import { SIZES, levelsOf, tell } from './around.mjs';
 import { shortName } from './marks.mjs';
-import { createSearch, createSetup, pictureOf, searchWords } from './menus-setup.mjs';
-import { modelName, otherName, wordsOf } from './talk-parts.mjs';
+import { createSearch, createSetup, pictureOf, searchTrouble, searchWords } from './menus-setup.mjs';
+import { modelName, otherName, servicesOf, wordsOf } from './talk-parts.mjs';
 
 const GAP = 7;
 const EDGE = 8;
@@ -183,12 +183,13 @@ export function create(parts) {
   const canSearch = () => searches() && !parts.phone;
   function web() {
     if (!searches()) return null;
-    const words = h('span', { text: searchWords(t, state.search) });
-    if (parts.phone) return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words), note(t('menusSearchMac')));
-    const label = t(state.search.saved ? 'menusSearchChange' : 'menusSearchSet');
+    const words = h('span', { text: searchWords(t, state) });
+    const wrong = searchTrouble(t, state).map(note);
+    if (parts.phone) return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words), ...wrong, note(t('menusSearchMac')));
+    const label = t(servicesOf(state).length ? 'menusSearchChange' : 'menusSearchSet');
     const button = kit.button({ label, size: 'small', ariaLabel: `${label}: ${t('menusSearch')}`, onClick: () => show({ menu: 'search', at: now.at }) });
     button.el.dataset.key = 'search';
-    return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words, button.el));
+    return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words, button.el), ...wrong);
   }
 
   // ---------- letters, details ----------
@@ -269,7 +270,7 @@ export function create(parts) {
     draw(_state, note) {
       listen(true);
       if (!now) return;
-      if (now.redraw) { if (note.has('omlx', 'key', 'search')) now.redraw(); return; }
+      if (now.redraw) { if (note.has('omlx', 'key', 'search', 'prefs')) now.redraw(); return; }
       if (note.has('prefs', 'open', 'chat', 'files', 'room', 'search')) redraw(); else if (note.has('omlx')) news();
     },
     escape() { if (!now) return false; now.handle.close('escape'); return true; },
