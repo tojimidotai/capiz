@@ -127,10 +127,11 @@ export function createSearch(parts, { changed, done }) {
   const close = kit.button({ label: t('menusDone'), kind: 'primary', onClick: done });
   const other = kit.button({ label: t('menusSearchOther'), onClick: () => { another = true; draw(); key.field.focus({ preventScroll: true }); } });
   const remove = kit.button({ label: t('menusSearchRemove'), onClick: (_event, me) => { void attempt.ask(me, act.searchKey({ key: null })).then((done) => { if (done) land(); }); } });
+  const where = line(h, t('menusSearchWhere'));
   const sign = h('span', { class: 'hs-lc-menus-sign', attrs: { 'aria-hidden': 'true' } });
   const el = h('div', { class: 'hs-lc-menus-setup' },
     h('header', null, sign, h('h2', { tabIndex: -1, text: t('menusSearch') })),
-    h('div', { class: 'hs-lc-menus-body' }, now, line(h, t('menusSearchWhere')), key.el, row(h, close, key.save, other, remove), attempt.problem));
+    h('div', { class: 'hs-lc-menus-body' }, now, where, key.el, row(h, close, key.save, other, remove), attempt.problem));
   /** Only what Capiz says about the key changes: what is being typed stays. */
   function draw() {
     const { saved, error } = state.search;
@@ -139,7 +140,7 @@ export function createSearch(parts, { changed, done }) {
     if (now.textContent !== text) now.textContent = text;
     now.classList.toggle('hs-lc-menus-problem', Boolean(error));
     if (el.dataset.picture !== picture) { el.dataset.picture = picture; sign.replaceChildren(kit.icon(form ? 'globe' : 'check', { size: 18 })); }
-    key.el.hidden = key.save.el.hidden = !form;
+    where.hidden = key.el.hidden = key.save.el.hidden = !form;
     close.el.hidden = other.el.hidden = form;
     remove.el.hidden = !saved;
     changed();

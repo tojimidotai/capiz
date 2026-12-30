@@ -33,7 +33,7 @@ paired.
 ## What it can do
 
 - Show all your chats, also the temporary ones that are open, and search them. Ask, stop an answer, try again, change a question.
-- Start new and temporary chats, rename and pin chats, choose the model, and turn web search on or off for a chat.
+- Start new and temporary chats, rename and pin chats, choose the model, and turn web search on or off for a chat. The menu of the model shows who searches; a key for it is entered on the Mac.
 - Send photos and files with **+**: up to 10 for one question, at most 6 of them pictures. A file can have 25 MB, a picture 20 MB. Capiz checks them like files that you drop on the
   Mac. A photo is drawn anew on the phone first, so it gets smaller, and the place where it was taken stays on the phone. GIFs go as they are.
 - It wears the theme of your Mac. The size of the letters is the phone's own.

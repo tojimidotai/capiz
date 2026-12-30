@@ -76,6 +76,11 @@ import Foundation
     let hello = await phone.call("chat.hello")?.json["ok"] as? [String: Any]
     check(hello?["chats"] is [Any] && (hello?["window"] as? [String: Any])?["look"] is [String: Any], "hello")
     same((hello?["voice"] as? [String: Any])?["can"] as? String, "no", "no microphone")
+    // The phone shows who searches the web. The key is entered on the Mac, and nothing of it comes here.
+    check(hello?["search"] is [String: Any], "who searches")
+    world.center.emit(.searchKey(ChatSearchKey(saved: true, error: nil)))
+    let told = await phone.hear { $0.contains("\"searchKey\"") }
+    check(told.contains("\"saved\":true"), "and hears of a change: \(told.suffix(300))")
     let chat = (await phone.call("chat.new")?.json["ok"] as? [String: Any])?["id"] as? String ?? "?"
     same(await phone.call("chat.open", ["chat": chat])?.status, 200, "open")
     check((await phone.call("chat.send", ["chat": chat, "text": "Hello from the phone"]))?.json["ok"] is [String: Any], "a question")
@@ -87,7 +92,7 @@ import Foundation
 
     // ---------- what a phone may not ----------
     _ = took()
-    for (op, body) in [("chat.copy", ["text": "a"]), ("chat.link", ["chat": chat, "url": "https://example.com/"]), ("chat.save", ["chat": chat]), ("chat.file.pick", ["chat": chat]), ("chat.omlx.open", [:]), ("chat.key.set", ["key": "x"]),
+    for (op, body) in [("chat.copy", ["text": "a"]), ("chat.link", ["chat": chat, "url": "https://example.com/"]), ("chat.save", ["chat": chat]), ("chat.file.pick", ["chat": chat]), ("chat.omlx.open", [:]), ("chat.key.set", ["key": "x"]), ("chat.search.key", ["key": "x"]), ("chat.search.key", ["key": NSNull()]),
                        ("chat.voice.listen", ["chat": chat]), ("chat.window.open", ["chat": chat]), ("chat.look", [:]), ("chat.prefs.set", ["textSize": 22]), ("code.hello", [:]), ("code.send", [:]), ("shell.openExternal", ["url": "https://a.b/"]), ("menu.popup", [:]),
                        ("chat.hello", ["op": "chat.save"])] as [(String, [String: Any])] {
         same(await phone.call(op, body)?.error, "bad_request", "refused: \(op)")

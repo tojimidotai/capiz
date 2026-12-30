@@ -692,8 +692,8 @@ enum ChatEvent {
 
     /// What this view gets of it; nil: nothing. The only way to a view: a small window must hear nothing about other chats.
     func seen(by view: ChatView) -> ChatEvent? {
-        // What this Mac hears and says stays here, and nobody but the owner in front of it turns the page.
-        if view.phone { switch self { case .voice, .heard, .level, .show, .key, .searchKey: return nil; case .window: return self; default: break } }
+        // What this Mac hears and says stays here, and nobody but the owner in front of it turns the page. Who searches the web is only a yes or no, never the key.
+        if view.phone { switch self { case .voice, .heard, .level, .show, .key: return nil; case .window: return self; default: break } }
         if onlyOpen { return chat == view.chat ? self : nil }
         guard view.window else { if case .window = self { return nil }; return self }
         switch self {

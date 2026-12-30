@@ -543,6 +543,7 @@ describe('the menus', { skip, concurrency: 4 }, () => {
       const field = card.querySelector('input');
       const [done, save, other, remove] = card.querySelectorAll('.hs-lc-menus-buttons button');
       const now = () => card.querySelector('[role="status"]').textContent;
+      const words = () => [...card.querySelectorAll('p')].filter((entry) => entry.checkVisibility()).map((entry) => entry.textContent);
       const seen = () => [card.dataset.picture, field.checkVisibility(), ...[done, save, other, remove].filter((entry) => entry.checkVisibility()).map((entry) => entry.textContent)];
       const calls = () => sent().filter(([command]) => command === 'search.key');
       Object.assign(out, { field: [field.type, field.autocomplete, document.activeElement === field], free: now(), where: card.textContent, buttons: [save.textContent, save.hidden, remove.textContent, remove.hidden] });
@@ -555,7 +556,7 @@ describe('the menus', { skip, concurrency: 4 }, () => {
       demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_key' } }]); await settle();
       out.refused = [now(), field.value];
       save.click(); out.gone = field.value; await settle();
-      Object.assign(out, { saved: now(), left: document.documentElement.innerHTML.includes('example-key-0000') || JSON.stringify(engine.state).includes('example-key-0000'), remove: remove.hidden, view: seen(), onDone: document.activeElement === done });
+      Object.assign(out, { saved: now(), left: document.documentElement.innerHTML.includes('example-key-0000') || JSON.stringify(engine.state).includes('example-key-0000'), remove: remove.hidden, view: seen(), words: words(), onDone: document.activeElement === done });
       other.click(); await settle(); out.other = [...seen(), document.activeElement === field];
       demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: null } }]); await settle(); out.stays = seen()[1];
       demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_used' } }]); await settle();
@@ -568,11 +569,12 @@ describe('the menus', { skip, concurrency: 4 }, () => {
     assert.match(seen.short, /^Web search\s*Free search\s*Set up$/);
     assert.deepEqual([seen.field, seen.buttons], [['password', 'new-password', true], ['Save', false, 'Remove', true]]);
     assert.match(seen.free, /free search/);
-    assert.match(seen.where, /the search words go to Tavily.+If Tavily fails, the same words go to the free search too\. A search on Reddit goes to both.+1,000 searches a month are free at tavily\.com\./);
+    assert.match(seen.where, /your search words go to Tavily, and Tavily may keep them\. 1,000 searches a month are free at tavily\.com\./);
     assert.ok(seen.empty.startsWith('Please enter the key.'));
     assert.deepEqual([seen.enter, seen.refused], [[true, 0], ['The search service does not accept your key. Until you enter another one, Capiz uses the free search.', 'example-key-0000']]);
     assert.deepEqual([seen.gone, seen.saved, seen.left, seen.remove], ['', 'Your key is saved. Capiz searches with Tavily.', false, false]);
     // A saved key is plain to see: no empty field that asks for it again.
+    assert.deepEqual(seen.words, ['Your key is saved. Capiz searches with Tavily.'], 'and no more words than that');
     assert.deepEqual([seen.view, seen.onDone], [['ready', false, 'Done', 'Use another key', 'Remove'], true]);
     assert.deepEqual([seen.other, seen.stays, seen.closed], [['key', true, 'Save', 'Remove', true], true, true]);
     assert.match(seen.used, /used up.+tries your key again in a few hours at the earliest\.$/);

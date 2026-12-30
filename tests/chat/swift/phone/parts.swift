@@ -75,7 +75,7 @@ func commands() {
     let all: [String: [String: Any]] = Contract.read("commands.json")
     let may = Set(all.keys.filter { ChatRule.phone[$0] != nil })
     same(may.count, ChatRule.phone.count, "every command of the list is one of Chat")
-    for no in ["chat.copy", "chat.save", "chat.link", "chat.file.pick", "chat.file.paste", "chat.file.open", "chat.omlx.open", "chat.key.set", "chat.look", "chat.voice.listen", "chat.voice.stop",
+    for no in ["chat.copy", "chat.save", "chat.link", "chat.file.pick", "chat.file.paste", "chat.file.open", "chat.omlx.open", "chat.key.set", "chat.search.key", "chat.look", "chat.voice.listen", "chat.voice.stop",
                "chat.voice.load", "chat.voice.read", "chat.voice.quiet", "chat.window.open", "chat.window.set", "chat.window.main"] { check(all[no] != nil && ChatRule.phone[no] == nil, "not for the phone: \(no)") }
     for (name, command) in all {
         for example in (command["examples"] as? [[String: Any]] ?? []) {

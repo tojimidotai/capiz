@@ -22,6 +22,8 @@ html.hs-studio .hs-lc-menus p.hs-lc-menus-warn { margin-top: 8px; color: var(--h
 html.hs-studio .hs-lc-menus .hs-k-seg { display: flex; width: 100%; }
 html.hs-studio .hs-lc-menus .hs-k-seg-item { flex: 1 1 auto; justify-content: center; }
 html.hs-studio .hs-lc-menus-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.hs-studio .hs-lc-menus-web:has(> p) { flex-wrap: wrap; row-gap: 2px; }
+html.hs-studio .hs-lc-menus-web > p { flex: 1 0 100%; }
 html.hs-studio .hs-lc-menus-line > span { flex: none; color: var(--hs-text); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); font-variant-numeric: tabular-nums; }
 html.hs-studio .hs-lc-menus section.hs-lc-menus-line > h3 { margin: 0; }
 html.hs-studio .hs-lc-menus-bar { height: 4px; margin: 9px 0 6px; overflow: hidden; border-radius: 2px; background: rgba(var(--hermes-fg-rgb), 0.13); }

@@ -178,14 +178,17 @@ export function create(parts) {
   function use(file, on) { act.fileUse({ chat: file.chat, file: file.id, use: on }).catch(failed); }
 
   // ---------- the web search ----------
-  /** Another engine never searches, and a key is only entered in Capiz itself. */
-  const canSearch = () => Boolean(state.search) && !state.omlx?.other && !parts.phone;
+  /** Another engine never searches, and a key is only entered in Capiz itself: a phone shows who searches, and no more. */
+  const searches = () => Boolean(state.search) && !state.omlx?.other;
+  const canSearch = () => searches() && !parts.phone;
   function web() {
-    if (!canSearch()) return null;
+    if (!searches()) return null;
+    const words = h('span', { text: searchWords(t, state.search) });
+    if (parts.phone) return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words), note(t('menusSearchMac')));
     const label = t(state.search.saved ? 'menusSearchChange' : 'menusSearchSet');
     const button = kit.button({ label, size: 'small', ariaLabel: `${label}: ${t('menusSearch')}`, onClick: () => show({ menu: 'search', at: now.at }) });
     button.el.dataset.key = 'search';
-    return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, h('span', { text: searchWords(t, state.search) }), button.el));
+    return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, words, button.el));
   }
 
   // ---------- letters, details ----------
