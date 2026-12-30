@@ -44,13 +44,13 @@ enum ChatRequest: ChatRequesting {
 
     // MARK: - What the tools answer
 
-    static func results(_ sources: [ChatSource]) -> String {
+    static func results(_ sources: [ChatSource], left: ChatLeft) -> String {
         let list = sources.map { source -> [String: Any] in
             ["source": source.n, "site": ChatWords.name(source.site), "title": ChatWords.name(source.title, ChatLimit.sourceTitle),
              "text": ChatWords.name(source.snippet, ChatLimit.snippet)]
         }
         let data = try? JSONSerialization.data(withJSONObject: ["sources": list], options: [.sortedKeys, .withoutEscapingSlashes])
-        return data.map { String(decoding: $0, as: UTF8.self) } ?? miss(.failed(.web_none))
+        return data.map { String(decoding: $0, as: UTF8.self) } ?? miss(.failed(.web_none), left: left)
     }
 
     static func page(_ source: ChatSource, _ text: String) -> String {
@@ -60,9 +60,9 @@ enum ChatRequest: ChatRequesting {
             + (pictures.isEmpty ? "" : "Pictures of this page: \(pictures.joined(separator: "; "))\n") + "</page>"
     }
 
-    static func miss(_ why: ChatToolMiss) -> String {
+    static func miss(_ why: ChatToolMiss, left: ChatLeft) -> String {
         switch why {
-        case .limit: return "Limit reached. Answer with what you have."
+        case .limit, .searches, .pages, .enough, .nothing, .twice, .read, .site: return "Limit reached. Answer with what you have."
         case .unknown: return "There is no such tool. Answer with what you have."
         case .arguments: return "This call was not understood. web_search takes {\"query\": \"a few words\"}, open_page takes {\"source\": 3}."
         case .source: return "There is no source with this number. Only the numbers of the results can be opened."

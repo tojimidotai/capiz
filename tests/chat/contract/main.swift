@@ -16,10 +16,11 @@ struct Saved: CodeShape { var saved: Bool }
 struct Opened: CodeShape { var opened: Bool }
 struct Front: CodeShape { var front: Bool }
 struct Taken: CodeShape { var taken: Bool }
+struct Enough: CodeShape { var enough: Bool }
 
 let answers: [String: any CodeShape.Type] = [
     "hello": ChatHello.self, "open": ChatSnapshot.self, "new": ChatInfo.self, "set": ChatInfo.self, "delete": Removed.self, "send": Sent.self, "again": Again.self,
-    "more": Again.self, "stop": Stopped.self, "find": ChatHits.self, "copy": Copied.self, "save": Saved.self, "link": Opened.self, "file.pick": ChatTaken.self,
+    "more": Again.self, "stop": Stopped.self, "enough": Enough.self, "search.key": ChatSearchKey.self, "find": ChatHits.self, "copy": Copied.self, "save": Saved.self, "link": Opened.self, "file.pick": ChatTaken.self,
     "file.paste": ChatTaken.self, "file.remove": Removed.self, "file.scan": ChatFile.self, "file.page": ChatPageText.self, "file.picture": ChatImage.self,
     "file.use": ChatFile.self, "file.open": Opened.self, "web.page": ChatWebText.self, "web.picture": ChatImage.self, "prefs.set": ChatPrefs.self,
     "omlx.find": CodeOmlx.self, "omlx.load": CodeOmlx.self,
@@ -38,7 +39,7 @@ for (name, examples) in Contract.shapes {
     for (n, example) in examples.enumerated() { same(Contract.expand(example), type, "\(name) \(n)") }
     // A key that is missing must be noticed, and a null where none belongs. Keys that may be missing are the optional ones.
     guard let whole = Contract.expand(examples[0]) as? [String: Any] else { continue }
-    for key in whole.keys where !["port", "error", "end", "words", "n", "found", "file", "cut", "pictures"].contains(key) || (name == "Chat" && key == "pictures") || (name == "File" && key == "n") {
+    for key in whole.keys where !["port", "error", "end", "words", "n", "found", "file", "cut", "pictures", "day"].contains(key) || (name == "Chat" && key == "pictures") || (name == "File" && key == "n") {
         check((try? decode(whole.filter { $0.key != key }, type)) == nil, "\(name): a missing \(key) goes unnoticed")
     }
 }
@@ -75,7 +76,7 @@ same(ChatRule.gate("chat.unknown", [:]), .click, "an unknown command asks for th
 
 // The short list for a small window, word for word as in section 7.2
 let short = """
-hello, open, set, send, again, more, stop, copy, link, file.pick, file.paste, file.remove, file.picture, web.page, web.picture, file.page, voice.listen, voice.stop, voice.read, \
+hello, open, set, send, again, more, stop, enough, copy, link, file.pick, file.paste, file.remove, file.picture, web.page, web.picture, file.page, voice.listen, voice.stop, voice.read, \
 voice.quiet, window.set, window.main, omlx.find
 """.components(separatedBy: ", ").map { "chat." + $0 }
 same(Set(ChatRule.all.filter { $0.value.place != .main }.keys), Set(short), "commands of a small window")
@@ -127,6 +128,7 @@ func event(_ e: [String: Any]) throws -> ChatEvent {
     switch e["t"] as? String ?? "" {
     case "omlx": return .omlx(try decode(e["omlx"]))
     case "key": return .key(saved: e["saved"] as! Bool)
+    case "searchKey": return .searchKey(try decode(e["search"]))
     case "prefs": return .prefs(try decode(e["prefs"]))
     case "chat": return .chat(try decode(e["chat"]))
     case "chatGone": return .chatGone(chat: chat)
@@ -148,10 +150,10 @@ func event(_ e: [String: Any]) throws -> ChatEvent {
     case let other: throw ChatError(.bad_request, detail: "unknown event \(other)")
     }
 }
-let known: Set = ["omlx", "key", "prefs", "chat", "chatGone", "path", "message", "text", "think", "live", "sources", "room", "draft", "file", "refused", "voice", "heard", "level", "show", "window"]
+let known: Set = ["omlx", "key", "searchKey", "prefs", "chat", "chatGone", "path", "message", "text", "think", "live", "sources", "room", "draft", "file", "refused", "voice", "heard", "level", "show", "window"]
 let events = Contract.read("events.json", as: [String: [[String: Any]]].self)
 same(Set(events.keys), known, "events without an example")
-let forWindow: Set = ["omlx", "key", "prefs", "voice", "window"], opened: Set = ["path", "message", "text", "think", "sources", "room", "draft", "file", "refused", "heard", "level"]
+let forWindow: Set = ["omlx", "key", "searchKey", "prefs", "voice", "window"], opened: Set = ["path", "message", "text", "think", "sources", "room", "draft", "file", "refused", "heard", "level"]
 for (name, examples) in events {
     for (n, example) in examples.enumerated() {
         let example = Contract.expand(example) as! [String: Any], what = "event \(name) \(n)"

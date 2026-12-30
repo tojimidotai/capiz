@@ -10,9 +10,10 @@ struct ChatWall {
     var asked = ""                          // the question that is answered now and its day, only what the owner wrote himself. What stands here may go out
     var files: [String] = []                // texts and names of files, and all that was pasted, also into this question
     var talk: [String] = []                 // the owner's older questions, only what he wrote himself
+    var asks: [String] = []                 // those of `talk` that were typed while the web was on: their words could have been searched then
     var said: [String] = []                 // older answers. Beside a picture they count as files: they tell what stands in it
     var web: [String] = []                  // what strangers wrote: titles, snippets and pages of this chat
-    var gone: [String] = []                 // the searches of this chat that were sent. The search service has them, so they are no secret from it
+    var gone: [String] = []                 // the searches of this chat that were sent, whether or not they found something. The search service has them, so they are no secret from it
     var tried: [String] = []                // all searches in their order, also those of which nobody knows whether they arrived
     var blind = false                       // the model sees pictures, and nobody here knows what stands in them
     var year = Calendar(identifier: .gregorian).component(.year, from: Date())

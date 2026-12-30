@@ -43,11 +43,11 @@ enum ChatRequest: ChatRequesting {
         let at = has.lastIndex { codeThinkingLevels.firstIndex(of: $0)! <= rank } ?? 0
         return has.isEmpty ? "off" : has[min(max(at + (how == .more ? 1 : how == .less ? -1 : 0), 0), has.count - 1)]
     }
-    static func results(_ sources: [ChatSource]) -> String { "results " + sources.map { "\($0.n) \($0.site)" }.joined(separator: ", ") }
+    static func results(_ sources: [ChatSource], left: ChatLeft) -> String { "results " + sources.map { "\($0.n) \($0.site)" }.joined(separator: ", ") }
     static func page(_ source: ChatSource, _ text: String) -> String {
         "page \(source.n) \(text.prefix(ChatLimit.webText))" + (source.pictures ?? []).map { " [w\(source.n) i\($0.k)] \($0.alt)" }.joined()
     }
-    static func miss(_ why: ChatToolMiss) -> String { "miss \(why)" }
+    static func miss(_ why: ChatToolMiss, left: ChatLeft) -> String { "miss \(why)" }
     static func tokens(_ text: String) -> Int { text.utf8.count / 4 }
 }
 

@@ -13,10 +13,11 @@ final class ChatCenter {
         var voice: ChatVoicing
         var request: ChatRequesting.Type
         var passage: ChatPassaging.Type
+        var finder: ChatFinding? = nil                          // nil: only oMLX searches
     }
 
     let store: ChatStoring, omlx: ChatOmlx, asker: ChatAsking, reader: ChatReading, web: ChatFetching, voice: ChatVoicing
-    let request: ChatRequesting.Type, passage: ChatPassaging.Type
+    let request: ChatRequesting.Type, passage: ChatPassaging.Type, finder: ChatFinding?
 
     /// Uptime for lengths of time, `clock` for the times that are stored.
     var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
@@ -66,7 +67,7 @@ final class ChatCenter {
 
     init(_ parts: Parts) {
         (store, omlx, asker, reader) = (parts.store, parts.omlx, parts.asker, parts.reader)
-        (web, voice, request, passage) = (parts.web, parts.voice, parts.request, parts.passage)
+        (web, voice, request, passage, finder) = (parts.web, parts.voice, parts.request, parts.passage, parts.finder)
         hadKey = parts.omlx.hasKey
         omlx.onChange = { [weak self] in self?.changed($0) }
         reader.onChange = { [weak self] in self?.changed($0) }
@@ -158,7 +159,7 @@ final class ChatCenter {
             if !outlet.isPhone, let chat = showNext { showNext = nil; emit(.show(chat: chat)) }
         }
         let chats = store.chats.filter { !($0.window && $0.empty) || $0.id == outlet.chat }.map(info)
-        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), prefs: store.prefs, chats: chats, voice: voice.state,
+        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), search: finder?.state ?? ChatSearchKey(saved: false), prefs: store.prefs, chats: chats, voice: voice.state,
                          window: window).seen(by: place(outlet))
     }
 

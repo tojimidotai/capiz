@@ -5,6 +5,10 @@
   "key": [
     {"t": "key", "saved": true}
   ],
+  "searchKey": [
+    {"t": "searchKey", "search": {"saved": true, "error": "web_used"}},
+    {"t": "searchKey", "search": {"saved": false, "error": null}}
+  ],
   "prefs": [
     {"t": "prefs", "prefs": "=Prefs"}
   ],

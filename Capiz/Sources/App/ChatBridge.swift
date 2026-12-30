@@ -181,6 +181,11 @@ final class ChatBridge {
         case "chat.omlx.load": return await center.omlx.load(v.text("model")).json
         case "chat.omlx.open": return ["opened": await desk.openOmlx()]
         case "chat.key.set": return ["saved": try center.setKey(v.text("key"))]
+        case "chat.search.key":
+            guard let finder = center.finder else { throw ChatError(.not_now) }
+            guard finder.setKey(v.may("key")) else { throw ChatError(.no_space) }
+            return finder.state.json
+        case "chat.enough": throw ChatError(.not_now)
 
         case "chat.voice.listen":
             _ = try center.existing(chat)

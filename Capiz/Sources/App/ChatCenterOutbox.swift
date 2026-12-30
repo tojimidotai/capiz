@@ -21,6 +21,7 @@ struct ChatOutbox {
         switch event {
         case .omlx: last("omlx")
         case .key: last("key")
+        case .searchKey: last("searchKey")
         case .prefs: last("prefs")
         case .voice: last("voice")
         case .show: last("show")

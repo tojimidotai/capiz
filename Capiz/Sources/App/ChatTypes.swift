@@ -13,7 +13,7 @@ enum ChatErrorCode: String, Codable, CaseIterable {
     case omlx_missing, omlx_off, omlx_other, needs_key, bad_key
     case no_model, not_loaded, loading, busy, too_many, no_memory, model_refused, too_long, cut, model_error, no_eyes, bad_picture
     case file_type, file_big, file_many, file_heavy, file_secret, file_place, file_cloud, file_guard, file_broken, file_locked, file_empty
-    case web_busy, web_none, web_setup, web_full, page_private, page_none, page_kind
+    case web_busy, web_none, web_setup, web_full, web_key, web_used, page_private, page_none, page_kind, page_gone, page_refused, page_slow, page_empty
     case voice_denied, voice_mic, voice_load, voice_no
     case offline, no_space, gone, not_now, need_click, bad_request
 
@@ -74,7 +74,12 @@ enum ChatLimit {
 
     // Web (9 N)
     static let toolTokens = 800                                         // with less room left nothing is searched or opened any more
-    static let searches = 3, held = 2, searchTries = 3, wallSeconds = 4.0, opened = 4, rounds = 6, words = 200, webText = 12_000
+    // Of one answer. `lost`: so many pages that could not be read count for nothing. `perSite`: pages that were read of one site. `few…`: beside files, pictures and
+    // pasted text, where every search and every page of a stranger is one more way out for them
+    static let searches = 10, opened = 14, lost = 6, rounds = 20, perSite = 3, fewSearches = 3, fewOpened = 4
+    static let held = 4, searchTries = 3, wallSeconds = 4.0, words = 200, webText = 20_000, webAddress = 120
+    static let leastAnswer = 12_288                                     // tokens that results and pages leave for the answer
+    static let thinPage = 200, picturePages = 3                         // letters: with fewer a page says nothing. So many pages of an answer bring their pictures
     static let pasted = 20, ownText = 300                               // pieces of a question; without them a longer one counts as pasted, see `ChatMessage.own`
     static let kept = 100                                               // so many private things in a text that the owner calls his own; with more, all of it stays here
     static let fetchBytes = 2 << 20, fetchSeconds = 15.0, redirects = 3
@@ -413,6 +418,7 @@ struct ChatSource: CodeShape {
     var by: By
     var cut: Bool? = nil                // true: only the beginning of the page was given to the model
     var pictures: [ChatSourcePicture]? = nil    // of the page, when it was opened and has some
+    var day: String? = nil              // "2026-11-03", when it was published, if the search service says so
 }
 
 /// A picture that Capiz took from an opened page. The picture itself comes with `chat.web.picture`.
@@ -454,6 +460,7 @@ struct ChatLive: CodeShape {
     @ChatNull var message: String? = nil
     @ChatNull var read: Read? = nil     // only while `reading`, without the part that oMLX had in its cache
     var quiet = false
+    var research = false                // "Answer now" (`chat.enough`) would do something
     @ChatNull var speed: AnswerSpeed? = nil     // of this chat so far, also while `idle`
 }
 
@@ -529,11 +536,18 @@ struct ChatLook: CodeShape {
 
 struct ChatWindowInfo: CodeShape { var chat: String; var front: Bool; var look: ChatLook }
 
+/// The search service with a key of the owner's own (`ChatFinding`). `error`: `web_key` or `web_used`, what it said last. Then the free search of oMLX is used.
+struct ChatSearchKey: CodeShape {
+    var saved: Bool
+    @ChatNull var error: ChatErrorCode? = nil
+}
+
 struct ChatHello: CodeShape {
     var v = 1
     var seq: Int                        // of the last batch of this view
     var omlx: CodeOmlx
     var key: CodeKeyState
+    var search = ChatSearchKey(saved: false)
     var prefs: ChatPrefs
     var chats: [ChatInfo]               // the empty chat too; in a small window only its own one
     var voice: ChatVoiceState
@@ -596,6 +610,7 @@ struct ChatView: Equatable {
 enum ChatEvent {
     case omlx(CodeOmlx)
     case key(saved: Bool)
+    case searchKey(ChatSearchKey)
     case prefs(ChatPrefs)
     case chat(ChatInfo)
     case chatGone(chat: String)
@@ -629,7 +644,7 @@ enum ChatEvent {
         case .file(let v): return v.chat
         case .chatGone(let id), .message(let id, _), .text(let id, _, _), .think(let id, _, _), .refused(let id, _), .heard(let id, _, _),
              .level(let id, _), .show(let id), .sources(let id, _), .room(let id, _, _), .draft(let id, _): return id
-        case .omlx, .key, .prefs, .voice, .window: return nil
+        case .omlx, .key, .searchKey, .prefs, .voice, .window: return nil
         }
     }
 
@@ -644,7 +659,7 @@ enum ChatEvent {
     /// What this view gets of it; nil: nothing. The only way to a view: a small window must hear nothing about other chats.
     func seen(by view: ChatView) -> ChatEvent? {
         // What this Mac hears and says stays here, and nobody but the owner in front of it turns the page.
-        if view.phone { switch self { case .voice, .heard, .level, .show, .key: return nil; case .window: return self; default: break } }
+        if view.phone { switch self { case .voice, .heard, .level, .show, .key, .searchKey: return nil; case .window: return self; default: break } }
         if onlyOpen { return chat == view.chat ? self : nil }
         guard view.window else { if case .window = self { return nil }; return self }
         switch self {
@@ -659,6 +674,7 @@ enum ChatEvent {
         switch self {
         case .omlx(let v): return ["t": "omlx", "omlx": v.json]
         case .key(let saved): return ["t": "key", "saved": saved]
+        case .searchKey(let v): return ["t": "searchKey", "search": v.json]
         case .prefs(let v): return ["t": "prefs", "prefs": v.json]
         case .chat(let v): return ["t": "chat", "chat": v.json]
         case .chatGone(let id): return ["t": "chatGone", "chat": id]
@@ -688,7 +704,7 @@ enum ChatEvent {
 /// What one value of a payload may be. `code`: as in the Code section.
 enum ChatField {
     case code(CodeField)
-    case idOrNull
+    case idOrNull, keyOrNull
     case only(Bool)                         // a switch that goes one way
     case line(ClosedRange<Int>)             // one line without control characters, with something to see in it
     case text(ClosedRange<Int>)             // several lines; no NUL
@@ -709,6 +725,7 @@ enum ChatField {
         switch self {
         case .code(let field): return field.accepts(value)
         case .idOrNull: return value is NSNull || CodeField.id.accepts(value)
+        case .keyOrNull: return value is NSNull || CodeField.ascii(1...ChatLimit.key).accepts(value)
         case .only(let way): return CodeField.bool(value) == way
         case .line(let size): return text.map { size.contains($0.utf16.count) && ChatField.isLine($0) && !ChatField.hasHalf($0) } ?? false
         case .text(let size): return text.map { size.contains($0.utf16.count) && !$0.utf8.contains(0) && !ChatField.hasHalf($0) } ?? false
@@ -834,6 +851,8 @@ struct ChatRule {
         "chat.again": ChatRule(needs: with(message, ["how": .word(ChatHow.self)]), may: ["own": .only(true)], gate: .here, clickIf: isTrue("own"), place: .both),
         "chat.more": ChatRule(needs: message, gate: .here, place: .both),
         "chat.stop": ChatRule(needs: chat, place: .both),
+        // "Answer now": no more searches and pages in the running answer.
+        "chat.enough": ChatRule(needs: chat, place: .both),
         "chat.find": ChatRule(needs: ["text": .text(1...ChatLimit.find)], may: ["limit": .int(1...ChatLimit.hits)]),
         // Either a message or the text of a code block.
         "chat.copy": ChatRule(may: ["chat": .id, "message": .id, "text": .bytes(1...ChatLimit.copyBytes)], gate: .click, place: .both,
@@ -859,6 +878,8 @@ struct ChatRule {
         "chat.omlx.load": ChatRule(needs: ["model": model], gate: .click),
         "chat.omlx.open": ChatRule(gate: .click),
         "chat.key.set": ChatRule(needs: ["key": .code(.ascii(1...ChatLimit.key))], gate: .click),
+        // The key of the search service; null takes it away.
+        "chat.search.key": ChatRule(needs: ["key": .keyOrNull], gate: .click),
         "chat.voice.listen": ChatRule(needs: chat, gate: .click, place: .both),
         "chat.voice.stop": ChatRule(place: .both),
         "chat.voice.load": ChatRule(needs: ["language": .language], gate: .click),
@@ -887,7 +908,7 @@ struct ChatRule {
     /// this Mac is not here, and neither are the key of oMLX and a chat that is deleted (`ChatBridge` lets a temporary one go). Files of the phone itself have
     /// a way of their own (`PhoneParcels`).
     static let phone: [String: Set<String>?] = [
-        "chat.hello": nil, "chat.open": nil, "chat.new": nil, "chat.set": nil, "chat.delete": nil, "chat.send": nil, "chat.again": nil, "chat.more": nil, "chat.stop": nil,
+        "chat.hello": nil, "chat.open": nil, "chat.new": nil, "chat.set": nil, "chat.delete": nil, "chat.send": nil, "chat.again": nil, "chat.more": nil, "chat.stop": nil, "chat.enough": nil,
         "chat.find": nil, "chat.file.page": nil, "chat.file.picture": nil, "chat.file.use": nil, "chat.file.remove": nil, "chat.file.scan": nil, "chat.web.page": nil, "chat.web.picture": nil,
         "chat.omlx.find": nil, "chat.omlx.load": nil, "chat.prefs.set": ["model", "thinking"],
     ]
@@ -1070,8 +1091,21 @@ enum ChatPiece: Equatable {
     case usage(prompt: Int, answer: Int, ms: Double? = nil)
 }
 
-/// One line of a list of results.
-struct ChatFound: Equatable { var url: String; var title: String; var snippet: String }
+/// One line of a list of results. `day`: "2026-11-03", when it was published.
+struct ChatFound: Equatable { var url: String; var title: String; var snippet: String; var day: String? = nil }
+
+/// The search service of the owner, with a key of their own (`ChatTavily`). Without a key oMLX searches (`ChatAsking.search`).
+protocol ChatFinding: AnyObject {
+    var state: ChatSearchKey { get }
+    /// `state` is another one. On the main thread.
+    var onChange: ((ChatSearchKey) -> Void)? { get set }
+    /// `chat.search.key`, after the click; nil: remove it. False: it could not be stored (`no_space`).
+    func setKey(_ key: String?) -> Bool
+    /// As `ChatAsking.search`: the words have passed the wall and go out exactly as given. Fails with `web_key`, `web_used`, `web_busy`, `web_none`, `offline`.
+    func search(_ words: String) async -> Result<[ChatFound], ChatError>
+    /// The key in a text becomes "[key]". Any thread.
+    func withoutKey(_ text: String) -> String
+}
 
 /// Requests to oMLX, all through `ChatOmlx.signed` (P2: `ChatClient`).
 protocol ChatAsking {
@@ -1099,13 +1133,21 @@ struct ChatRound: Equatable {
 
 /// What the model is told instead of a result.
 enum ChatToolMiss: Equatable {
-    case limit                          // "Limit reached. Answer with what you have."
+    case limit                          // nothing at all is left: "Limit reached. Answer with what you have."
+    case searches, pages                // only this tool has nothing left
+    case enough                         // the owner wants the answer now
+    case nothing                        // the search worked and found nothing
+    case twice, read                    // the same words, or a page that this answer has read
+    case site                           // enough pages of this site
     case unknown                        // a tool that Capiz did not send
     case arguments                      // broken JSON, a wrong type, no words
     case source                         // no such number
     case refused                        // the search words may be private, see `ChatWall`
     case failed(ChatErrorCode)
 }
+
+/// What an answer may still do. The model is told, so that it can plan.
+struct ChatLeft: Equatable { var searches: Int; var pages: Int }
 
 /// Everything around the messages that a request depends on. The closures read what others keep; they are called on the caller's thread.
 struct ChatInput {
@@ -1152,12 +1194,13 @@ protocol ChatRequesting {
     static func body(_ plan: ChatPlan, rounds: [ChatRound]) -> Data
     /// The level that is really used: the wish, one step more or less with `how`, and only levels that the model has.
     static func level(_ wish: String, _ how: ChatHow, _ model: CodeModel) -> String
-    /// The answer to `web_search`: sources with their numbers, sites, titles and lines, never an address.
-    static func results(_ sources: [ChatSource]) -> String
+    /// The answer to `web_search`: sources with their numbers, sites, titles, lines, days and addresses. The address is there to be read (which project, which
+    /// forum), without what stands behind "?" and "#"; pages are opened by their number only.
+    static func results(_ sources: [ChatSource], left: ChatLeft) -> String
     /// The answer to `open_page`: the framed text, frames inside it made harmless. The text is the one of `ChatStoring.webText`, already cut.
     /// Behind it the pictures of the source, tamed as well: "Pictures of this page: [w3 i1] The kitchen".
     static func page(_ source: ChatSource, _ text: String) -> String
-    static func miss(_ why: ChatToolMiss) -> String
+    static func miss(_ why: ChatToolMiss, left: ChatLeft) -> String
     /// The guess of section 5.3.
     static func tokens(_ text: String) -> Int
 }

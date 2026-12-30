@@ -434,17 +434,17 @@ extension ChatCenter {
         var round = ChatRound(thinking: turn.thinking, text: turn.text, calls: turn.calls, replies: []), stopped: ChatToolMiss?
         for call in turn.calls {
             let reply: String, room = room(run, plan, run.rounds + [round])
-            if let stopped { reply = request.miss(stopped) } else if !plan.calls || !isWebOn(run) {
+            if let stopped { reply = request.miss(stopped, left: left(run)) } else if !plan.calls || !isWebOn(run) {
                 stopped = .unknown
-                reply = request.miss(.unknown)
+                reply = request.miss(.unknown, left: left(run))
             } else if room < ChatLimit.toolTokens {
                 stopped = .limit                                // before anything goes out for which there is no room
-                reply = request.miss(.limit)
+                reply = request.miss(.limit, left: left(run))
             } else {
                 switch try await use(call, run, room) {
                 case .said(let text): reply = text
-                case .missed(let why): reply = request.miss(why)
-                case .over(let why): stopped = why; reply = request.miss(why)
+                case .missed(let why): reply = request.miss(why, left: left(run))
+                case .over(let why): stopped = why; reply = request.miss(why, left: left(run))
                 }
             }
             round.replies.append(.init(call: call.id, text: reply))
@@ -453,6 +453,8 @@ extension ChatCenter {
         if stopped != nil || run.rounds.count >= ChatLimit.rounds || room(run, plan, run.rounds) < ChatLimit.toolTokens { run.rounds[run.rounds.count - 1].last = true }
         enter(run, .starting)
     }
+
+    private func left(_ run: ChatRun) -> ChatLeft { ChatLeft(searches: max(0, ChatLimit.searches - run.searches), pages: max(0, ChatLimit.opened - run.opened)) }
 
     /// The tokens that results and pages may still add. The plan left room for a whole answer: a quarter of it stays, else the model would have read
     /// everything and could say nothing.
@@ -601,8 +603,8 @@ extension ChatCenter {
             (step.state, step.found) = (.done, sources.map(\.n))
             show(step, run)
             var told = sources                                  // the best ones come first
-            while told.count > 1, request.tokens(request.results(told)) > room { told.removeLast() }
-            return .said(request.results(told))
+            while told.count > 1, request.tokens(request.results(told, left: left(run))) > room { told.removeLast() }
+            return .said(request.results(told, left: left(run)))
         }
     }
 

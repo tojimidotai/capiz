@@ -31,7 +31,7 @@ const seen = (key, of = all) => new Set(of.map((o) => o[key]).filter((v) => type
 const need = (set, ...values) => { for (const v of values) assert.ok(set.has(v), v); };
 
 test('every command has an example, and no payload has a key "op" (preload.js would take it for the command)', () => {
-  assert.equal(Object.keys(commands).length, 37);
+  assert.equal(Object.keys(commands).length, 39);
   for (const [name, c] of Object.entries(commands)) {
     assert.match(name, /^chat(\.[a-z]+)+$/);
     assert.deepEqual(Object.keys(c), ['from', 'gate', 'examples'], name);
