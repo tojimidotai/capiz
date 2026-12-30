@@ -53,6 +53,11 @@ export function keyStore(db) {
  * Did the owner type this address himself? As on the Mac (ChatMessage.own): what he pasted is a stranger's text, and if nobody knows, only a short line counts
  * as typed. Then a link of the model to the same address opens without a question.
  */
+/** Is the open page of another version than the one that Capiz gives out now? `start`: "/a…/studio/…/phone.html". Only the part with the letters of the version counts. */
+export function isOld(start, path) {
+  const version = (text) => /^\/a[0-9a-f]{16}\//.exec(text ?? '')?.[0];
+  return Boolean(version(start) && version(path) && version(start) !== version(path));
+}
 export function isTyped({ role, text, pasted = [], mine = false }, url) {
   if (role !== 'user' || (!pasted.length && !mine && (text.length > 300 || /\n/.test(text)))) return false;
   const short = url.replace(/\/$/, '');
@@ -180,7 +185,7 @@ export function createLine({ keys, onPage, onBatch, onState = () => {}, host = l
       const reader = answer.body.getReader();
       const letters = new TextDecoder();
       const take = createReader((value) => {
-        if (value.page) { page = value.page; say('on'); settle(); onPage(); } else if (page) onBatch(value);
+        if (value.page) { page = value.page; say('on'); settle(); onPage(value.start); } else if (page) onBatch(value);
       });
       for (;;) {
         const { done, value } = await reader.read();

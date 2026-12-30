@@ -126,7 +126,7 @@ func ask(_ port: Int, _ method: String, _ path: String, _ body: Any? = nil, _ ch
 /// A phone: its key, and what it signs.
 final class Phone: @unchecked Sendable {
     let key = P256.Signing.PrivateKey()
-    var id = "", pass = "", page = "", stream: Wire?, heard: [[String: Any]] = []
+    var id = "", pass = "", page = "", greeting = "", stream: Wire?, heard: [[String: Any]] = []
     let port: Int
     init(_ port: Int) { self.port = port }
     func sign(_ words: String) -> String { PhoneAccess.text(try! key.signature(for: Data(words.utf8)).rawRepresentation) }
@@ -154,7 +154,7 @@ final class Phone: @unchecked Sendable {
                 var got = Data()
                 while let more = wire.more() {
                     got += more
-                    if let from = got.range(of: Data("data: {\"page\":\"".utf8)), let to = got[from.upperBound...].firstIndex(of: 34) { page = String(decoding: got[from.upperBound..<to], as: UTF8.self); break }
+                    if let from = got.range(of: Data("data: {\"page\":\"".utf8)), let to = got[from.upperBound...].firstIndex(of: 34) { page = String(decoding: got[from.upperBound..<to], as: UTF8.self); greeting = String(decoding: got, as: UTF8.self).replacingOccurrences(of: "\\/", with: "/"); break }
                 }
                 done.resume(returning: !page.isEmpty)
             }

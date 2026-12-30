@@ -159,10 +159,11 @@ export default {
   menusSearchSet: 'Set up',
   menusSearchChange: 'Change',
   menusSearchNowFree: 'Capiz uses the free search of oMLX. It is sometimes refused, or finds nothing.',
-  menusSearchNowTavily: 'Capiz searches with Tavily and your key.',
+  menusSearchNowTavily: 'Your key is saved. Capiz searches with Tavily.',
   menusSearchWhere: 'With a key, the search words go to Tavily, and Tavily may keep them. If Tavily fails, the same words go to the free search too. A search on Reddit goes to both, because Tavily has no pages of Reddit. 1,000 searches a month are free at tavily.com.',
   menusSearchField: 'Key from Tavily',
   menusSearchSave: 'Save',
+  menusSearchOther: 'Use another key',
   menusSearchRemove: 'Remove',
 
   windowTitle: 'Capiz Chat',

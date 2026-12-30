@@ -62,7 +62,7 @@ final class PhoneOutlet: ChatOutlet {
     fileprivate init(_ phone: String, _ line: PhoneLine) { (self.phone, self.line) = (phone, line) }
 
     static func piece(_ value: [String: Any]) -> Data? {
-        guard JSONSerialization.isValidJSONObject(value), let json = try? JSONSerialization.data(withJSONObject: value) else { return nil }
+        guard JSONSerialization.isValidJSONObject(value), let json = try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys) else { return nil }
         return Data("data: ".utf8) + json + Data("\n\n".utf8)
     }
     func push(_ batch: [String: Any], _ done: @escaping (ChatPush) -> Void) {
@@ -438,7 +438,8 @@ final class PhoneHub {
         views.append(view)
         bridge.center.add(view)
         line.open(PhoneAnswer(type: "text/event-stream; charset=utf-8"))
-        if let hello = PhoneOutlet.piece(["page": view.id]) { line.send(hello) { _ in } }
+        // The page that counts now: one that stayed open on the phone may be of an older Capiz.
+        if let hello = PhoneOutlet.piece(["page": view.id, "start": files.start]) { line.send(hello) { _ in } }
         line.whenGone { [weak self, weak view] in DispatchQueue.main.async { if let self, let view { self.drop(view) } } }
         touch(view)
         stayAwake()

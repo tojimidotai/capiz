@@ -86,6 +86,9 @@ can, also after its next start. To do it by hand: `tailscale serve --https=8444 
 
 After a phone was removed, delete the icon on its Home Screen yourself.
 
+After Capiz was updated on the Mac, a page that stayed open on the phone loads itself anew as soon as it reaches Capiz again, unless something is being
+written there. (An update from a version before this one: close the page on the phone once and open it again.)
+
 ## Good to know
 
 - While the page is open on the phone, the Mac does not go to sleep by itself. If it sleeps already, or is closed, the phone can't wake it.

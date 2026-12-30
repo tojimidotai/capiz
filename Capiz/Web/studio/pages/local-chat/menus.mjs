@@ -230,7 +230,7 @@ export function create(parts) {
     if (state.phase !== 'ready') return;
     if (menu === 'search') {
       if (!canSearch()) return;
-      const search = createSearch(parts, { changed: later });
+      const search = createSearch(parts, { changed: later, done: () => now?.handle.close() });
       open('search', at, { width: 420, label: t('menusSearch'), draw: () => [search.el], start: () => search.focus(), stop: () => { search.stop(); closed?.(); } });
       now.redraw = () => search.draw();
       return;

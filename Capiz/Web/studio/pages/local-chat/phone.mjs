@@ -10,7 +10,7 @@ import { createEngine, linkOf } from './engine.mjs';
 import { mountWith } from './index.mjs';
 import { GROUP, findMarks, judgeMark, shortName } from './marks.mjs';
 import { createPhoneFiles } from './phone-files.mjs';
-import { codeOf, createLine, isTyped, keyStore, plainCode } from './phone-line.mjs';
+import { codeOf, createLine, isOld, isTyped, keyStore, plainCode } from './phone-line.mjs';
 import strings from './strings.mjs';
 
 kit.registerIcons({
@@ -30,6 +30,7 @@ const atHome = navigator.standalone === true || matchMedia('(display-mode: stand
 // ---------- what the phone does itself ----------
 /** The letters are as large as the owner wants them here, whatever they are on the Mac. */
 const SIZE = 'capiz-phone-letters';
+const FRESH = 'capiz-phone-fresh';         // the version for which this page was loaded anew: once, whatever comes back
 const DEAD = 'capiz-phone-dead-code';     // the last code that was used or refused here: it is worth nothing any more
 const kept = { get(name) { try { return localStorage.getItem(name); } catch { return null; } }, set(name, value) { try { localStorage.setItem(name, value); } catch { /* it counts until the page is closed */ } } };
 let letters = SIZES.includes(Number(kept.get(SIZE))) ? Number(kept.get(SIZE)) : 17;
@@ -179,9 +180,18 @@ engine.subscribe((entry) => { if (entry.all || entry.key === 'window') wear(); }
 const barWords = h('span');
 const bar = h('div', { class: 'hs-phone-bar', role: 'status', hidden: true }, kit.spinner({ size: 13 }), barWords, kit.button({ label: t('phoneRetry'), kind: 'plain', size: 'small', onClick: () => line.look() }).el);
 let late = null;
+let newest = '';
+/** Capiz was replaced on the Mac while this page stayed open: it is loaded anew, but never away from under something that is being written. */
+function renew() {
+  if (!isOld(newest, location.pathname) || kept.get(FRESH) === newest) return false;
+  if ([...document.querySelectorAll('textarea, input:is([type="text"], [type="search"])')].some((field) => field.value.trim())) return false;
+  kept.set(FRESH, newest);
+  location.reload();
+  return true;
+}
 const line = createLine({
   keys: keyStore(indexedDB),
-  onPage: () => { if (page) void engine.start({ anew: true }); else mounting ??= mount(); },
+  onPage: (start) => { newest = start; if (renew()) return; if (page) void engine.start({ anew: true }); else mounting ??= mount(); },
   onBatch: (batch) => window.__hsLocalChat?.push({ ...batch, events: batch.events?.map((event) => (event.t === 'prefs' ? { ...event, prefs: mine(event.prefs) } : event)) }),
   onState: show,
 });
@@ -269,7 +279,7 @@ const welcome = {
 };
 
 for (const name of ['pageshow', 'online', 'focus']) window.addEventListener(name, () => line.look());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) line.look(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !renew()) line.look(); });
 window.addEventListener('hashchange', () => { if (!page) { welcome.code = plainCode(location.hash.slice(1)); if (line.state === 'new') welcome.draw(); } });
 wear();
 await line.begin();

@@ -115,29 +115,38 @@ export function createSetup(parts, { changed, done }) {
 /** What the search service says in a few words, for a line of the menu: free search, Tavily, or what is wrong with the key. */
 export const searchWords = (t, { saved, error }) => t(error ? `menusSearch_${error}` : saved ? 'menusSearchTavily' : 'menusSearchFree');
 
-/** The part "Web search". changed(): it has another height. */
-export function createSearch(parts, { changed }) {
+/** The part "Web search". changed(): it has another height. done(): it can go. With a saved key it says so and shows no field: an empty one looks as if
+    nothing was saved. */
+export function createSearch(parts, { changed, done }) {
   const { kit, h, t, engine, act } = parts;
   const { state } = engine;
   const attempt = createTry(parts, changed);
+  let another = false; // The owner wants to enter another key.
   const now = h('p', { role: 'status' });
-  const key = createKeyField(parts, { label: t('menusSearchField'), words: t('menusSearchSave'), attempt, changed, take: (value) => act.searchKey({ key: value }) });
-  // Without a key this button goes, so whoever works with the keyboard stands in the field then.
-  const remove = kit.button({ label: t('menusSearchRemove'), onClick: (_event, me) => {
-    void attempt.ask(me, act.searchKey({ key: null })).then((done) => { if (done && [document.body, remove.el].includes(document.activeElement)) key.field.focus({ preventScroll: true }); });
-  } });
-  const el = h('div', { class: 'hs-lc-menus-setup', dataset: { picture: 'key' } },
-    h('header', null, h('span', { class: 'hs-lc-menus-sign', attrs: { 'aria-hidden': 'true' } }, kit.icon('globe', { size: 18 })), h('h2', { tabIndex: -1, text: t('menusSearch') })),
-    h('div', { class: 'hs-lc-menus-body' }, now, line(h, t('menusSearchWhere')), key.el, row(h, key.save, remove), attempt.problem));
+  const key = createKeyField(parts, { label: t('menusSearchField'), words: t('menusSearchSave'), attempt, changed, take: (value) => act.searchKey({ key: value }).then(() => { another = false; land(); }) });
+  const close = kit.button({ label: t('menusDone'), kind: 'primary', onClick: done });
+  const other = kit.button({ label: t('menusSearchOther'), onClick: () => { another = true; draw(); key.field.focus({ preventScroll: true }); } });
+  const remove = kit.button({ label: t('menusSearchRemove'), onClick: (_event, me) => { void attempt.ask(me, act.searchKey({ key: null })).then((done) => { if (done) land(); }); } });
+  const sign = h('span', { class: 'hs-lc-menus-sign', attrs: { 'aria-hidden': 'true' } });
+  const el = h('div', { class: 'hs-lc-menus-setup' },
+    h('header', null, sign, h('h2', { tabIndex: -1, text: t('menusSearch') })),
+    h('div', { class: 'hs-lc-menus-body' }, now, line(h, t('menusSearchWhere')), key.el, row(h, close, key.save, other, remove), attempt.problem));
   /** Only what Capiz says about the key changes: what is being typed stays. */
   function draw() {
     const { saved, error } = state.search;
+    const good = saved && !error, form = !good || another, picture = form ? 'key' : 'ready';
     const text = error ? t(`error_${error}`) : t(saved ? 'menusSearchNowTavily' : 'menusSearchNowFree');
     if (now.textContent !== text) now.textContent = text;
     now.classList.toggle('hs-lc-menus-problem', Boolean(error));
+    if (el.dataset.picture !== picture) { el.dataset.picture = picture; sign.replaceChildren(kit.icon(form ? 'globe' : 'check', { size: 18 })); }
+    key.el.hidden = key.save.el.hidden = !form;
+    close.el.hidden = other.el.hidden = form;
     remove.el.hidden = !saved;
     changed();
   }
+  const focus = () => (key.el.hidden ? close.el : key.field).focus({ preventScroll: true });
+  /** The part one stood in is gone: whoever works with the keyboard goes on in the one that came. */
+  function land() { draw(); if (document.activeElement === document.body || document.activeElement.closest('[hidden]')) focus(); }
   draw();
-  return { el, draw, focus() { key.field.focus({ preventScroll: true }); }, stop() { attempt.stop(); key.field.value = ''; } };
+  return { el, draw, focus, stop() { attempt.stop(); key.field.value = ''; } };
 }

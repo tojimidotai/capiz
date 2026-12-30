@@ -71,6 +71,7 @@ import Foundation
     same(await phone.enter()?.status, 200, "a pass")
     same(await phone.call("chat.hello")?.error, "page_gone", "a command without an open line")
     check(await phone.listen(), "the line is open")
+    check(phone.greeting.contains("\"start\":\"\(page)\""), "a page that stayed open hears which one counts now: \(phone.greeting)")
     check(await until { hub.here == [phone.id] }, "the Mac knows")
     let hello = await phone.call("chat.hello")?.json["ok"] as? [String: Any]
     check(hello?["chats"] is [Any] && (hello?["window"] as? [String: Any])?["look"] is [String: Any], "hello")

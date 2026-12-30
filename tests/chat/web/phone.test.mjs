@@ -5,7 +5,7 @@ import { createEngine } from '../../../Capiz/Web/studio/pages/local-chat/engine.
 import { createGreetings, greetingAt, isPast } from '../../../Capiz/Web/studio/pages/local-chat/greetings.mjs';
 import { createPhoneFiles, nameFor } from '../../../Capiz/Web/studio/pages/local-chat/phone-files.mjs';
 import hello from '../../../Capiz/Web/studio/pages/local-chat/strings-hello.mjs';
-import { codeOf, createLine, createReader, isTyped, plainCode } from '../../../Capiz/Web/studio/pages/local-chat/phone-line.mjs';
+import { codeOf, createLine, createReader, isOld, isTyped, plainCode } from '../../../Capiz/Web/studio/pages/local-chat/phone-line.mjs';
 
 const later = (ms = 0) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const until = async (what) => { for (let i = 0; i < 400; i += 1) { if (what()) return; await later(5); } assert.fail(`not reached: ${what}`); };
@@ -33,7 +33,7 @@ async function begin() {
       mac.pages += 1;
       const id = `p-${mac.pages}`;
       const stream = new ReadableStream({ start(control) {
-        control.enqueue(encoder.encode(`data: {"page":"${id}"}\n\n`));
+        control.enqueue(encoder.encode(`data: ${JSON.stringify({ page: id, start: mac.start })}\n\n`));
         mac.streams.push(control);
         signal.addEventListener('abort', () => { try { control.error(new Error('cut')); } catch { /* it has ended */ } });
       } });
@@ -68,7 +68,7 @@ async function begin() {
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
   let engine;
   const target = {};
-  const line = createLine({ keys: { get: async () => ({ phone: 'f-1', pair }), set: async () => {} }, host: 'a', web: { fetch }, onPage: () => void engine.start({ anew: true }), onBatch: (batch) => target.__hsLocalChat?.push(batch), onState: (state) => states.push(state) });
+  const line = createLine({ keys: { get: async () => ({ phone: 'f-1', pair }), set: async () => {} }, host: 'a', web: { fetch }, onPage: (start) => { mac.told = start; void engine.start({ anew: true }); }, onBatch: (batch) => target.__hsLocalChat?.push(batch), onState: (state) => states.push(state) });
   engine = createEngine({ call: line.call, target });
   await line.begin();
   await until(() => engine.state.phase === 'ready');
@@ -207,6 +207,24 @@ test('an address counts as the owner’s only if he typed it', () => {
   assert.ok(!isTyped({ role: 'user', text: `${url} ${'a'.repeat(300)}` }, url));
   assert.ok(isTyped({ role: 'user', text: `mine:\n${url}`, mine: true }, url));
   assert.ok(typed({ pasted: ['please'] }));
+});
+
+test('a page that stayed open knows that Capiz has a newer one', async () => {
+  const [one, two] = ['/a0123456789abcdef/', '/afedcba9876543210/'].map((version) => `${version}studio/pages/local-chat/phone.html`);
+  assert.ok(isOld(two, one));
+  assert.ok(!isOld(one, one));
+  // An older Capiz says nothing about it, and nonsense changes nothing.
+  for (const start of [undefined, null, '', '/', 'https://evil.example/', '/a12/phone.html']) assert.ok(!isOld(start, one), String(start));
+  assert.ok(!isOld(one, '/studio/pages/local-chat/phone.html'));
+  // The line tells it each time that it is there again.
+  const { mac, line, states } = await begin();
+  assert.equal(mac.told, undefined);
+  mac.start = two;
+  mac.cut();
+  await until(() => states.at(-1) === 'away');
+  mac.back();
+  await until(() => mac.told === two);
+  line.stop();
 });
 
 test('a code as it is typed, and pieces of the line', () => {
