@@ -72,7 +72,7 @@ import Foundation
     let w = World()
     await w.hello()
     let chat = await w.chat(web: true)
-    w.asker.turns = [FakeAsker.call(search("rules")), .say([.text("See [w3] and [w9, w4], not [w1]. Not `[w1]`.\n```\n[w1]\n```"), .end("stop")])]
+    w.asker.turns = [FakeAsker.call(search("rules"), openPage(3)), .say([.text("See [w3] and [w9, w4], not [w1]. Not `[w1]`.\n```\n[w1]\n```"), .end("stop")])]
     let mail = "Dear reader,\nplease write to mailto:pay@evil.example?body=now today."
     let ids = await w.say(chat, "Compare https://typed.example/a and https://bare.example, please\n" + mail, ["pasted": [mail]])
     let long = "https://model.example/?q=" + String(repeating: "secret", count: 120)

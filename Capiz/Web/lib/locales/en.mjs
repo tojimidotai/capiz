@@ -3019,6 +3019,7 @@ export default Object.freeze({
   "studio.local-chat.talkSearchOthers": { "one": "{count} more result", "other": "{count} more results" },
   "studio.local-chat.talkSearchNote": "Pages marked “read” were opened. From the others the model got only the lines in the list of results.",
   "studio.local-chat.talkSourceRead": "{site}, read",
+  "studio.local-chat.talkSourceUnread": "not opened",
   "studio.local-chat.talkActions": "What you can do with this answer",
   "studio.local-chat.talkReadAloud": "Read aloud",
   "studio.local-chat.talkReadStop": "Stop reading",

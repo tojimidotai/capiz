@@ -171,6 +171,8 @@ private func strangers() {
                          (.failed(.page_slow), "This page did not answer in time. Take another source."), (.failed(.page_empty), "This page shows no text without signing in or running scripts. Take another source.")] as [(ChatToolMiss, String)] {
         same(ChatRequest.miss(why, left: left), words + " Left: 7 searches, 1 page.", "\(why)"); same(ChatRequest.miss(why, left: ChatLeft(searches: 0, pages: 0)), words, "\(why), at the end")
     }
+    same(ChatRequest.miss(.unread(0, more: 1), left: left), "You have not read a page yet, and the lines of the results are only a hint. Do not answer yet: open one more source now, best of other sites. Then answer. Left: 7 searches, 1 page.", "nothing was read")
+    same(ChatRequest.miss(.unread(2, more: 2), left: left).prefix(98), "You have read only 2 pages for this answer. Do not answer yet: open 2 more sources now, best of ot", "too little was read")
     same(ChatRequest.miss(.searches, left: ChatLeft(searches: 0, pages: 12)).suffix(28), " Left: 0 searches, 12 pages.", "only one of them is used up"); same(ChatRequest.miss(.nothing, left: ChatLeft(searches: 1, pages: 0)).suffix(25), " Left: 1 search, 0 pages.", "one search")
     for (why, words) in [(ChatToolMiss.limit, "Limit reached. Answer now with what you have."), (.enough, "The person wants the answer now. Answer with what you have, and say what you could not check.")] { same(ChatRequest.miss(why, left: left), words, "\(why): the end, whatever is left") }
     for why: ChatToolMiss in [.unknown, .arguments, .source] + ChatErrorCode.allCases.map({ .failed($0) }) { check(ChatRequest.miss(why, left: left).count > 40, "a reply for \(why)") }
@@ -183,7 +185,7 @@ private func strangers() {
 private func systemText() {
     let (base, web) = (ChatRequest.tokens(ChatRequest.base), ChatRequest.tokens(ChatRequest.web))
     print("  the system text: \(base) tokens, with the web \(base + web)")
-    check(base <= 750 && web <= 760, "the system text has \(base) and \(web) tokens")
+    check(base <= 750 && web <= 830, "the system text has \(base) and \(web) tokens")
     check(!(ChatRequest.base + ChatRequest.web).contains { "\u{2014}\u{2013}".contains($0) }, "no dashes that the model would copy")
     // The examples must be ones that Capiz can draw and take out again.
     same(ChatPlain.text("<font color=\"green\">paid</font> <mark>marked</mark> <small>a side note</small>"), "paid marked a side note", "its tags"); check(ChatPlain.text(ChatRequest.base).contains("<svg viewBox"), "the drawing stays")

@@ -613,6 +613,17 @@ describe('what the review found', { skip, concurrency: 4 }, () => {
     for (const other of seen.out.slice(1)) assert.doesNotMatch(other, /forum\.example,|13-40|<b>|yesterday|Invalid/);
     assert.equal(seen.bold, false);
   });
+  test('a source that was never opened says so below the answer', async () => {
+    const seen = await look('research', `
+      const source = state.open.source(2);
+      const named = state.open.messages.at(-1);
+      const rows = () => [...$('.hs-lc-turn.is-last .hs-lc-sources').querySelectorAll('.hs-lc-source > span:not(.hs-k-icon)')].map((entry) => entry.textContent);
+      bridge.emit([{ t: 'message', chat: state.open.id, message: { ...named, text: 'Fine [w2].' } }]); await settle();
+      const out = [];
+      for (const read of [false, true]) { bridge.emit([{ t: 'sources', chat: state.open.id, sources: [{ ...source, read, day: '2026-11-03' }] }]); await settle(); out.push(rows().join('|')); }
+      return out;`);
+    assert.deepEqual(seen, ['forum.example, Nov 3, 2026, not opened', 'forum.example, Nov 3, 2026']);
+  });
   for (const [scene, size] of [['researching', undefined], ['window-researching', { width: 420, height: 480 }]]) {
     test(`${scene}: the line says how far it is, and "Answer now" goes with the click`, async () => {
       const seen = await look(scene, `

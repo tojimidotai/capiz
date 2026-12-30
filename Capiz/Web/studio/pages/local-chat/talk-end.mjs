@@ -158,7 +158,7 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
     sources.replaceChildren(...(used.length ? [h('h3', { text: t('talkSources') }), h('ul', null, ...used.map((mark) => {
       const item = h('li');
       const line = h('button', { class: 'hs-lc-source', title: mark.source.url, aria: { expanded: 'false' }, dataset: { at: 'list' }, on: { click: () => slip.show(mark, { near: '', line, chat: open.id, put: (box) => item.append(box) }) } },
-        shared.icon('globe', { size: 14 }), h('b', { attrs: { dir: 'auto' }, text: mark.source.title || siteOf(mark.source.url) }), h('span', { text: [siteOf(mark.source.url), dayOf(mark.source, fmt)].filter(Boolean).join(', ') }), shared.icon('chevron-right', { size: 9 }));
+        shared.icon('globe', { size: 14 }), h('b', { attrs: { dir: 'auto' }, text: mark.source.title || siteOf(mark.source.url) }), h('span', { text: [siteOf(mark.source.url), dayOf(mark.source, fmt), !mark.source.read && t('talkSourceUnread')].filter(Boolean).join(', ') }), shared.icon('chevron-right', { size: 9 }));
       item.append(line);
       return item;
     }))] : []));

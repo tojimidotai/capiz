@@ -43,7 +43,7 @@ import Foundation
     var before = w.asker.words.count, bodies = w.asker.bodies.count
     let limited = await w.say(chat, "Search a lot")
     same(w.asker.words.count - before, ChatLimit.searches, "searches"); same(tool(ChatLimit.searches), miss(.searches, ChatLimit.searches), "one too many")
-    check(tool().contains("limited to one month") && w.asker.bodies.last?["tool_choice"] == nil, "a page can still be opened"); same(w.asker.bodies.count - bodies, ChatLimit.searches + 3, "requests")
+    check(tool().contains("limited to one month") && w.asker.bodies.last?["tool_choice"] == nil, "a page can still be opened"); same(w.asker.bodies.count - bodies, ChatLimit.searches + 4, "requests: once it is sent back to read more")
     same(w.answer(limited.answer, chat).end, .done, "it is answered")
     before = w.web.asked.count
     w.asker.turns = [FakeAsker.call(openPage(1, "a"), openPage(1, "b")), done]

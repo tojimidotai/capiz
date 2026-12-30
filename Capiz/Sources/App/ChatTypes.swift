@@ -73,6 +73,7 @@ enum ChatLimit {
     static let filesShare = 0.5, talkShare = 0.2
 
     // Web (9 N)
+    static let aside = 600                                              // letters that a model writes beside its calls, and that are no part of the answer
     static let toolTokens = 800                                         // with less room left nothing is searched or opened any more
     // Of one answer. `lost`: so many pages that could not be read count for nothing. `perSite`: pages that were read of one site. `few…`: beside files, pictures and
     // pasted text, where every search and every page of a stranger is one more way out for them
@@ -248,15 +249,16 @@ enum ChatSite: String, Codable, CaseIterable {
         }
     }
 
-    /// "site:reddit.com best tents": the model knows this from other searches. The words without it.
-    static func taken(outOf query: String) -> (words: String, site: ChatSite?) {
+    /// "site:reddit.com best tents": the model knows this from other searches. The words without it. Any other site is left out, for an address in the words can
+    /// lead to a page that somebody made ready: "site:maker.example price" is searched as "price". Unless the owner has `typed` it.
+    static func taken(outOf query: String, typed: String = "") -> (words: String, site: ChatSite?) {
         var site: ChatSite?
         let rest = query.split(whereSeparator: \.isWhitespace).filter { part in
             guard part.lowercased().hasPrefix("site:") else { return true }
             var host = part.lowercased().dropFirst(5)
             for front in ["https://", "www.", "old.", "np."] where host.hasPrefix(front) { host = host.dropFirst(front.count) }
             host = host.prefix { $0 != "/" }
-            guard let known = host == "twitter.com" ? .x : ChatSite(rawValue: String(host)) else { return true }
+            guard let known = host == "twitter.com" ? .x : ChatSite(rawValue: String(host)) else { return !host.isEmpty && typed.lowercased().contains(host) }
             site = known
             return false
         }
@@ -1173,6 +1175,7 @@ enum ChatToolMiss: Equatable {
     case nothing                        // the search worked and found nothing
     case twice, read                    // the same words, or a page that this answer has read
     case site                           // enough pages of this site
+    case unread(Int, more: Int)         // it wants to answer and has read only so many pages
     case unknown                        // a tool that Capiz did not send
     case arguments                      // broken JSON, a wrong type, no words
     case source                         // no such number

@@ -116,6 +116,7 @@ export default {
   talkSearchOthers: { one: '{count} more result', other: '{count} more results' },
   talkSearchNote: 'Pages marked “read” were opened. From the others the model got only the lines in the list of results.',
   talkSourceRead: '{site}, read',
+  talkSourceUnread: 'not opened',
 
   talkActions: 'What you can do with this answer',
   talkReadAloud: 'Read aloud',

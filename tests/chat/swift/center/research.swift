@@ -114,6 +114,56 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     _ = w.center.stop(s.chat)
 }
 
+/// It begins to write and has read too few pages: nothing of that is shown, and it is sent back to read. "Read a page before you rely on it."
+@MainActor func unread() async {
+    let hasty = FakeAsker.Turn.say([.thinking("Easy."), .text("It is"), .text(" the first one."), .end("stop")])
+    func call(_ calls: [ChatCall]) -> FakeAsker.Turn { .say([.calls(calls), .end("tool_calls")]) }
+    func ends(_ read: Int, _ more: Int, _ searches: Int, _ pages: Int) -> String { "\n" + miss(.unread(read, more: more), searches, pages) }
+    /// The answer to these turns, and what stands at the end of the last reply.
+    func plays(_ s: Study, _ turns: [FakeAsker.Turn], _ more: [String: Any] = [:]) async -> ChatMessage { s.w.asker.turns = turns; s.last = await s.w.say(s.chat, "Which one?", more).answer; return s.answer }
+
+    // One search and no page: sent back once, and what it had begun to write is nowhere.
+    let a = await Study(), one = await plays(a, [call(searches(1)), hasty, call(pages(1...1)), Study.done])
+    same(one.text, "Take the first one.", "only the second answer"); same(one.end, .done, "it ends well"); same(a.w.asker.bodies.count, 4, "requests"); same(a.w.web.asked.count, 1, "the page is read")
+    check(a.replies.first?.hasSuffix(ends(0, 1, 1, 0)) == true, "what it is told: \(a.replies.first?.suffix(220) ?? "")"); a.w.equal(a.chat, "sent back")
+    check(!a.w.main.outlet.events("text").contains { ($0["add"] as? String)?.contains("It is") == true }, "the page never saw it")
+    // It writes all the same: then that is the answer.
+    let b = await Study(), two = await plays(b, [call(searches(2)), hasty, hasty])
+    same(two.text, "It is the first one.", "not twice in a row"); same(b.w.asker.bodies.count, 3, "requests"); check(b.replies.last?.hasSuffix(ends(0, 2, 2, 0)) == true, "two searches, two pages")
+    // A research: four pages, and twice at the most.
+    let c = await Study()
+    _ = await plays(c, [call(searches(3) + pages(1...1)), hasty, call(pages(2...2)), hasty, hasty])
+    same(c.w.asker.bodies.count, 5, "twice"); check(c.replies[3].hasSuffix(ends(1, 3, 3, 1)) && c.replies[4].hasSuffix(ends(2, 2, 3, 2)), "how many are missing")
+    let d = await Study()
+    _ = await plays(d, [call(searches(3) + pages(1...2)), hasty, call(pages(3...3)), hasty, call([search("roof rules")]), hasty])
+    same(d.w.asker.bodies.count, 6, "and no third time")
+    // Enough was read, or there is nothing to read.
+    for (what, calls) in [("one and one", searches(1) + pages(1...1)), ("two and two", searches(2) + pages(1...2)), ("a research", searches(3) + pages(1...4))] {
+        let s = await Study(); _ = await plays(s, [call(calls), Study.done]); same(s.w.asker.bodies.count, 2, what)
+    }
+    let e = await Study(lists: [[]]); _ = await plays(e, [call(searches(1)), Study.done]); same(e.w.asker.bodies.count, 2, "nothing was found")
+    let f = await Study(broken: [1, 2], lists: [(1...2).map { ChatFound(url: "https://site\($0).example/a", title: "T", snippet: "Line") }])
+    _ = await plays(f, [call(searches(1) + pages(1...2)), Study.done]); same(f.w.asker.bodies.count, 2, "none of them can be opened")
+    // Beside a file one page is enough. Without the web, or when the owner wants the answer now, nobody sends it back.
+    let g = await Study(); _ = await g.w.file("notes.txt", in: g.chat); _ = await plays(g, [call(searches(3) + pages(1...1)), Study.done]); same(g.w.asker.bodies.count, 2, "beside a file")
+    for how in ["enough", "off"] {
+        let s = await Study()
+        s.w.asker.turns = [call(searches(1)), .hold]; _ = await s.w.send(s.chat, "Which one?"); await until { s.w.asker.isOpen }
+        if how == "off" { _ = await s.w.ask("set", ["chat": s.chat, "web": false]) } else { _ = await s.w.ask("enough", ["chat": s.chat]) }
+        s.w.asker.say(.text("This one."), .end("stop")); s.w.asker.end(); await s.w.idle(s.chat)
+        same(s.w.asker.bodies.count, 2, "\(how): nobody sends it back")
+    }
+    // A blank first, and a text in front of a call
+    let h = await Study()
+    _ = await plays(h, [call(searches(1)), .say([.text("\n"), .text("So"), .end("stop")]), .say([.text("Let me look."), .calls(pages(1...1)), .end("tool_calls")]), Study.done])
+    same(h.answer.text.trimmingCharacters(in: .whitespacesAndNewlines), "Take the first one.", "nothing of the first try is left"); h.w.equal(h.chat, "a blank")
+    check(h.answer.thinking?.hasSuffix("Let me look.") == true, "what it says beside its calls stands with the thoughts: \(h.answer.thinking ?? "-")")
+    // A long text beside a call can be half of the answer.
+    let i = await Study(), long = String(repeating: "This one is good. ", count: 40)
+    _ = await plays(i, [.say([.text(long), .calls(searches(1) + pages(1...1)), .end("tool_calls")]), Study.done])
+    same(i.answer.text, long + "\n\nTake the first one.", "a long one stays"); i.w.equal(i.chat, "a long one")
+}
+
 /// Not everything from one site, and pictures only of the first pages.
 @MainActor func sites() async {
     func found(_ urls: [String]) -> [ChatFound] { urls.map { ChatFound(url: $0, title: "T", snippet: "") } }
@@ -167,7 +217,7 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
 @MainActor func enough() async {
     func press(_ s: Study, from page: Page? = nil) async -> Bool? { await s.w.ask("enough", page == nil ? ["chat": s.chat] : [:], from: page, click: false)["enough"] as? Bool }
     func live(_ s: Study) -> Bool { s.w.center.runs[s.chat]?.live.research ?? false }
-    let look = FakeAsker.Turn.say([.thinking("I look."), .calls([search("garden rules")]), .end("tool_calls")])
+    let look = FakeAsker.Turn.say([.thinking("I look."), .calls([search("garden rules"), openPage(1)]), .end("tool_calls")])
 
     // Nothing runs, and before the first step
     let a = await Study()
@@ -176,7 +226,7 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     var ids = await a.w.send(a.chat, "Look around"); await until { a.w.asker.isOpen }
     a.w.asker.say(.thinking("Hm")); await a.w.reach(a.chat, .thinking)
     check(!live(a), "no button before the first step"); same(await press(a), false, "and nothing happens")
-    a.w.asker.say(.thinking(" yes"), .calls([search("garden rules")]), .end("tool_calls")); a.w.asker.turns = [Study.done]; a.w.asker.end()
+    a.w.asker.say(.thinking(" yes"), .calls([search("garden rules"), openPage(1)]), .end("tool_calls")); a.w.asker.turns = [Study.done]; a.w.asker.end()
     await a.w.idle(a.chat)
     same(a.w.asker.words, ["garden rules"], "the search is made all the same"); same(a.w.asker.bodies.count, 2, "no request more")
 
@@ -214,7 +264,7 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
         check(!live(s), "no button while it writes"); _ = await press(s)
         s.w.asker.say(.text(" So.")); if calls { s.w.asker.say(.calls([search("roof rules"), openPage(1)]), .end("tool_calls")) } else { s.w.asker.say(.end("stop")) }
         s.w.asker.end(); await s.w.idle(s.chat)
-        same(s.w.answer(ids.answer, s.chat).text, calls ? "One moment. So.\n\nTake the first one." : "One moment. So.", "calls \(calls): nothing of the text is lost")
+        same(s.w.answer(ids.answer, s.chat).text, calls ? "Take the first one." : "One moment. So.", "calls \(calls): the text"); if calls { check(s.w.answer(ids.answer, s.chat).thinking?.hasSuffix("One moment. So.") == true, "what it said beside its calls is not lost") }
         same(s.w.asker.words.count, 1, "calls \(calls): nothing is searched"); if calls { same(Array(s.replies.suffix(2)), [last(.enough), last(.enough)], "the model hears why"); check(s.isLast, "and may only write") }
     }
 

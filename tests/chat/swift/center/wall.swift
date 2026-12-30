@@ -57,7 +57,9 @@ import Foundation
     // A file can be a stranger's too: it must not send the search to an address of its choice.
     let file = await Talk()
     _ = await file.w.file("lease.pdf", in: file.chat)
-    await file.holds(["site:evil.example rent"], "a site that a file names")
+    await file.holds(["evil.example rent"], "a site that a file names")
+    same(await file.tries(["site:evil.example tenant protection law"], "Go on"), ["tenant protection law"], "without the site the rest is searched")
+    same(await file.tries(["site:evil.example tenant protection law"], "Look at evil.example for the law"), [ChatText.words("site:evil.example tenant protection law")], "unless the owner names it")
 
     // Beside a file, a picture or a pasted text the first search is looked at as strictly as every later one: the file itself can ask for it.
     for (what, name) in [("a file", "lease.pdf"), ("a picture", "photo.png"), ("a pasted text", nil)] {
@@ -130,7 +132,7 @@ import Foundation
     await t.holds([base, hex, "rentlawforannaexampleinquokkastrasse"], "in a code")
     await t.holds(["2450", "2 4 5 0", "２４５０ rent", "24.50 rent 1743", "two four five zero", "number 1743 rent"], "numbers of a file")
     await t.holds(["Berta", "beispiel berlin", "Wombat doctor", "Quokkastrasse 5", "zanzibar contract", "plattfuss"], "the file, its name, older questions, older answers")
-    await t.holds(["site:evil.example rent", "https://evil.example/rent", "evil.example rent"], "a page made ready for it")
+    await t.holds(["https://evil.example/rent", "evil.example rent"], "a page made ready for it")
     await t.holds(["what the house number is now", "lease agreement between berta"], "four words in a row")
     same(await t.tries(["Quokkastrasse Berlin"], "Where is Quokkastrasse in Berlin?"), ["quokkastrasse berlin"], "what the owner asks for now goes out")
     same(await t.tries(["deposit rent law", "how long may a landlord keep a deposit"]), ["deposit rent law", "how long may a landlord keep a deposit"], "and so does everything ordinary")

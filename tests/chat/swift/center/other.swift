@@ -145,7 +145,7 @@ private func engine(loaded: Bool = false, _ context: Int = 4_096, _ more: [CodeM
 @MainActor private func sources() async {
     let w = World(); await w.hello()
     let chat = await w.chat(web: true)
-    w.asker.turns = [FakeAsker.call(search("rules")), .say([.text("One month [w1]."), .end("stop")])]
+    w.asker.turns = [FakeAsker.call(search("rules"), openPage(1)), .say([.text("One month [w1]."), .end("stop")])]
     let found = await w.say(chat, "Look it up")
     same(w.answer(found.answer, chat).sources, [1, 2], "two sources"); check(w.asker.bodies.last?["tools"] != nil, "with tools")
     let before = w.asker.words.count

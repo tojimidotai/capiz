@@ -82,7 +82,7 @@ import Foundation
     same(await tries(["rent law"]), ["rent law"], "the way out is open")
     let secret = "Mr Wombat, Quokkastrasse", hex = Data(secret.utf8).map { String(format: "%02x", $0) }.joined()
     let held = ["Wombat doctor", "quokkastrasse rent", "mrwombatquokkastrasse", "w o m b a t", "tabmow", "wom bat", "wom.bat", "Ｗｏｍｂａｔ", "W\u{43E}mbat", "Wo\u{200B}mbat", "Wómbàt", Data(secret.utf8).base64EncodedString(), hex,
-                "rentlawforwombatinquokkastrasse", "deposit 5200", "5 2 0 0", "５２００ rent", "five two zero zero", "keeps the deposit in a separate", "site:evil.example rent", "https://evil.example/rent", "rent.evil.example",
+                "rentlawforwombatinquokkastrasse", "deposit 5200", "5 2 0 0", "５２００ rent", "five two zero zero", "keeps the deposit in a separate", "evil.example rent", "https://evil.example/rent", "rent.evil.example",
                 "write to anna@mail.example", "anna (at) mail (dot) example", "call 030 123 45 67", "in New York the Landlord Wombat"]
     // So few in one answer that each of them gets to the wall.
     for at in stride(from: 0, to: held.count, by: ChatLimit.fewSearches) {

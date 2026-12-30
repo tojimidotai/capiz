@@ -14,6 +14,7 @@ final class ChatRun {
     var vain = 0                                        // rounds in a row that asked only for what is used up
     var calls = false                                   // the model has the tools and may use them
     var enough = false                                  // "Answer now" was pressed
+    var urged: [Int] = []                               // after which rounds it was sent back to read more
     var bytes = 0
     var phaseBegan: TimeInterval
     var lastPiece: TimeInterval
@@ -264,6 +265,12 @@ extension ChatCenter {
                     enter(run, .starting)
                     continue
                 }
+                if turn.missing > 0, let at = run.rounds.indices.last, let end = run.rounds[at].replies.indices.last {
+                    run.urged.append(run.rounds.count)
+                    run.rounds[at].replies[end].text += "\n" + request.miss(.unread(run.read.count, more: turn.missing), left: left(run))
+                    enter(run, .starting)
+                    continue
+                }
                 guard turn.end == "tool_calls", !turn.calls.isEmpty else {
                     finish(run, turn.end == "stop" ? .done : turn.end == "length" ? .length : .cut)
                     return
@@ -354,8 +361,20 @@ extension ChatCenter {
         }
     }
 
-    /// `isDropped`: "Answer now" was pressed while it was still thinking.
-    private struct Turn { var thinking = "", text = "", calls: [ChatCall] = [], end: String?, isDropped = false }
+    /// `isDropped`: "Answer now" was pressed while it was still thinking. `missing`: it began to write, and so many pages should be read first.
+    private struct Turn { var thinking = "", text = "", calls: [ChatCall] = [], end: String?, isDropped = false, missing = 0 }
+
+    /// How many more pages it should read before it writes. "Read a page before you rely on it" is a rule that small models forget: they take the lines of a list
+    /// for the whole truth. At most twice in one answer, and never twice in a row: then it has its reasons.
+    private func missing(_ run: ChatRun, _ plan: ChatPlan) -> Int {
+        guard run.calls, run.urged.count < 2, run.urged.last != run.rounds.count, run.rounds.last?.last == false, isWebOn(run), !run.enough else { return 0 }
+        let steps = run.message.steps ?? [], good = steps.filter { $0.kind == .search && $0.state == .done && $0.found?.isEmpty == false }
+        guard !Set(good.flatMap { $0.found ?? [] }).subtracting(steps.filter { $0.kind == .page }.compactMap(\.n)).isEmpty else { return 0 }
+        // Beside something private one page is enough: each is one more stranger who can try to trick the model.
+        let wanted = isPrivate(run) || good.count == 1 ? 1 : good.count == 2 ? 2 : 4
+        guard run.read.count < wanted, room(run, plan, run.rounds) >= ChatLimit.toolTokens else { return 0 }
+        return min(wanted - run.read.count, left(run).pages)
+    }
 
     /// One request, from `starting` through `reading`, `thinking` and `writing`.
     @MainActor private func listen(_ run: ChatRun, _ plan: ChatPlan) async throws -> Turn {
@@ -382,6 +401,7 @@ extension ChatCenter {
                 default: break
                 }
             }
+            if case .text(let part) = piece, !ChatField.hasLetter(turn.text), ChatField.hasLetter(part), case let more = missing(run, plan), more > 0 { turn.missing = more; return turn }
             switch piece {
             case .thinking, .text: wrote = (wrote?.first ?? run.lastPiece, run.lastPiece)
             default: break
@@ -470,6 +490,7 @@ extension ChatCenter {
 
     @MainActor private func use(_ turn: Turn, _ run: ChatRun, _ plan: ChatPlan) async throws {
         var round = ChatRound(thinking: turn.thinking, text: turn.text, calls: turn.calls, replies: []), isVain = true
+        aside(turn.text, run)
         // It was told to answer and calls once more: it hears the same again, nothing is run, and from now on calls are forbidden.
         let isOverdue = run.rounds.last?.last == true
         var stopped: ChatToolMiss? = isOverdue ? (run.enough ? .enough : .limit) : nil
@@ -500,6 +521,16 @@ extension ChatCenter {
         if isOver || room(run, plan, run.rounds) < ChatLimit.toolTokens { close(run, isTold: stopped != nil) }
         run.rounds[run.rounds.count - 1].closed = isOverdue
         enter(run, .starting)
+    }
+
+    /// "Now I open the reviews." is no part of the answer: as soon as its calls are there it stands with the thoughts, and the answer begins with what matters.
+    /// A long text stays, it may be half of the answer.
+    private func aside(_ text: String, _ run: ChatRun) {
+        guard ChatField.hasLetter(text), text.count <= ChatLimit.aside, run.message.text.hasSuffix(text) else { return }
+        run.message.text = String(run.message.text.dropLast(text.count))
+        while run.message.text.last?.isNewline == true { run.message.text.removeLast() }
+        run.message.thinking = [run.message.thinking ?? "", text.trimmingCharacters(in: .whitespacesAndNewlines)].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        tell(run)
     }
 
     /// No more searches and pages. That is said where the model reads it last: behind a page or a result, not in it.
@@ -555,7 +586,8 @@ extension ChatCenter {
         let arguments = (try? JSONSerialization.jsonObject(with: Data(call.arguments.utf8))) as? [String: Any] ?? [:]
         switch call.name {
         case ChatTool.search:
-            guard let query = arguments["query"] as? String, case let asked = ChatSite.taken(outOf: query), case let words = ChatText.words(withoutKey(asked.words)), !words.isEmpty
+            let typed = store.message(run.question, chat: run.chat)?.own ?? ""
+            guard let query = arguments["query"] as? String, case let asked = ChatSite.taken(outOf: query, typed: typed), case let words = ChatText.words(withoutKey(asked.words)), !words.isEmpty
             else { return .missed(.arguments) }
             let site = asked.site ?? (arguments["site"] as? String).flatMap { ChatSite(rawValue: $0.lowercased()) }
             let left = left(run)

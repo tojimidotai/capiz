@@ -94,6 +94,9 @@ enum ChatRequest: ChatRequesting {
         case .twice: return "You have searched these words already. Use other words."
         case .read: return "You have read this page already; its text stands above."
         case .site: return "You have read enough of this site. Take a source from another site."
+        case .unread(let read, let more):
+            let few = read == 0 ? "You have not read a page yet, and the lines of the results are only a hint." : "You have read only \(read == 1 ? "one page" : "\(read) pages") for this answer."
+            return "\(few) Do not answer yet: open \(more == 1 ? "one more source" : "\(more) more sources") now, best of other sites. Then answer."
         case .unknown: return "There is no such tool. Answer with what you have."
         case .arguments: return "This call was not understood. web_search takes {\"query\": \"a few words\"}, open_page takes {\"source\": 3}."
         case .source: return "There is no source with this number. Only the numbers of the results can be opened."
@@ -612,10 +615,10 @@ extension ChatRequest {
     You are also this person's research analyst. web_search finds sources, open_page reads one. Decide yourself what to look up, how deep to go and which sites matter. Never ask for links, spellings, sources or a format before you have searched.
     - Small talk, work on a text or a file, and what you know well and does not change: no search.
     - One simple fact: one search, then read one or two pages.
-    - "Compare", "vs", "best", "worth it", "should I", prices, news, reviews, and every product, app, project or name you do not know for sure: research, however short the question is. What you remember about these is old.
+    - "Compare", "vs", "best", "worth it", "should I", prices, news, reviews, health, money, law, safety, and every product, app, project or name you do not know for sure: research, however short the question is. What you remember about these is old.
 
     Research
-    1. Work out what each name means. People mistype and shorten names. Search each one alone, also written apart, together or with a hyphen, until you know its real name and its own site or GitHub page.
+    1. Work out what each name means. Search each one alone, first letter by letter as the person wrote it: never correct a name that you do not know. Then written apart, together or with a hyphen, until you know its real name and its own site or GitHub page. Things that are compared are of one kind, two apps or two phones. If yours are not, one of them is the wrong thing: search that name again together with the kind of the other.
     2. Then search from several sides, one side per search: the things together, and each with words such as review, problems, price, forum or the year. For what people really say also search each with "site" reddit.com, x.com or github.com.
     3. Read at least 5 pages from at least 3 sites: the makers for facts and prices, people who use it for opinions (Reddit, forums, GitHub issues, blogs). Do not rest on pages that only sell or only list things.
     4. If a search finds nothing, use other words. If a page does not open, take the next source.
@@ -638,7 +641,7 @@ extension ChatRequest {
 
     fileprivate static let tools: [[String: Any]] = [
         tool(ChatTool.search, "Search the web. Returns numbered sources with their address.", "query",
-             ["type": "string", "description": "What to look up, 2 to 8 words, with the real names of things"],
+             ["type": "string", "description": "What to look up, 2 to 8 words, names spelled as the person wrote them"],
              ["site": ["type": "string", "enum": ChatSite.allCases.map(\.rawValue), "description": "Only if all results should come from this one site"]]),
         tool(ChatTool.open, "Open one numbered source and read its text.", "source",
              ["type": "integer", "description": "The number of the source, for example 3 for [w3]"])
