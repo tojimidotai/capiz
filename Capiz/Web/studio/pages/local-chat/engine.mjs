@@ -10,7 +10,7 @@
 //
 // act       every command of 7.2; "chat.file.pick" is act.filePick. Resolves the command's answer and rejects with an Error whose
 //           message is a code of section 8. What an answer says is in `state` before the promise resolves.
-// state     phase 'waiting' | 'ready' | 'failed', error · omlx, key, prefs, chats, voice, window · open. Read only, shapes as
+// state     phase 'waiting' | 'ready' | 'failed', error · omlx, key, search, prefs, chats, voice, window · open. Read only, shapes as
 //           in 7.3. A message that changes becomes a new object and keeps its place.
 // open      null | { id, loading, chat, messages, find(id), files, file(id), sources, source(n), live, firstKept, fill, draft, refused,
 //           heard, level }. loading: the chat was chosen, its content is on the way.
@@ -20,19 +20,19 @@
 // The rest  is explained in VIEWS.md: collect (one drawing for each picture), saveDraft, takeHeard, forgetRefused, helpOf.
 
 export const COMMANDS = Object.freeze([
-  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'find', 'copy', 'save', 'link',
+  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'enough', 'find', 'copy', 'save', 'link',
   'file.pick', 'file.paste', 'file.remove', 'file.scan', 'file.page', 'file.picture', 'file.use', 'file.open',
-  'web.page', 'web.picture', 'prefs.set', 'omlx.find', 'omlx.load', 'omlx.open', 'key.set',
+  'web.page', 'web.picture', 'prefs.set', 'omlx.find', 'omlx.load', 'omlx.open', 'key.set', 'search.key',
   'voice.listen', 'voice.stop', 'voice.load', 'voice.read', 'voice.quiet', 'window.open', 'window.set', 'window.main', 'look',
 ]);
 /** All that a small window may ask for (7.2). */
 export const WINDOW_COMMANDS = Object.freeze([
-  'hello', 'open', 'set', 'send', 'again', 'more', 'stop', 'copy', 'link', 'file.pick', 'file.paste', 'file.remove', 'file.picture', 'file.page',
+  'hello', 'open', 'set', 'send', 'again', 'more', 'stop', 'enough', 'copy', 'link', 'file.pick', 'file.paste', 'file.remove', 'file.picture', 'file.page',
   'web.page', 'web.picture', 'voice.listen', 'voice.stop', 'voice.read', 'voice.quiet', 'window.set', 'window.main', 'omlx.find',
 ]);
 /** All that the page on the owner's phone may ask for (ChatRule.phone in ChatTypes.swift). `copy`, `link`, `file.pick` and `file.paste` are done on the phone itself (phone.mjs). */
 export const PHONE_COMMANDS = Object.freeze([
-  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'find', 'file.page', 'file.picture', 'file.use', 'file.remove', 'file.scan',
+  'hello', 'open', 'new', 'set', 'delete', 'send', 'again', 'more', 'stop', 'enough', 'find', 'file.page', 'file.picture', 'file.use', 'file.remove', 'file.scan',
   'web.page', 'web.picture', 'omlx.find', 'omlx.load', 'prefs.set',
 ]);
 const actionName = (command) => command.replace(/\.([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -42,7 +42,8 @@ const HELP = Object.freeze({
   omlx_missing: 'chat.omlx.find', omlx_off: 'chat.omlx.open', omlx_other: 'chat.omlx.open', needs_key: 'chat.key.set', bad_key: 'chat.key.set',
   no_model: 'page:model', not_loaded: 'chat.omlx.load', loading: 'chat.again', busy: 'chat.again', too_many: 'chat.again', no_memory: 'page:model',
   model_refused: 'page:model', too_long: 'page:edit', cut: 'chat.more', model_error: 'chat.again', no_eyes: 'page:model', file_empty: 'chat.file.scan',
-  web_busy: 'chat.again', web_none: 'chat.again', web_setup: 'chat.omlx.open', web_full: 'chat.omlx.open', page_none: 'chat.link', page_kind: 'chat.link',
+  web_busy: 'chat.again', web_none: 'chat.again', web_setup: 'chat.omlx.open', web_full: 'chat.omlx.open', web_key: 'chat.again', web_used: 'chat.again',
+  page_none: 'chat.link', page_kind: 'chat.link', page_gone: 'chat.link', page_refused: 'chat.link', page_slow: 'chat.link', page_empty: 'chat.link',
   voice_load: 'chat.voice.load', offline: 'page:again', no_space: 'page:again',
 });
 /**
@@ -115,10 +116,10 @@ function put(list, value, same = (entry) => entry.id === value.id) {
   const i = list.findIndex(same);
   if (i >= 0) list[i] = value; else list.push(value);
 }
-const resting = (chat) => ({ chat, phase: 'idle', since: 0, message: null, read: null, quiet: false, speed: null });
+const resting = (chat) => ({ chat, phase: 'idle', since: 0, message: null, read: null, quiet: false, research: false, speed: null });
 
 export function createEngine({ call, target = globalThis, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout }) {
-  const state = { phase: 'waiting', error: null, omlx: null, key: null, prefs: null, chats: [], voice: null, window: null, open: null };
+  const state = { phase: 'waiting', error: null, omlx: null, key: null, search: null, prefs: null, chats: [], voice: null, window: null, open: null };
   const listeners = new Set();
   function note(entry) {
     for (const fn of [...listeners]) {
@@ -257,6 +258,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
   const on = {
     omlx: (e) => set('omlx', e.omlx),
     key: (e) => set('key', { saved: e.saved }),
+    searchKey: (e) => set('search', e.search),
     prefs: (e) => set('prefs', e.prefs),
     chat: (e) => chatChanged(e.chat),
     chatGone: (e) => chatGone(e.chat),
@@ -333,7 +335,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
       hello = await send('chat.hello');
       if (mine !== greets) return;
       const chats = [...hello.chats];
-      for (const key of ['omlx', 'key', 'prefs', 'voice', 'window']) state[key] = hello[key];
+      for (const key of ['omlx', 'key', 'search', 'prefs', 'voice', 'window']) state[key] = hello[key];
       state.chats = chats;
     } catch (error) {
       if (mine !== greets) return;
@@ -409,6 +411,7 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     omlxFind: setOmlx,
     omlxLoad: setOmlx,
     keySet: (answer) => set('key', answer),
+    searchKey: (answer) => set('search', answer),
     voiceListen: setVoice,
     voiceStop: setVoice,
     voiceLoad: setVoice,

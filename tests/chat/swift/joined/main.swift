@@ -13,9 +13,10 @@ setvbuf(stdout, nil, _IOLBF, 0)
 NSApplication.shared.setActivationPolicy(.prohibited)
 
 @MainActor func life(_ only: [String]) async {
-    let ports = Ports(), web = StandIn.web(), data = Kit.work.appendingPathComponent("data")
+    let ports = Ports(), web = StandIn.web(), service = StandIn("fake_tavily.py", ["--key", searchKey, "--time", "0.02", "--stdin"]), data = Kit.work.appendingPathComponent("data")
     var server = StandIn.omlx("normal", key: key)
-    (Mac.app, Mac.port, Mac.ports) = (server.pid, server.port, [server.port, web.port])
+    (Mac.app, Mac.port, Mac.ports) = (server.pid, server.port, [server.port, web.port, service.port])
+    Mac.search = service.port
     try! Pages.take()
     var capiz = Capiz(data: data, web: web), said = ""
     func part(_ name: String, _ run: () async -> Void) async {
@@ -32,6 +33,7 @@ NSApplication.shared.setActivationPolicy(.prohibited)
     await part("full") { await full(capiz, server) }
     await part("arriving") { await arriving(capiz, server) }
     await part("internet") { await internet(capiz, server, web) }
+    await part("service") { await searchService(capiz, server, web, service) }
     await part("wall") { await wall(capiz, server, web) }
     await part("attacks") { await attacks(capiz, server, web) }
     await part("pictures") { await pictures(capiz, server, web) }
@@ -59,7 +61,7 @@ NSApplication.shared.setActivationPolicy(.prohibited)
         same(web.events("counted").count, 0, "nobody came to this Mac")
         // A look a thousand times a second can miss a short one, so the stand-ins that were busy have to be there: the look works.
         check(ports.all.isSubset(of: Mac.ports), "the connections of all this time go only to what this test started: \(ports.all.subtracting(Mac.ports))")
-        check(ports.all.isSuperset(of: [Mac.port, server.port, web.port]), "and were seen: \(ports.all)")
+        check(ports.all.isSuperset(of: [Mac.port, server.port, web.port, service.port]), "and were seen: \(ports.all)")
         check(!ports.paths.contains { $0.lowercased().contains("hermes") || $0.contains("gateway") }, "sockets that are files: \(ports.paths)")
         keepCache(capiz)
         afterwards(said, [data] + ["crash", "old"].map(Kit.work.appendingPathComponent))

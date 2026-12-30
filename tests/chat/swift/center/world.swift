@@ -2,7 +2,7 @@ import Foundation
 
 /// The center and the bridge with everything around them, a clock that only the test moves, and pages that keep up with the events.
 @MainActor final class World {
-    let store: ChatStoring, omlx = FakeOmlx(), asker = FakeAsker(), web = FakeWeb(), voice = FakeVoice(), desk = FakeDesk()
+    let store: ChatStoring, omlx = FakeOmlx(), asker = FakeAsker(), web = FakeWeb(), voice = FakeVoice(), desk = FakeDesk(), finder = FakeFinder()
     let search: SlowSearch, reader: FakeReader, center: ChatCenter, bridge: ChatBridge, main: Page
     var time = 1_000.0, clicks = 0, here = false
     private var timers: [(due: Double, run: () -> Void)] = []
@@ -12,7 +12,8 @@ import Foundation
         if store.prefs.model.isEmpty { store.prefs.model = FakeOmlx.qwen }
         reader = FakeReader(store: store)
         search = SlowSearch(asker)
-        center = ChatCenter(.init(store: store, omlx: omlx, asker: search, reader: reader, web: web, voice: voice, request: ChatRequest.self, passage: ChatPassage.self))
+        center = ChatCenter(.init(store: store, omlx: omlx, asker: search, reader: reader, web: web, voice: voice, request: ChatRequest.self, passage: ChatPassage.self,
+                                   finder: finder))
         bridge = ChatBridge(center: center, desk: desk)
         main = Page(FakeOutlet())
         center.now = { [unowned self] in time }
@@ -212,3 +213,15 @@ final class SlowSearch: ChatAsking {
 
 func search(_ words: String, _ id: String = "1") -> ChatCall { ChatCall(id: id, name: "web_search", arguments: text(["query": words])) }
 func openPage(_ source: Any, _ id: String = "2") -> ChatCall { ChatCall(id: id, name: "open_page", arguments: text(["source": source])) }
+/// What the model is told in a chat without anything private, after so many searches and pages of this answer.
+func miss(_ why: ChatToolMiss, _ searches: Int = 0, _ pages: Int = 0) -> String {
+    ChatRequest.miss(why, left: ChatLeft(searches: ChatLimit.searches - searches, pages: ChatLimit.opened - pages))
+}
+/// After it no more calls.
+func last(_ why: ChatToolMiss) -> String { ChatRequest.miss(why, left: ChatLeft(searches: 0, pages: 0)) }
+/// Beside a file, a picture or a pasted text there is less of everything.
+func few(_ why: ChatToolMiss, _ searches: Int = 0, _ pages: Int = 0) -> String {
+    ChatRequest.miss(why, left: ChatLeft(searches: ChatLimit.fewSearches - searches, pages: ChatLimit.fewOpened - pages))
+}
+/// Words that no wall minds, for many searches.
+let subjects = ["garden", "kitchen", "window", "door", "roof", "floor", "paint", "lamp", "table", "chair", "carpet", "mirror", "fence", "cellar", "stairs"]

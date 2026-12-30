@@ -76,7 +76,7 @@ enum ChatLimit {
     static let toolTokens = 800                                         // with less room left nothing is searched or opened any more
     // Of one answer. `lost`: so many pages that could not be read count for nothing. `perSite`: pages that were read of one site. `few…`: beside files, pictures and
     // pasted text, where every search and every page of a stranger is one more way out for them
-    static let searches = 10, opened = 14, lost = 6, rounds = 20, perSite = 3, fewSearches = 3, fewOpened = 4
+    static let searches = 10, opened = 14, lost = 6, rounds = 26, perSite = 3, fewSearches = 3, fewOpened = 4
     static let held = 4, searchTries = 3, wallSeconds = 4.0, words = 200, webText = 20_000, webAddress = 120
     static let leastAnswer = 12_288                                     // tokens that results and pages leave for the answer
     static let thinPage = 200, picturePages = 3                         // letters: with fewer a page says nothing. So many pages of an answer bring their pictures
@@ -1023,7 +1023,7 @@ struct ChatMessage: CodeShape {
 // How the real ones are made, so that they can be put together by somebody else (`joined.sh`, `AppDelegate.setUpChat`):
 //   ChatOmlxLink(omlx: OmlxFinding, store: CodeStore, saveKey: (String) -> Bool), told by `link.changed(_: CodeOmlx)`     ChatClient(omlx: ChatOmlx)
 //   ChatStore(data: URL, withoutKey: (String) -> String)     ChatDocs(store: ChatStoring, runner: CodeRunning, app: URL)     ChatWeb(places: .internet, reader: ChatReading)
-//   ChatVoice()     ChatCenter(ChatCenter.Parts(store:omlx:asker:reader:web:voice:request:passage:))     ChatBridge(center: ChatCenter, desk: ChatDesk)
+//   ChatVoice()     ChatTavily(data: URL, place: .tavily)     ChatCenter(ChatCenter.Parts(store:omlx:asker:reader:web:voice:request:passage:finder:))     ChatBridge(center: ChatCenter, desk: ChatDesk)
 
 /// Where a request may go. There is no third place.
 enum ChatPath: String, CaseIterable {
@@ -1325,8 +1325,8 @@ protocol ChatReading: AnyObject {
     func scan(_ file: ChatFile) async -> ChatFile
     /// A fetched page: its title, its readable text and the pictures it names, the best first: the one that the page shows when somebody shares it
     /// (`og:image`), then the large ones in the text, as they come. None that says it is smaller than `webPictureLeast`, no SVG, no `data:`, no logo,
-    /// advertisement or counting pixel. For `ChatFetching`, which takes out doubles and cuts to `ChatLimit.webPictureOffers`. Fails with `page_none`,
-    /// `page_kind`, `file_guard`.
+    /// advertisement or counting pixel. For `ChatFetching`, which takes out doubles and cuts to `ChatLimit.webPictureOffers`. The text begins with the `main` or
+    /// `article` of the page, what stood before it comes behind. Fails with `page_none`, `page_empty` (not one letter), `page_kind`, `file_guard`.
     func webText(_ data: Data, kind: ChatWebKind) async -> Result<(title: String, text: String, pictures: [ChatWebImage]), ChatError>
     /// A fetched picture, written new by the helper: a JPEG without anything but the picture, at most `ChatLimit.webPictureSide` long. Fails with `page_kind`
     /// (not a picture, or smaller than `webPictureLeast`) and `file_guard`.
@@ -1354,7 +1354,8 @@ struct ChatPage: Equatable {
 
 /// One page from the internet (P4: `ChatWeb(places:reader:)`).
 protocol ChatFetching {
-    /// Only addresses of numbered sources get here. Fails with `page_private`, `page_none`, `page_kind`, `offline`, `file_guard`.
+    /// Only addresses of numbered sources get here. Fails with `page_private`, `page_gone`, `page_refused`, `page_slow`, `page_empty`, `page_none`, `page_kind`,
+    /// `offline`, `file_guard`.
     /// Cancelling the task closes the connection.
     func page(_ url: URL) async -> Result<ChatPage, ChatError>
     /// The bytes of one of `ChatPage.pictures`, through the same walls and with the same codes, at most `ChatLimit.webPictureBytes`. The center asks for all of

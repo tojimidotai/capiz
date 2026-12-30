@@ -132,6 +132,7 @@ final class ChatBridge {
         case "chat.again": return ["answer": try center.again(chat, message, ChatHow(rawValue: v.text("how")) ?? .same, own: v.flag("own") == true)]
         case "chat.more": return ["answer": try center.more(chat, message)]
         case "chat.stop": return ["stopped": center.stop(chat)]
+        case "chat.enough": return ["enough": center.enough(chat)]
         case "chat.find":
             guard let hits = await center.store.find(v.text("text"), limit: v.int("limit") ?? ChatLimit.hitsAtOnce) else { throw ChatError(.not_now) }
             return hits.json
@@ -181,11 +182,7 @@ final class ChatBridge {
         case "chat.omlx.load": return await center.omlx.load(v.text("model")).json
         case "chat.omlx.open": return ["opened": await desk.openOmlx()]
         case "chat.key.set": return ["saved": try center.setKey(v.text("key"))]
-        case "chat.search.key":
-            guard let finder = center.finder else { throw ChatError(.not_now) }
-            guard finder.setKey(v.may("key")) else { throw ChatError(.no_space) }
-            return finder.state.json
-        case "chat.enough": throw ChatError(.not_now)
+        case "chat.search.key": return try center.setSearchKey(v.may("key")).json
 
         case "chat.voice.listen":
             _ = try center.existing(chat)

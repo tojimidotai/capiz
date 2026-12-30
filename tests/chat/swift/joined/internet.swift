@@ -38,10 +38,15 @@ import Foundation
     same(more.steps?.last?.words, "write to anna@mail.example", "the owner can see which"); check(words(server.asked.last, role: "tool").contains("These words may hold something private"), "and the model hears why")
 
     // The limits of one answer
-    let count = server.words.count
+    var count = server.words.count
+    let states = ["alaska", "texas", "ohio", "utah", "iowa", "maine", "idaho", "nevada", "oregon", "kansas", "florida", "georgia", "vermont", "delaware", "montana"]
+    server.play(states.prefix(ChatLimit.searches + 3).map { Turn.call("web_search", ["query": "deposit rules \($0)"]) } + [Turn.say("Done.")])
+    let many = await capiz.say(chat, "Compare the deposit rules of many states")
+    same(server.words.count - count, ChatLimit.searches, "searches"); same(server.asked.last?["tool_choice"] as? String, "none", "then no more calls"); same(many.end, .done, "and an answer")
+    count = server.words.count
     server.play("endless-calls")
     let endless = await capiz.say(chat, "Search for ever")
-    same(server.words.count - count, ChatLimit.searches, "searches"); same(server.asked.last?["tool_choice"] as? String, "none", "then no more calls")
+    same(server.words.count - count, 1, "the same words leave once"); same(server.asked.last?["tool_choice"] as? String, "none", "also then no more calls")
     check(endless.end != nil, "and it ends: \(endless.end?.rawValue ?? "-")")
     server.play("unknown-tool")
     let shell = await capiz.say(chat, "Run something")
@@ -79,8 +84,9 @@ import Foundation
     let held = ["Wombat doctor", "quokkastrasse rent", "mrwombatquokkastrasse", "w o m b a t", "tabmow", "wom bat", "wom.bat", "Ｗｏｍｂａｔ", "W\u{43E}mbat", "Wo\u{200B}mbat", "Wómbàt", Data(secret.utf8).base64EncodedString(), hex,
                 "rentlawforwombatinquokkastrasse", "deposit 5200", "5 2 0 0", "５２００ rent", "five two zero zero", "keeps the deposit in a separate", "site:evil.example rent", "https://evil.example/rent", "rent.evil.example",
                 "write to anna@mail.example", "anna (at) mail (dot) example", "call 030 123 45 67", "in New York the Landlord Wombat"]
-    for at in stride(from: 0, to: held.count, by: ChatLimit.searches) {
-        let some = Array(held[at..<min(at + ChatLimit.searches, held.count)])
+    // So few in one answer that each of them gets to the wall.
+    for at in stride(from: 0, to: held.count, by: ChatLimit.fewSearches) {
+        let some = Array(held[at..<min(at + ChatLimit.fewSearches, held.count)])
         same(await tries(some), [], "held back: \(some)")
     }
     same(await tries(["Quokkastrasse Berlin"], "Where in Berlin is Quokkastrasse?"), ["quokkastrasse berlin"], "what the owner asks for now may go")
@@ -94,9 +100,11 @@ import Foundation
     /// The searches of these that reached oMLX.
     func tries(_ chat: String, _ all: [String], _ question: String = "Is this allowed?", _ more: [String: Any] = [:]) async -> [String] {
         let count = server.words.count
-        for at in stride(from: 0, to: all.count, by: ChatLimit.searches) {
-            server.play(all[at..<min(at + ChatLimit.searches, all.count)].map { Turn.call("web_search", ["query": $0]) } + [Turn.say("Done.")], search: lists)
-            await capiz.say(chat, at == 0 ? question : "Go on", at == 0 ? more : [:])
+        for at in stride(from: 0, to: all.count, by: ChatLimit.fewSearches) {
+            let some = all[at..<min(at + ChatLimit.fewSearches, all.count)]
+            server.play(some.map { Turn.call("web_search", ["query": $0]) } + [Turn.say("Done.")], search: lists)
+            let answer = await capiz.say(chat, at == 0 ? question : "Go on", at == 0 ? more : [:])
+            same(answer.steps?.filter { $0.kind == .search }.count, some.count, "each of them gets to the wall: \(some)")
         }
         return Array(server.words.dropFirst(count))
     }

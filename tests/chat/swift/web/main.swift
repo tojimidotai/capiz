@@ -16,6 +16,8 @@ Task { @MainActor in
     await testInternet(stage)
     await testPages(stage)
     await testRefused(stage)
+    await testDoors(stage)
+    await testAgain(stage)
     await testPictures(stage)
     await testLookups(stage)
     await testCertificates(stage)

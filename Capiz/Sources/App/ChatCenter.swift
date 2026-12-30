@@ -71,6 +71,7 @@ final class ChatCenter {
         hadKey = parts.omlx.hasKey
         omlx.onChange = { [weak self] in self?.changed($0) }
         reader.onChange = { [weak self] in self?.changed($0) }
+        finder?.onChange = { [weak self] in self?.emit(.searchKey($0)) }
         voice.onChange = { [weak self] in self?.emit(.voice($0)) }
         voice.onHeard = { [weak self] in self?.emit(.heard(chat: $0, text: $1, final: $2)) }
         voice.onLevel = { [weak self] in self?.emit(.level(chat: $0, level: $1)) }
@@ -159,8 +160,8 @@ final class ChatCenter {
             if !outlet.isPhone, let chat = showNext { showNext = nil; emit(.show(chat: chat)) }
         }
         let chats = store.chats.filter { !($0.window && $0.empty) || $0.id == outlet.chat }.map(info)
-        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), search: finder?.state ?? ChatSearchKey(saved: false), prefs: store.prefs, chats: chats, voice: voice.state,
-                         window: window).seen(by: place(outlet))
+        return ChatHello(seq: view.seq, omlx: omlx.state, key: CodeKeyState(saved: omlx.hasKey), search: finder?.state ?? ChatSearchKey(saved: false), prefs: store.prefs,
+                         chats: chats, voice: voice.state, window: window).seen(by: place(outlet))
     }
 
     /// nil closes. With a message the version that holds it becomes the visible one; not while an answer runs, that one is always visible.
@@ -319,6 +320,20 @@ final class ChatCenter {
         return omlx.hasKey
     }
 
+    /// nil takes the key of the search service away.
+    func setSearchKey(_ key: String?) throws -> ChatSearchKey {
+        guard let finder else { throw ChatError(.not_now) }
+        guard finder.setKey(key) else { throw ChatError(.no_space) }
+        emit(.searchKey(finder.state))
+        return finder.state
+    }
+
+    /// Neither the key of oMLX nor the one of the search service: no text with one of them is stored, shown or searched for.
+    func withoutKey(_ text: String) -> String {
+        let text = omlx.withoutKey(text)
+        return finder?.withoutKey(text) ?? text
+    }
+
     func setPrefs(_ edit: (inout ChatPrefs) -> Void) -> ChatPrefs {
         let old = store.prefs
         var prefs = old
@@ -381,8 +396,8 @@ final class ChatCenter {
         if change.temporary == false { try keep(chat) }         // first: if that fails, nothing has changed
         var meta = try existing(chat)
         if change.pinned == true, meta.temporary == true { throw ChatError(.not_now) }
-        let draft = change.draft.map(omlx.withoutKey)
-        if let title = change.title { meta.title = ChatText.line(omlx.withoutKey(title), ChatLimit.title) }
+        let draft = change.draft.map(withoutKey)
+        if let title = change.title { meta.title = ChatText.line(withoutKey(title), ChatLimit.title) }
         meta.pinned = change.pinned ?? meta.pinned
         meta.model = change.model ?? meta.model
         meta.thinking = change.thinking ?? meta.thinking
@@ -392,6 +407,7 @@ final class ChatCenter {
         if let draft { emit(.draft(chat: chat, text: draft), but: outlet) }
         if !change.isDraft {
             if change.web == false { runs[chat]?.wake() }       // whatever is on its way in the internet is stopped
+            if change.web != nil { runs[chat].map(tellResearch) }
             tell(chat)
             if isOpen(chat), change.model != nil { tellRoom(chat) }
         }

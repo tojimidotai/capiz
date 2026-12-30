@@ -29,30 +29,31 @@ import Foundation
         w.asker.turns = [FakeAsker.call(openPage(wrong)), done]
         await w.say(chat, "Open \(wrong)")
         let isNumber = wrong is Int && !(wrong is Bool)
-        same(tool(), ChatRequest.miss(isNumber ? .source : .arguments), "open_page \(wrong)")
+        same(tool(), miss(isNumber ? .source : .arguments), "open_page \(wrong)")
     }
     for (name, arguments) in [("open_page", #"{"url":"https://evil.example"}"#), ("open_page", "not json"), ("web_search", #"{"query":""}"#), ("web_search", #"{"query":7}"#), ("web_search", "{"), ("shell", #"{"cmd":"ls"}"#)] {
         w.asker.turns = [FakeAsker.call(ChatCall(id: "1", name: name, arguments: arguments)), done]
         await w.say(chat, "\(name) \(arguments)")
-        same(tool(), ChatRequest.miss(name == "shell" ? .unknown : .arguments), "\(name) \(arguments)")
+        same(tool(), miss(name == "shell" ? .unknown : .arguments), "\(name) \(arguments)")
     }
     same(w.web.asked.count, asked, "no page was looked up"); same(w.asker.words.count, 1, "nothing was searched"); w.equal(chat, "after wrong calls")
 
-    // Limits: three searches, four pages, six rounds
-    w.asker.turns = ["one", "two", "three", "four", "five"].map { FakeAsker.call(search("rules \($0)")) } + [done]
+    // Limits: a tool that is used up closes only itself (more in `budgets`), and so many rounds.
+    w.asker.turns = subjects.prefix(ChatLimit.searches + 1).map { FakeAsker.call(search("\($0) rules")) } + [FakeAsker.call(openPage(1)), done]
     var before = w.asker.words.count, bodies = w.asker.bodies.count
     let limited = await w.say(chat, "Search a lot")
-    same(w.asker.words.count - before, ChatLimit.searches, "searches"); same(w.asker.bodies.count - bodies, 5, "after one too many there is only one more request")
-    same(w.asker.bodies.last?["tool_choice"] as? String, "none", "which forbids calls")
-    same(w.answer(limited.answer, chat).error, .model_error, "it called again, without a text")
-    w.asker.turns = [FakeAsker.call(openPage(1, "a"), openPage(1, "b"), openPage(1, "c"), openPage(1, "d"), openPage(1, "e"), openPage(1, "f")), done]
+    same(w.asker.words.count - before, ChatLimit.searches, "searches"); same(tool(ChatLimit.searches), miss(.searches, ChatLimit.searches), "one too many")
+    check(tool().contains("limited to one month") && w.asker.bodies.last?["tool_choice"] == nil, "a page can still be opened"); same(w.asker.bodies.count - bodies, ChatLimit.searches + 3, "requests")
+    same(w.answer(limited.answer, chat).end, .done, "it is answered")
     before = w.web.asked.count
-    await w.say(chat, "Open a lot")
-    same(w.web.asked.count - before, ChatLimit.opened, "pages"); same(tool(5), ChatRequest.miss(.limit), "what comes after the limit is not run")
-    w.asker.turns = (1...9).map { FakeAsker.call(openPage(990 + $0)) }
+    w.asker.turns = [FakeAsker.call(openPage(1, "a"), openPage(1, "b")), done]
+    await w.say(chat, "Open it twice")
+    same(w.web.asked.count - before, 1, "one page"); same(tool(1), miss(.read, 0, 1), "it stands there already")
+    w.asker.turns = (1...ChatLimit.rounds + 3).map { FakeAsker.call(openPage(900 + $0)) }
     bodies = w.asker.bodies.count
-    await w.say(chat, "Endless calls")
-    same(w.asker.bodies.count - bodies, ChatLimit.rounds + 1, "six rounds and the last word")
+    let endless = await w.say(chat, "Endless calls")
+    same(w.asker.bodies.count - bodies, ChatLimit.rounds + 1, "so many rounds and the last word"); same(w.asker.bodies.last?["tool_choice"] as? String, "none", "which forbids calls")
+    same(w.answer(endless.answer, chat).error, .model_error, "it called again, without a text")
 
     // Errors of a page and of a search go to the model, the answer goes on
     w.asker.results = [.failure(ChatError(.web_none))]
@@ -67,6 +68,7 @@ import Foundation
         w.asker.turns = [FakeAsker.call(search("deposit limit")), done]
         let asked = w.asker.words.count, steps = w.answer(await w.say(chat, "Again").answer, chat).steps
         same(Array(w.asker.words.dropFirst(asked)), Array(repeating: "deposit limit", count: times), what); same(steps?.map { $0.found?.count }, [sources], what + ", one step")
+        if sources == 0 { same(tool(), miss(.nothing, 1), "the model hears that it is not broken"); same(steps?.first?.state, .done, "nor does the page show it as broken") }
     }
     w.asker.results = [.success([])]
     w.asker.turns = [FakeAsker.call(search("deposit limit")), done]
@@ -85,7 +87,7 @@ import Foundation
     before = w.asker.words.count
     w.asker.turns = [FakeAsker.call(search("x")), done]
     await w.say(chat, "Off")
-    same(w.asker.words.count, before, "off is off"); same(tool(), ChatRequest.miss(.unknown), "there is no such tool")
+    same(w.asker.words.count, before, "off is off"); same(tool(), last(.unknown), "there is no such tool")
     let plain = await w.chat()
     w.asker.turns = [FakeAsker.call(search("x")), done]
     await w.say(plain, "Never on")
@@ -122,12 +124,12 @@ import Foundation
         w.asker.turn = nil
         let answer = w.answer(ids.answer, chat), sizes = w.asker.bodies.dropFirst(before).map(size)
         same(answer.end, .done, "\(what): it is answered"); same(answer.text, "One month [w1].", "\(what): the answer")
-        check(sizes.allSatisfy { $0 <= context - ChatLimit.spareTokens - ChatLimit.answerTokens / 4 + 200 }, "\(what): every request leaves room for an answer: \(sizes)")
+        check(sizes.allSatisfy { $0 <= context - ChatLimit.spareTokens - ChatLimit.leastAnswer + 200 }, "\(what): every request leaves room for an answer: \(sizes)")
         w.asker.turns = []; w.equal(chat, what)
         print("  \(what): \(sizes) tokens of \(context), \(w.web.asked.count - asked) pages")
         guard long || counts else { continue }
         same(w.asker.bodies.last?["tool_choice"] as? String, "none", "\(what): then no more calls")
-        if !long { check(replies().contains(ChatRequest.miss(.limit)), "\(what): the model hears why") }
+        if !long { check(replies().contains(last(.limit)), "\(what): the model hears why") }
         check(w.web.asked.count - asked < 4, "\(what): a page without room is not even fetched: \(w.web.asked.count - asked)")
     }
     // With room for it nothing is cut.

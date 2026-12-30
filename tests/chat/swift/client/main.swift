@@ -12,6 +12,7 @@ Task { @MainActor in
     await testOwn()
     await testOther()
     await testBusy()
+    await testFind()
     finish("client")
 }
 RunLoop.main.run()

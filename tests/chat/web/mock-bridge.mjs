@@ -11,13 +11,14 @@
 // value (bad_request) and tells what belongs to one chat only to a view that has it open. A question plays a whole answer: starting,
 // reading, thinking, the web when it is on, writing. Words in the question change it:
 //   table · code · list · long · short · rich (sample/rich.md of the kit) · think · slowly · quiet · cut · length · nothing · error <code>
-//   with the web on also: search · open · picture (the answer shows pictures of the page) · private (the first words are not sent)
+//   with the web on also: search · open · picture (the answer shows pictures of the page) · private (the first words are not sent) ·
+//   research (eight searches and fifteen pages, until "Answer now")
 // A temporary chat is an ordinary one here, but it goes away as in Capiz: when it is erased, or when nothing is in it and another chat is opened.
 // options: { window: chat } a small window · { slow: true } nothing but hello and open is answered · { fail: code } they are refused ·
 //          { wait: ms } for each answer and each step of the play · { target } where __hsLocalChat is
 // bridge.calls has every command as { command, payload }; bridge.lose(n) swallows the next n batches; bridge.world is the truth.
 import { accepts } from './mock-rules.mjs';
-import { REPLIES, NEW_FILES, SEARCH, WEB_PAGES } from './demo/stories.mjs';
+import { REPLIES, NEW_FILES, RESEARCH, SEARCH, WEB_PAGES } from './demo/stories.mjs';
 import RICH from './rich.mjs';
 
 const ONLY_OPEN = ['path', 'message', 'text', 'think', 'file', 'refused', 'heard', 'level', 'sources', 'room', 'draft'];
@@ -37,6 +38,7 @@ const copy = (value) => structuredClone(value);
 const chatOf = (e) => e.chat?.id ?? e.live?.chat ?? e.file?.chat ?? e.snapshot?.chat.id ?? e.chat;
 
 export function createMockBridge(world, { window = '', slow = false, fail = '', wait = 0, target = globalThis } = {}) {
+  world.search ??= { saved: false, error: null };
   const calls = [];
   let seq = 0;
   let lost = 0;
@@ -72,6 +74,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
   const learn = {
     omlx: (e) => { world.omlx = e.omlx; },
     key: (e) => { world.key = { saved: e.saved }; },
+    searchKey: (e) => { world.search = e.search; },
     prefs: (e) => { world.prefs = e.prefs; },
     voice: (e) => { world.voice = e.voice; },
     chat: (e) => { if (talk(e.chat.id)) talk(e.chat.id).chat = e.chat; else world.talks[e.chat.id] = { chat: e.chat, tree: [], leaf: null, files: [], sources: [], live: resting(e.chat.id), firstKept: null, fill: [], draft: '' }; },
@@ -85,7 +88,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     draft: (e, t) => { t.draft = e.text; },
     file: (e, t) => { const at = t.files.findIndex((file) => file.id === e.file.id); if (at < 0) t.files.push(e.file); else t.files[at] = e.file; },
   };
-  const resting = (chat) => ({ chat, phase: 'idle', since: Date.now(), message: null, read: null, quiet: false, speed: null });
+  const resting = (chat) => ({ chat, phase: 'idle', since: Date.now(), message: null, read: null, quiet: false, research: false, speed: null });
   /** Whether this view hears of it (7.1). */
   function hears(e) {
     const chat = e.t === 'show' || typeof chatOf(e) !== 'string' ? null : chatOf(e);
@@ -155,7 +158,8 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     const named = Object.keys(REPLIES).find(has);
     let text = REPLIES[named ?? (talk(id).files.some((file) => file.sent && file.kind === 'pdf') ? 'file' : 'plain')];
     if (has('rich')) text = RICH;
-    if (web && /search|open|picture|private/.test(words)) text = await surf(id, { beat, live, message, words });
+    if (web && has('research')) text = await research(id, { beat, live, message, play });
+    else if (web && /search|open|picture|private/.test(words)) text = await surf(id, { beat, live, message, words });
     if (how === 'shorter') text = REPLIES.short;
     if (how === 'simpler') text = REPLIES.simple;
     if (words.includes('nothing')) text = '';
@@ -163,6 +167,27 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     const ends = words.includes('length') ? 'length' : words.includes('cut') ? 'cut' : code ? 'error' : 'done';
     await pieces('text', ends === 'done' ? text : text.slice(0, Math.max(60, Math.floor(text.length * 0.6))));
     finish({ end: ends, ...(ends === 'cut' ? { error: 'cut' } : code ? { error: code } : {}) });
+  }
+  /** Many searches and pages, one after the other. "Answer now" ends them, and what is under way then is dropped. */
+  async function research(id, { beat, live, message, play }) {
+    const first = Math.max(0, ...talk(id).sources.map((source) => source.n)) + 1;
+    const sources = RESEARCH.sources(first);
+    const steps = [];
+    for (const { state, found, error, ...step } of RESEARCH.steps(first)) {
+      if (play.enough) break;
+      steps.push({ ...step, state: 'running' });
+      message({ steps: copy(steps) });
+      live(step.kind === 'search' ? 'searching' : 'opening', { research: true });
+      await beat(2);
+      const done = !play.enough;
+      if (done && found) say({ t: 'sources', chat: id, sources: sources.filter((source) => found.includes(source.n)).map((source) => ({ ...source, read: false })) });
+      if (done && step.n && state === 'done') say({ t: 'sources', chat: id, sources: sources.filter((source) => source.n === step.n) });
+      steps[steps.length - 1] = done ? { ...step, state, ...(found ? { found } : {}), ...(error ? { error } : {}) } : { ...step, state: 'failed' };
+      message({ steps: copy(steps), sources: talk(id).sources.map((source) => source.n) });
+    }
+    live('starting');
+    await beat();
+    return RESEARCH.text(first);
   }
   /** A search and a page with its pictures. Words that are private are not sent; then the model tries others. */
   async function surf(id, { beat, live, message, words }) {
@@ -237,7 +262,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
   // ---------- commands ----------
   const answers = {
     hello: () => ({
-      v: 1, seq, omlx: world.omlx, key: world.key, prefs: world.prefs, voice: world.voice,
+      v: 1, seq, omlx: world.omlx, key: world.key, search: world.search, prefs: world.prefs, voice: world.voice,
       chats: Object.values(world.talks).map((t) => t.chat).filter((entry) => (window ? entry.id === window : true)),
       window: window ? { chat: window, front: false, look: world.look ?? { theme: 'studio', mode: 'dark', effective: 'dark', vars: {} } } : null,
     }),
@@ -312,6 +337,13 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
       return { answer: message };
     },
     stop: ({ chat: id }) => { find(id); return { stopped: stop(id) }; },
+    enough({ chat: id }) {
+      const { live } = find(id);
+      if (!live.research) return { enough: false };
+      if (plays.has(id)) plays.get(id).enough = true;
+      say({ t: 'live', live: { ...live, research: false } });
+      return { enough: true };
+    },
     find({ text, limit = 50 }) {
       const wanted = text.toLowerCase();
       const hits = Object.values(world.talks).filter((t) => !t.chat.temporary).flatMap((t) => {
@@ -377,6 +409,7 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     },
     'omlx.open': () => ({ opened: true }),
     'key.set': () => { say({ t: 'key', saved: true }); if (['needs-key', 'bad-key'].includes(world.omlx.state)) say({ t: 'omlx', omlx: world.ready }); return { saved: true }; },
+    'search.key': ({ key }) => { say({ t: 'searchKey', search: { saved: key !== null, error: null } }); return world.search; },
     'voice.listen'({ chat: id }) {
       find(id);
       if (world.voice.can !== 'yes') throw new Error({ load: 'voice_load', no: 'voice_no', denied: 'voice_denied' }[world.voice.can]);

@@ -1086,3 +1086,27 @@ Q hotel in kyoto near the station
 S hotels near Kyoto Station
 S best budget hotels Kyoto Station 2027
 S Kyoto Station hotel cherry blossom season price
+# two tools with odd names (made up)
+Q hey compare ohmyvo vs q7 codes
+S ohmyvo vs q7 codes
+S oh-my-vo coding agent
+S q7 code coding agent
+R code.example | oh-my-vo: a coding agent for the terminal | Subagents, many providers, a debugger. Version 14.
+R code.example | Q7 Code | A window for the agents that you already have. Free, for the Mac and Linux.
+S oh-my-vo vs q7 code reddit
+S oh my vo review
+R forum.example | Two weeks with oh-my-vo | It is quick, but the terminal is crowded. Q7 Code is easier for beginners.
+S q7codes problems github
+A **They are different things.** oh-my-vo is an agent, Q7 Code is a window over agents [w1][w2].
+Q which one is better for swift?
+S oh-my-vo swift support
+S Q7 Code swift xcode
+S coding agent for swift reddit
+S q7.codes q7 code coding agent
+S github oh-my-vo
+S q7 codes editor
+R forum.example | Swift with a coding agent | Both work. oh-my-vo reads the errors of the compiler, Q7 Code leaves that to the agent.
+A For Swift I would take oh-my-vo [w4].
+Q and what is the weather in berlin tomorrow
+S weather berlin
+S berlin weather forecast tomorrow

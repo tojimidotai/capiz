@@ -21,6 +21,7 @@ export function createWorld(change = {}) {
     omlx: ready,
     ready,
     key: { saved: true },
+    search: { saved: false, error: null },
     prefs: { model: MODEL, thinking: 'low', textSize: 15, language: 'en-US', voice: '', rate: 0.5 },
     voice: {
       can: 'yes', listening: null, language: 'en-US', languages: [{ id: 'en-US', state: 'ready' }, { id: 'de-DE', state: 'load' }, { id: 'uk-UA', state: 'no' }],
@@ -77,7 +78,7 @@ export function addTalk(world, { id, title, files = [], sources = [], age = 0, l
       files: files.filter((entry) => entry.kind !== 'picture').length, pictures: files.filter((entry) => entry.kind === 'picture').length, memory: tree.length ? { used: 17200, max: 131072 } : null, ...more,
     },
     tree, leaf, files, sources, firstKept, draft,
-    live: { chat: id, phase: 'idle', since: NOW, message: null, read: null, quiet: false, speed: null, ...live },
+    live: { chat: id, phase: 'idle', since: NOW, message: null, read: null, quiet: false, research: false, speed: null, ...live },
     fill: fill ?? [...files.filter((entry) => entry.kept).map((entry) => ({ kind: 'file', file: entry.id, size: Math.max(300, entry.fits * 590) })), ...(tree.length ? [{ kind: 'talk', size: 1900 }] : []), { kind: 'fixed', size: 1200 }],
   };
   world.talks[id] = talk;

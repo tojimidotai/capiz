@@ -6,7 +6,8 @@ import Security
 ///
 /// A stranger decides what a name leads to and where a redirect goes, so neither may ever lead to this Mac or to the home network. A name is
 /// looked up once, every address that comes back has to be public, and the connection goes to exactly that address: a second lookup, which could
-/// answer something else, does not happen. Only https on port 443, with a certificate for the name. Each redirect goes through all of this again.
+/// answer something else, does not happen. Only https on port 443, with a certificate for the name. Each redirect goes through all of this again, and so
+/// does the second try for a page whose server had a bad moment.
 /// No cookies, no proxy, nothing about the owner, and no word about the page a picture belongs to. The bytes are read by the helper process
 /// (`ChatReading.webText`, `webPicture`), never here.
 final class ChatWeb: ChatFetching {
@@ -25,7 +26,7 @@ final class ChatWeb: ChatFetching {
     private let places: Places
     private let reader: ChatReading
     /// A server that is down must not use up the time of the next address of the same name.
-    private static let addressesTried = 3, connectSeconds = 5.0
+    private static let addressesTried = 3, connectSeconds = 5.0, againAfter = 1.0
 
     init(places: Places, reader: ChatReading) {
         self.places = places
@@ -35,7 +36,9 @@ final class ChatWeb: ChatFetching {
     func page(_ url: URL) async -> Result<ChatPage, ChatError> {
         do {
             guard case (let target, .page(let data, let kind)) = try await fetch(url, .page, seconds: places.seconds) else { throw ChatError(.page_none) }
-            return .success(try await read(data, kind, at: target))
+            let page = try await read(data, kind, at: target), asked = try ChatWebTarget(url)
+            guard kind == .text || !ChatWebDoor.isAll(of: page, asked: asked, at: target) else { throw ChatError(.page_empty) }
+            return .success(page)
         } catch {
             return .failure(error as? ChatError ?? ChatError(.page_none))
         }
@@ -56,9 +59,14 @@ final class ChatWeb: ChatFetching {
     /// For pages and for pictures: an address and every redirect of it go through all the walls.
     private func fetch(_ url: URL, _ want: ChatWebAnswer.Want, seconds: Double) async throws -> (ChatWebTarget, ChatWebAnswer.Outcome) {
         let end = DispatchTime.now() + seconds
-        var target = try ChatWebTarget(url)
+        var target = try ChatWebTarget(url), mayAgain = want == .page           // without one picture there are others
         for _ in 0...ChatLimit.redirects {
-            let outcome = try await visit(target, want, until: end)
+            let outcome: ChatWebAnswer.Outcome
+            do { outcome = try await visit(target, want, until: end) } catch ChatWebMiss.broke where mayAgain && DispatchTime.now() + ChatWeb.againAfter < end {
+                mayAgain = false
+                try await Task.sleep(nanoseconds: UInt64(ChatWeb.againAfter * 1e9))
+                outcome = try await visit(target, want, until: end)
+            }
             guard case .moved(let place) = outcome else { return (target, outcome) }
             target = try target.next(place)
         }
@@ -72,17 +80,19 @@ final class ChatWeb: ChatFetching {
         }
         let own = places.own()
         // Without a network a name has no address either.
-        let nothing = ChatError(own.contains(where: \.leadsOut) ? .page_none : .offline)
-        guard !addresses.isEmpty else { throw nothing }
+        let isOnline = own.contains(where: \.leadsOut)
+        guard !addresses.isEmpty else { throw ChatError(isOnline ? .page_none : .offline) }
         // All of them, not only the one that is used: a name that also leads home is not a page of the internet.
         guard addresses.allSatisfy({ places.isPublic($0, own) }) else { throw ChatError(.page_private) }
+        var isSilent = false
         for address in addresses.prefix(ChatWeb.addressesTried) {
             do {
                 let line = ChatWebLine(target, want, address, port: places.port, anchor: places.anchor)
                 return try await ChatWebOnce<ChatWebAnswer.Outcome>.wait(until: end) { line.start($0, connectSeconds: ChatWeb.connectSeconds) }
-            } catch ChatWebLine.Miss.noWay { continue }
+            } catch ChatWebLine.Miss.noWay { continue } catch ChatWebLine.Miss.silent { isSilent = true }
         }
-        throw nothing
+        guard isOnline else { throw ChatError(.offline) }
+        throw isSilent ? ChatError(.page_slow) : ChatWebMiss.broke
     }
 
     @MainActor private func read(_ data: Data, _ kind: ChatWebKind, at target: ChatWebTarget) async throws -> ChatPage {
@@ -90,11 +100,37 @@ final class ChatWeb: ChatFetching {
         let found = await reader.webText(data, kind: kind)
         try Task.checkCancellation()
         switch found {
-        case .failure(let error): throw [.page_kind, .file_guard].contains(error.code) ? ChatError(error.code) : ChatError(.page_none)
+        case .failure(let error): throw [.page_kind, .page_empty, .file_guard].contains(error.code) ? ChatError(error.code) : ChatError(.page_none)
         case .success(let (title, text, pictures)):
             guard ChatField.hasLetter(text) else { throw ChatError(.page_none) }
             return ChatPage(url: target.url, title: ChatText.line(title, ChatLimit.sourceTitle), text: ChatText.whole(text), pictures: target.pictures(pictures))
         }
+    }
+}
+
+/// The server had a bad moment, or the connection broke: the same page may be asked for once more. Everything else would only end the same way again.
+enum ChatWebMiss: Error { case broke }
+
+/// Pages that say "ok" and show nothing of what was asked for: only a frame that a program would fill, a sign-in page, or a check whether a person is there.
+enum ChatWebDoor {
+    /// How the title of such a check or a sign-in page begins; the name of the site stands behind it.
+    private static let titles = ["just a moment", "one moment, please", "client challenge", "attention required", "access denied", "access to this page has been denied", "robot check",
+                                 "are you a robot", "security check", "security verification", "human verification", "verify you are human", "verifying you are human", "checking your browser",
+                                 "pardon our interruption", "ddos-guard", "log in", "login", "sign in"]
+    /// A page that has one of these titles and more text than this is about it.
+    private static let little = 1_000
+    private static let places: Set<String> = ["login", "log-in", "signin", "sign-in", "authwall", "captcha"], hosts = places.union(["accounts", "consent"])
+
+    static func isAll(of page: ChatPage, asked: ChatWebTarget, at target: ChatWebTarget) -> Bool {
+        let letters = page.text.utf16.count, title = page.title.lowercased()
+        if letters < ChatLimit.thinPage || letters < little && (titles.contains(where: title.hasPrefix) || title.contains("log in or sign up")) { return true }
+        return asked != target && leads(target) && !leads(asked)
+    }
+
+    /// "https://accounts.one.example/…", "https://one.example/login.php?next=…"
+    private static func leads(_ target: ChatWebTarget) -> Bool {
+        target.path.prefix { $0 != "?" }.lowercased().split(separator: "/").contains { places.contains(String($0.prefix { $0 != "." })) }
+            || hosts.contains(String(target.name.prefix { $0 != "." }))
     }
 }
 
@@ -296,7 +332,7 @@ final class ChatWebOnce<Value>: @unchecked Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 guard once.begin(continuation) else { return }
-                DispatchQueue.global().asyncAfter(deadline: end) { [weak once] in once?.give(.failure(ChatError(.page_none))) }
+                DispatchQueue.global().asyncAfter(deadline: end) { [weak once] in once?.give(.failure(ChatError(.page_slow))) }
                 start(once)
             }
         } onCancel: { once.give(.failure(CancellationError())) }
@@ -336,8 +372,8 @@ final class ChatWebOnce<Value>: @unchecked Sendable {
 
 /// One request on one connection to one address that was checked.
 private final class ChatWebLine {
-    /// Nobody was reached at this address, so the next one of the same name may be tried.
-    enum Miss: Error { case noWay }
+    /// Nobody was reached at this address, so the next one of the same name may be tried. `silent`: nobody even said no.
+    enum Miss: Error { case noWay, silent }
 
     private let target: ChatWebTarget
     private let want: ChatWebAnswer.Want
@@ -364,13 +400,14 @@ private final class ChatWebLine {
             switch state {
             case .ready: self.ask(connection, once)
             case .waiting(let error), .failed(let error):
-                // A certificate that is not good is an answer too: no other address is tried.
-                if !self.isReady, case .posix = error { once.give(.failure(Miss.noWay)) } else { once.give(.failure(ChatError(.page_none))) }
+                // A certificate that is not good is an answer too: no other address is tried, and nothing is asked again.
+                guard case .posix = error else { return once.give(.failure(ChatError(.page_none))) }
+                once.give(.failure(self.isReady ? ChatWebMiss.broke : Miss.noWay))
             case .cancelled: connection.stateUpdateHandler = nil
             default: break
             }
         }
-        queue.asyncAfter(deadline: .now() + connectSeconds) { if !self.isReady { once.give(.failure(Miss.noWay)) } }
+        queue.asyncAfter(deadline: .now() + connectSeconds) { if !self.isReady { once.give(.failure(Miss.silent)) } }
         connection.start(queue: queue)
         // The handlers hold this object and the connection until then, and every result brings it.
         once.atEnd { connection.cancel() }
@@ -400,7 +437,7 @@ private final class ChatWebLine {
             return once.give(.failure(ChatError(.page_none)))
         }
         connection.send(content: Data(ChatWebLine.request(target, want).utf8), completion: .contentProcessed { error in
-            if error != nil { once.give(.failure(ChatError(.page_none))) }
+            if error != nil { once.give(.failure(ChatWebMiss.broke)) }
         })
         receive(connection, once)
     }
@@ -411,7 +448,7 @@ private final class ChatWebLine {
                 if let data { try self.answer.take(data) }
                 if isComplete, error == nil { try self.answer.end() }
                 if let outcome = self.answer.outcome { return once.give(.success(outcome)) }
-                guard error == nil, !isComplete else { throw ChatError(.page_none) }
+                guard error == nil, !isComplete else { throw ChatWebMiss.broke }
                 self.receive(connection, once)
             } catch { once.give(.failure(error)) }
         }
@@ -486,7 +523,7 @@ struct ChatWebAnswer {
     /// The other side has closed. Only an answer that never said how long it is may end like this.
     mutating func end() throws {
         guard outcome == nil else { return }
-        guard case .rest = part else { throw ChatError(.page_none) }
+        guard case .rest = part else { throw ChatWebMiss.broke }
         try finish()
     }
 
@@ -572,7 +609,14 @@ struct ChatWebAnswer {
             outcome = .moved(place)
             return
         }
-        guard status == 200, ["", "identity"].contains(headers["content-encoding"]?.lowercased() ?? "") else { throw ChatError(.page_none) }
+        switch status {
+        case 200: break
+        case 404, 410: throw ChatError(.page_gone)
+        case 401, 402, 403, 407, 429, 451, 999: throw ChatError(.page_refused)      // 999: how a large site says that it wants no programs
+        case 500...599: throw ChatWebMiss.broke
+        default: throw ChatError(.page_none)
+        }
+        guard ["", "identity"].contains(headers["content-encoding"]?.lowercased() ?? "") else { throw ChatError(.page_none) }
         if want == .page {
             switch type {
             case "text/html", "application/xhtml+xml": kind = .html
@@ -594,7 +638,7 @@ struct ChatWebAnswer {
     private var type: String { (headers["content-type"] ?? "").prefix { $0 != ";" }.trimmingCharacters(in: .whitespaces).lowercased() }
 
     private mutating func finish() throws {
-        guard !body.isEmpty else { throw ChatError(.page_none) }
+        guard !body.isEmpty else { throw ChatError(want == .page ? .page_empty : .page_none) }
         guard want == .picture else { outcome = .page(readable(), kind); return }
         guard ChatWebAnswer.isPicture([UInt8](body.prefix(64))) else { throw ChatError(.page_kind) }
         outcome = .picture(body)

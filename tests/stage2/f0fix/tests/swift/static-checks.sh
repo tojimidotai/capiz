@@ -40,9 +40,9 @@ grep -q 'if omlxPort == nil, isTryCopy { return OmlxClient(store: store) }' DevH
   && grep -qF 'isTryCopy: Bool { !DevHarness.isEnabled && ["app.capiz.mac.try", "app.capiz.mac.chat-try"].contains(AppPaths.bundleIdentifier) }' DevHarness.swift && ok "Code: a dev run never asks the real oMLX by itself" || bad "Code: a dev run can reach the real oMLX"
 grep -q 'UserIntent.isCovered = { covered($0) || PreviewInput.holds(NSApp.currentEvent, in: $0) }' AppDelegate.swift && ok "Code: clicks and keys in the preview are no activation" || bad "Code: input in the preview counts as a gesture"
 grep -q 'code?.endAll()' AppDelegate.swift && grep -q 'code?.pageReleased()' AppDelegate.swift && ok "Code: ends with Capiz, and its preview with the page" || bad "Code: omp or the preview can stay behind"
-# The "Chat" section: asks oMLX and, only for web search, single pages of the internet. It knows nothing of Hermes and starts no program but Capiz as reader.
+# The "Chat" section: asks oMLX and, only for web search, single pages of the internet and the search service that the owner has a key for. It knows nothing of Hermes and starts no program but Capiz as reader.
 chat=(Chat*.swift); chatPage="${SRC:h:h}/Web/studio/pages/local-chat"
-grep -nE 'Process\(\)|posix_spawn|evaluateJavaScript|(data|webSocket|download|upload)Task\(with|WKWebsiteDataStore.default|UserDefaults' ${chat:#ChatWeb.swift} ChatWeb.swift | grep -v '^[^:]*:[0-9]*: *//' && bad "Chat: a program, a page script, or a way out that is not one of its two" || ok "Chat: no programs, no page scripts, no other way out"
+grep -nE 'Process\(\)|posix_spawn|evaluateJavaScript|(data|webSocket|download|upload)Task\(with|WKWebsiteDataStore.default|UserDefaults' ${chat:#ChatWeb.swift} ChatWeb.swift | grep -v '^[^:]*:[0-9]*: *//' && bad "Chat: a program, a page script, or a way out that is not one of its three" || ok "Chat: no programs, no page scripts, no other way out"
 only_in 'NWConnection(' ChatWeb.swift "Chat: connections to the internet"
 only_in 'NWListener' "Chat: no listener of the system, which would be open to the whole network"
 # "Chat" on the owner's phone is the only thing that listens, only on 127.0.0.1, and only `tailscale serve` leads to it (docs/phone.md).
@@ -59,8 +59,15 @@ awk '/SFSpeech[A-Za-z]*Request\(/{ want=NR } /requiresOnDeviceRecognition = true
 ! grep -nE 'documentType: *\.(html|webArchive)|NSAttributedString\((html|url):|initWithHTML|DocumentType\.(html|webArchive)' ChatReader.swift ChatDocs.swift ChatWeb.swift && ok "Chat: no reader that fetches what a file names" || bad "Chat: a reader could fetch what a file names"
 only_in 'CAPIZ_CHAT_' DevHarness.swift "Chat: test switches"
 awk '/^#if HS_DEV$/{dev=1} /^#else$/{dev=0} /DevChat|CAPIZ_CHAT_/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' DevHarness.swift \
-  && awk '/#if HS_DEV$/{dev=1} /#else$|#endif$/{dev=0} /DevChat/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' AppDelegate.swift && grep -q '(places, internet, voice) = (.mac, .internet, ChatVoice())' AppDelegate.swift && ok "Chat: stand-ins only in dev builds" || bad "Chat: a stand-in is in the release build"
-grep -qF 'guard let line = AppPaths.devEnvironment("CAPIZ_CHAT_WEB") else { return DevCode.isTryCopy ? .internet : none }' DevHarness.swift && ok "Chat: a dev run has no internet by itself" || bad "Chat: a dev run can reach the internet"
+  && awk '/#if HS_DEV$/{dev=1} /#else$|#endif$/{dev=0} /DevChat/{ if (!dev) bad=1; n++ } END{exit !(n && !bad)}' AppDelegate.swift && grep -qF '(places, internet, service, voice) = (.mac, .internet, .tavily, ChatVoice())' AppDelegate.swift && ok "Chat: stand-ins only in dev builds" || bad "Chat: a stand-in is in the release build"
+grep -qF 'guard let line = AppPaths.devEnvironment("CAPIZ_CHAT_WEB") else { return DevCode.isTryCopy ? .internet : none }' DevHarness.swift \
+  && grep -qF 'guard let port = AppPaths.devEnvironment("CAPIZ_CHAT_SEARCH") else { return DevCode.isTryCopy ? .tavily : onMac(DevCode.nowhere) }' DevHarness.swift && ok "Chat: a dev run has no internet by itself" || bad "Chat: a dev run can reach the internet"
+# The search service: one address, one question, the key only in the header of that one. `CodeWeb.ask` follows no redirect and keeps no cookies, `local` means no proxy.
+only_in 'api\.tavily\.com' ChatSearch.swift "Chat: the host of the search service"
+only_in 'ChatTavily.Place(' DevHarness.swift "Chat: another place for it only in dev builds"
+[[ $(grep -oE '[a-z]+://' ChatSearch.swift | wc -l) -eq 1 && $(grep -c 'URLRequest(' ChatSearch.swift) == 1 && $(grep -c 'Authorization' ChatSearch.swift) == 1 && $(grep -c 'CodeWeb\.' ChatSearch.swift) == 1 ]] \
+  && grep -qF 'Place(url: URL(string: "https://api.tavily.com/search")!)' ChatSearch.swift && grep -qF 'await CodeWeb.ask(request, seconds: ChatTavily.seconds, local: true, limit: ChatTavily.answerBytes)' ChatSearch.swift \
+  && ! grep -nE 'URLSession|\bLog\.|SecurityLog|print\(|detail:' ChatSearch.swift && ok "Chat: the key of the search service goes to that service only, and into no error and no log" || bad "Chat: the key or the words of a search could go elsewhere"
 # The rules of the reader, word for word: whoever loosens them has to change this too.
 grep -qF '(version 1)(allow default)(deny network*)(deny process-fork)(deny process-exec*)(allow process-exec (literal (param "APP")))' ChatDocs.swift && [[ $(grep -c '(deny network\*)(deny process-fork)(deny process-exec\*)' ChatDocs.swift) == 2 ]] \
   && grep -qF '(deny mach-lookup)(allow mach-lookup (global-name-regex #"^com\\.apple\\.coremedia\\."))(deny appleevent-send)(deny signal (target others))' ChatDocs.swift && grep -qF '(deny file-write*)(allow file-write-data (literal "/dev/null"))' ChatDocs.swift \

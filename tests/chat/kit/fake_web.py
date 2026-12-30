@@ -20,6 +20,7 @@ The pages stand in pages.json, by "host/path" or "/path" for every host:
               that a very large one is small to send     "part": n  only its first n bytes
   "send"      "length" (default), "chunked", "close" (no length, ends with the connection), "short" (says more than comes)
   "slices"    bytes of one chunk or packet     "every": seconds between them     "wait": seconds before the first byte     "stop": silence after the headers
+  "then"      {...}, all of the above: what the same name gives from the second time on
   "endless"   the body again and again         "raw": these letters instead of a whole answer     "padding": so many more headers of 1,000 letters
 {port} and {counter} in headers and texts become the numbers above.
 
@@ -96,7 +97,7 @@ class Web:
         self.good, self.cert = certificate(a.work, "web", GOOD)
         self.other, self.stranger = certificate(a.work, "stranger", ["wrong.example"])
         self.good.sni_callback = self.greet
-        self.mine = threading.local()
+        self.mine, self.lock, self.seen = threading.local(), threading.Lock(), set()
 
     def greet(self, connection, name, _):
         self.mine.name = name or ""
@@ -124,6 +125,9 @@ class Web:
         host = headers.get("host", "").split(":")[0]
         self.log.note("request", n=n, name=self.mine.name, host=headers.get("host"), path=path, headers=headers)
         page = self.pages.get(host + path) or self.pages.get(path) or {"status": 404, "body": "<title>Not found</title><p>Not here"}
+        with self.lock:
+            page = page["then"] if "then" in page and (host, path) in self.seen else page
+            self.seen.add((host, path))
         try:
             for part, wait in self.parts(page):
                 self.rest(c, wait)

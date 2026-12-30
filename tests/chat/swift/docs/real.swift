@@ -368,8 +368,19 @@ private func dark(_ picture: NSBitmapImageRep, _ mark: [Double]) -> Double {
     let count = listener.count, outside = try? await page("outside.html").get()
     same(outside?.title, "A page that loads", "outside"); same(listener.count, count, "a page loads nothing")
     same((try? await page("notes.txt", .text).get())?.text, "First line\nSecond line with 😀 and שלום\n\nLast line", "plain text")
-    same((await page("nothing.html")).failure, .page_none, "a page without words"); same((await page("lease.pdf", .text)).failure, .page_kind, "a PDF is no page"); same((await page("empty.txt", .text)).failure, .page_none, "nothing")
+    same((await page("nothing.html")).failure, .page_empty, "a page without words"); same((await page("lease.pdf", .text)).failure, .page_kind, "a PDF is no page"); same((await page("empty.txt", .text)).failure, .page_none, "nothing")
     same((await page("photo.jpg")).failure, .page_kind, "a picture is no page")
+    // The signs of a comment and of a program inside of a program, and a menu that alone would fill all that is kept of a page.
+    let pages = try! JSONSerialization.jsonObject(with: Data(contentsOf: Kit.folder.appendingPathComponent("pages.json"))) as! [String: [String: Any]]
+    let menus = (try? await rig.docs.webText(Data((pages["/menus"]!["body"] as! String).utf8), kind: .html).get())?.text ?? ""
+    check(menus.hasPrefix("Security deposits\n\nSecurity deposits are limited to one month's rent.\n") && menus.contains("One more entry of the menu") && !menus.contains("<!--"), "it begins with its main: \(menus.prefix(120))")
+    let thin = (try? await rig.docs.webText(Data((pages["/thin"]!["body"] as! String).utf8), kind: .html).get())?.text
+    same(thin, "Loading the page...", "what a program would fill")
+    // 2 MB that want to take for ever. The helper is done with them soon, whatever it finds.
+    for piece in ["<script", "<!--", "<script></script", "<a b=\"<!--"] {
+        let start = now, end = await rig.docs.webText(Data(("<p>Words.</p>" + String(repeating: piece, count: ChatLimit.fetchBytes / piece.utf8.count - 10)).utf8), kind: .html)
+        same((try? end.get())?.text, "Words.", "2 MB of \(piece)"); check(now - start < 10, "2 MB of \(piece): \(now - start) s")
+    }
 }
 
 // MARK: - Scans

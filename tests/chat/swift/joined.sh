@@ -1,6 +1,6 @@
 #!/bin/zsh
 # The "Chat" section as one piece: everything native, from a command of the page down to oMLX, the internet, the disk and the helper that reads files.
-# Stand-ins are only oMLX, the internet (tests/chat/kit), the panels, the clicks and the microphone. The small windows show Capiz's own page.
+# Stand-ins are only oMLX, the internet, the search service (tests/chat/kit), the panels, the clicks and the microphone. The small windows show Capiz's own page.
 #   joined.sh           a minute after a change (macOS compiles its text recognition again for a new program), else about 30 s
 #   joined.sh <part…>   only these stories, see main.swift
 # Start it outside of box.sh, as docs.sh: the helper needs a box of its own. What needs none runs in the box.
@@ -23,7 +23,7 @@ for f in $sources; do [[ "$f" -nt "$BIN/chat-joined" ]] && old=1; done
 if (( old )); then
   rm -f "$BIN/plain" "$BIN/chat-joined"
   said="$(zsh "$KIT/box.sh" zsh "$KIT/build.sh" wide "$BIN/plain" Stand make_files AppSchemeHandler NetworkProxy WebIntegrity \
-    Chat{Store,Client,Request,Plain,Wall,CommonWords,Docs,Reader,Web,Center,CenterAnswer,CenterOutbox,Bridge,Window} \
+    Chat{Store,Client,Search,Request,Plain,Wall,CommonWords,Docs,Reader,Web,Center,CenterAnswer,CenterOutbox,Bridge,Window} \
     SetupTypes SetupOther "$BIN/peers.swift" "${0:A:h}/center/world.swift" "$HERE"/*.swift 2>&1)" \
     || { print -r -- "$said"; exit 1; }
   [[ "$said" != *warning:* ]] || { print -r -- "$said"; echo "✗ warnings"; rm -f "$BIN/plain"; exit 1; }

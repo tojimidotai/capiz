@@ -71,7 +71,7 @@ final class PageReader: ChatReading {
         let all = String(decoding: data, as: UTF8.self)
         guard kind == .html else { return .success(("", all, [])) }
         let title = all.range(of: "(?s)(?<=<title>).*?(?=</title>)", options: .regularExpression).map { String(all[$0]) } ?? ""
-        return .success((title, all.replacingOccurrences(of: "(?s)<title>.*?</title>|<[^>]*>", with: "", options: .regularExpression), ChatHTML.read(all)?.pictures ?? []))
+        return .success((title, all.replacingOccurrences(of: "(?s)<title>.*?</title>|<script.*?</script>|<[^>]*>", with: "", options: .regularExpression), ChatHTML.read(all)?.pictures ?? []))
     }
     func webPicture(_ data: Data) async -> Result<ChatImage, ChatError> { fatalError() }
     var onChange: ((ChatFile) -> Void)?
@@ -125,7 +125,7 @@ final class PageReader: ChatReading {
     check(long.text.utf16.count > ChatLimit.webText, "a long page is cut by the store, not here")
 
     // Codes of the helper: only the ones that the contract names go on.
-    for (code, wanted) in [(ChatErrorCode.page_kind, "page_kind"), (.file_guard, "file_guard"), (.page_none, "page_none"), (.file_heavy, "page_none"), (.file_broken, "page_none")] {
+    for (code, wanted) in [(ChatErrorCode.page_kind, "page_kind"), (.file_guard, "file_guard"), (.page_none, "page_none"), (.page_empty, "page_empty"), (.file_heavy, "page_none"), (.file_broken, "page_none")] {
         stage.reader.fails = code
         same(await stage.code("https://one.example/"), wanted, "the helper says \(code)")
     }
@@ -135,8 +135,9 @@ final class PageReader: ChatReading {
 @MainActor func testRefused(_ stage: Stage) async {
     let read = stage.reader.got.count
     let table: [(String, [String])] = [
-        ("page_none", ["empty", "404", "500", "gzip", "not-http", "short", "chunked-broken", "chunked-huge", "headers", "big", "big-chunked", "endless", "redirect-4", "redirect-loop",
-                       "redirect-http", "redirect-port", "redirect-user", "redirect-file", "redirect-none", "nowhere"]),
+        ("page_none", ["500", "gzip", "not-http", "short", "chunked-broken", "chunked-huge", "headers", "big", "big-chunked", "endless", "redirect-4", "redirect-loop",
+                       "redirect-http", "redirect-port", "redirect-user", "redirect-file", "redirect-none"]),
+        ("page_gone", ["404", "nowhere"]), ("page_refused", ["403"]), ("page_empty", ["empty"]),
         ("page_kind", ["pdf", "picture", "notype"]),
         ("page_private", ["redirect-this-mac", "redirect-localhost", "redirect-number", "redirect-ipv6", "redirect-ipv6-v4", "redirect-private"])]
     for (code, pages) in table { for page in pages { same(await stage.code("https://one.example/" + page), code, page) } }
@@ -144,6 +145,60 @@ final class PageReader: ChatReading {
     check(["page_none", "page_private"].contains(await stage.code("https://one.example/redirect-this-mac-http")), "redirect-this-mac-http")
     same(stage.reader.got.count, read, "pages that reached the helper")
     same(stage.web.events("request").filter { $0["path"] as? String == "/redirect-loop" }.count, 1 + ChatLimit.redirects, "steps of a loop")
+}
+
+/// Pages that say "ok" and show nothing.
+@MainActor func testDoors(_ stage: Stage) async {
+    let read = stage.reader.got.count
+    for page in ["thin", "check", "members"] { same(await stage.code("https://one.example/" + page), "page_empty", page) }
+    same(stage.reader.got.count, read + 3, "only the text shows it")
+    same(await stage.code("https://one.example/login.php?next=/members"), "page https://one.example/login.php?next=/members", "a sign-in page that was asked for")
+
+    func target(_ url: String) -> ChatWebTarget { try! ChatWebTarget(URL(string: url)!) }
+    func isDoor(_ title: String, _ letters: Int, _ from: String = "https://one.example/a", _ to: String = "https://one.example/a") -> Bool {
+        ChatWebDoor.isAll(of: ChatPage(url: to, title: title, text: String(repeating: "a", count: letters)), asked: target(from), at: target(to))
+    }
+    same([0, ChatLimit.thinPage - 1, ChatLimit.thinPage].map { isDoor("Deposits", $0) }, [true, true, false], "next to no text")
+    for title in ["Just a moment...", "Client Challenge", "Attention Required! | One", "Log in | One", "Sign in to One", "One: Log In or Sign Up", "Are you a robot?"] {
+        check(isDoor(title, 400), title); check(!isDoor(title, 5_000), "\(title): a long page is about it")
+    }
+    for title in ["Deposits", "How to log in without a password", "", "The login of the future"] { check(!isDoor(title, 400), title) }
+    for (from, to, wanted) in [("https://one.example/a", "https://one.example/login", true), ("https://one.example/a", "https://one.example/login.php?next=/a", true), ("https://one.example/a", "https://www.one.example/user/sign-in/", true),
+                               ("https://docs.one.example/a", "https://accounts.one.example/v3?a=1", true), ("https://one.example/a", "https://login.two.example/", true), ("https://one.example/a", "https://one.example/authwall?a", true),
+                               ("https://one.example/docs/login", "https://one.example/docs/login/", false), ("https://one.example/a", "https://one.example/b", false), ("https://one.example/a", "https://one.example/how-to-login", false),
+                               ("https://one.example/a", "https://one.example/b?back=/login", false), ("https://one.example/a", "https://one.example/accounts", false)] { same(isDoor("One", 5_000, from, to), wanted, "\(from) leads to \(to)") }
+}
+
+/// A server with a bad moment is asked once more, through all the walls again, and nobody else is.
+@MainActor func testAgain(_ stage: Stage) async {
+    let clock = { ProcessInfo.processInfo.systemUptime }, book = stage.book, here = "127.0.0.1"
+    var start = clock()
+    same(await stage.requests { same(await stage.code("https://one.example/503-once"), "page https://one.example/503-once", "a 503, then the page") }, 2, "asked twice")
+    check((1...3).contains(clock() - start), "after a second: \(clock() - start) s")
+    for page in ["500", "short"] { same(await stage.requests { same(await stage.code("https://two.example/" + page), "page_none", page) }, 2, "\(page): twice and no more") }
+    for (page, code) in [("404", "page_gone"), ("403", "page_refused"), ("empty", "page_empty"), ("not-http", "page_none"), ("gzip", "page_none"), ("chunked-broken", "page_none")] {
+        same(await stage.requests { same(await stage.code("https://two.example/" + page), code, page) }, 1, "\(page): once")
+    }
+    for page in ["500", "short"] { same(await stage.requests { same(await stage.look("https://two.example/" + page), "page_none", "\(page) as picture") }, 1, "a picture: once") }
+    // Inside of the same time: too little is left for a second try.
+    start = clock()
+    same(await stage.requests { same(await stage.code("https://two.example/500", stage.places(seconds: 0.9)), "page_none", "no time left") }, 1, "once"); check(clock() - start < 0.9, "it ended after \(clock() - start) s")
+    // The name is looked up again, and what comes then has to pass the same check.
+    for second in ["192.168.1.1", "127.0.0.2", "::1", "10.0.0.7"] {
+        book.set("three.example", [here], [second]); _ = book.took()
+        same(await stage.requests { same(await stage.code("https://three.example/500"), "page_private", "the second time it leads to \(second)") }, 1, "nobody there is asked")
+        same(book.took(), ["three.example", "three.example"], "one lookup for each try")
+    }
+    book.set("three.example", [here])
+    // Cancelled while it waits.
+    start = clock()
+    let count = await stage.requests {
+        let before = stage.web.events("answered").count, task = Task { await stage.code("https://two.example/500") }
+        await until { stage.web.events("answered").count > before }
+        task.cancel()
+        same(await task.value, "page_none", "cancelled before the second try"); await seconds(1.2)
+    }
+    same(count, 1, "and nobody is asked any more")
 }
 
 /// Pictures go the same way as pages, with a limit and a check of their own at its end.
@@ -168,8 +223,9 @@ final class PageReader: ChatReading {
     same((0..<6).map { ends[$0] ?? "" }, ["picture", "picture", "page_private", "page_private", "picture", "picture"], "all at the same time. Half a picture and a bomb are for the helper")
     let table: [(String, [String])] = [
         ("page_kind", ["img/page.png", "img/plan.svg", "pdf", "deposit", "plain", "json", "hostile", "notype", "redirect", "redirect-3"]),
-        ("page_none", ["img/heavy.png", "404", "500", "empty", "gzip", "not-http", "short", "chunked-broken", "chunked-huge", "headers", "endless", "redirect-4", "redirect-loop", "redirect-http", "redirect-port", "redirect-user",
-                       "redirect-file", "redirect-none", "nowhere.png"]),
+        ("page_gone", ["404", "nowhere.png"]), ("page_refused", ["403"]),
+        ("page_none", ["img/heavy.png", "500", "empty", "gzip", "not-http", "short", "chunked-broken", "chunked-huge", "headers", "endless", "redirect-4", "redirect-loop", "redirect-http", "redirect-port", "redirect-user",
+                       "redirect-file", "redirect-none"]),
         ("page_private", ["img/home.png", "redirect-this-mac", "redirect-localhost", "redirect-number", "redirect-ipv6", "redirect-ipv6-v4", "redirect-private"])]
     for (code, places) in table { for place in places { same(await stage.look("https://one.example/" + place), code, "\(place) as picture") } }
     var before = stage.web.events("request").count
@@ -195,9 +251,9 @@ final class PageReader: ChatReading {
     // Slow servers: the 6 seconds count also where a page would have more.
     let clock = { ProcessInfo.processInfo.systemUptime }, long = stage.places(seconds: 30), short = stage.places(seconds: 1.5), start = clock()
     async let silent = stage.look("https://one.example/silent", long), stops = stage.look("https://one.example/stops", long), drip = stage.look("https://one.example/drip", long)
-    same(await stage.look("https://www.two.example/silent", short), "page_none", "with less time"); check(clock() - start < 3, "it ended after \(clock() - start) s")
+    same(await stage.look("https://www.two.example/silent", short), "page_slow", "with less time"); check(clock() - start < 3, "it ended after \(clock() - start) s")
     let slow = await [silent, stops, drip]
-    same(slow, ["page_none", "page_none", "page_none"], "a server that takes its time with a picture")
+    same(slow, ["page_slow", "page_slow", "page_slow"], "a server that takes its time with a picture")
     check((5.9...7.5).contains(clock() - start), "they ended after \(clock() - start) s")
     // Cancelled: the connection closes at once.
     let closed = stage.web.events("closed").count, task = Task { await stage.look("https://three.example/silent", long) }
@@ -275,7 +331,7 @@ final class PageReader: ChatReading {
     let short = stage.places(seconds: 1.5), start = clock()
     async let silent = stage.code("https://one.example/silent", short), stops = stage.code("https://one.example/stops", short), drip = stage.code("https://one.example/drip", short)
     let ends = await [silent, stops, drip]
-    same(ends, ["page_none", "page_none", "page_none"], "a server that takes its time")
+    same(ends, ["page_slow", "page_slow", "page_slow"], "a server that takes its time")
     check((1.4...3).contains(clock() - start), "it ended after \(clock() - start) s")
 
     // A lookup that hangs costs the same time and no more.
@@ -284,7 +340,7 @@ final class PageReader: ChatReading {
     var places = short
     places.resolve = hanging.answer
     let looked = clock()
-    same(await stage.code("https://one.example/", places), "page_none", "a lookup that hangs")
+    same(await stage.code("https://one.example/", places), "page_slow", "a lookup that hangs")
     check(clock() - looked < 2.5, "it ended after \(clock() - looked) s")
 
     // Cancelled: the connection closes and nothing comes back.

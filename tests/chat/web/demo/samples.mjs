@@ -7,7 +7,7 @@
 // VIEWS.md has the list with what each one is for.
 import { addTalk, createWorld, DAY, file, MINUTE, MODEL, NOW } from './world.mjs';
 import { GEMMA, OTHERS, besideApp, haltedSetup, loadingSetup, otherSetup, ownOmlx, ownSetup, setupOf, unstartedSetup, withoutOmp } from './setup.mjs';
-import { REPLIES, SEARCH, costTable, leaveAnswer, thinking } from './stories.mjs';
+import { REPLIES, RESEARCH, SEARCH, costTable, leaveAnswer, thinking } from './stories.mjs';
 // In the page the folder above this one has another address than in Node.
 const { default: RICH } = await import(import.meta.url.startsWith('file:') ? '../rich.mjs' : '/tests/rich.mjs');
 
@@ -173,6 +173,16 @@ export const SCENES = {
   closed: () => lease([costs, { ...leaving, answer: leaveAnswer.slice(0, 90), end: 'closed' }]),
   // The first words held something of the person: they stayed here, and the model tried others.
   refusal: () => lease([costs, { ask: 'Is that deposit allowed?', answer: SEARCH.text, sources: [1, 2, 3], steps: [{ id: 's-0', kind: 'search', words: 'deposit $7,350 118 Example Street anna@mail.example', state: 'refused' }, ...searched] }], { web: true, sources: sourcesFrom() }),
+  // Many searches and pages: numbers above the answer, and unfolded first what was opened.
+  research: () => lease([{ ask: RESEARCH.ask, answer: RESEARCH.text(), sources: RESEARCH.sources().map((source) => source.n), steps: RESEARCH.steps() }], { files: [], title: 'Two programs for notes', web: true, sources: RESEARCH.sources() }),
+  // In the middle of it: the fifth page is being opened, and "Answer now" would do something.
+  researching: () => {
+    const steps = RESEARCH.steps();
+    const at = steps.findIndex((step) => step.n === 12);
+    return lease([{ ask: RESEARCH.ask, answer: '', sources: RESEARCH.sources().slice(0, 15).map((source) => source.n), steps: [...steps.slice(0, at), { ...steps[at], state: 'running' }] }], { files: [], title: 'Two programs for notes', web: true, sources: RESEARCH.sources().slice(0, 15).map((source) => ({ ...source, read: source.read && source.n < 12 })), ...running(1, 'opening', { research: true }) });
+  },
+  // The free search gave nothing, and nobody has a key.
+  'search-none': () => lease([{ ask: RESEARCH.ask, answer: REPLIES.plain, steps: [{ id: 's-1', kind: 'search', words: 'Acorn Notes', state: 'failed', error: 'web_busy' }, { id: 's-2', kind: 'search', words: 'Birch Notes', state: 'done', found: [] }] }], { files: [], title: 'Two programs for notes', web: true }),
   // None went out, and the model answered with what it knows.
   'refusal-all': () => lease([costs, { ask: 'Is that deposit allowed?', answer: REPLIES.plain, steps: ['deposit $7,350 118 Example Street', 'anna@mail.example deposit'].map((words, i) => ({ id: `s-${i}`, kind: 'search', words, state: 'refused' })) }], { web: true }),
   // ---------- what an answer can hold ----------
@@ -276,6 +286,8 @@ export const SCENES = {
   'window-writing': () => ({ ...SCENES.writing(), window: true }),
   'window-pictures': () => ({ ...SCENES.pictures(), window: true }),
   'window-rich': () => ({ ...SCENES.rich(), window: true }),
+  'window-researching': () => ({ ...SCENES.researching(), window: true }),
+  'window-search-none': () => ({ ...SCENES['search-none'](), window: true }),
   'window-refusal': () => ({ ...SCENES['refusal-all'](), window: true }),
   'window-temporary': () => ({ ...SCENES.temporary(), window: true }),
   'window-error': () => ({ ...SCENES.unloaded(), window: true }),

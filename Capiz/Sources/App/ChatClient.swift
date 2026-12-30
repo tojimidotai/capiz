@@ -100,13 +100,7 @@ final class ChatOmlxLink: ChatOmlx {
 
     func withoutKey(_ text: String) -> String {
         let text = store.withoutKey(text)
-        // Errors often hold a second JSON as text. There a key with one of these letters looks different.
-        return store.withKey { key in
-            let quoted = key.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-            return [quoted, quoted.replacingOccurrences(of: "/", with: "\\/")].reduce(text) { text, form in
-                form == key || key.utf8.count < 12 ? text : text.replacingOccurrences(of: form, with: "[key]")
-            }
-        } ?? text
+        return store.withKey { ChatClient.without($0, in: text) } ?? text
     }
 }
 
@@ -238,7 +232,6 @@ final class ChatClient: ChatAsking {
         return ChatClient.found(found, omlx.withoutKey).mapError(clean)
     }
 
-    /// Strangers wrote the list, so every line of it is looked at.
     private static func found(_ answer: [String: Any], _ withoutKey: (String) -> String) -> Result<[ChatFound], ChatError> {
         guard CodeField.bool(answer["ok"]) == true else {
             let why = (answer["error"] as? [String: Any])?["code"] as? String ?? ""
@@ -254,15 +247,47 @@ final class ChatClient: ChatAsking {
         let results = list.compactMap { $0 as? [String: Any] }
         // Then oMLX has opened the pages itself, with a check that can be fooled.
         if results.contains(where: { $0["content"] != nil && !($0["content"] is NSNull) }) { return .failure(ChatError(.web_full)) }
-        var seen = Set<String>()
-        let good = results.compactMap { result -> ChatFound? in
+        return .success(ChatClient.list(results, lines: "snippet", withoutKey))
+    }
+
+    // MARK: - What `ChatTavily` needs too
+
+    /// Strangers wrote the list, so every line of it is looked at. `lines`: the name under which the service gives the lines of a page.
+    static func list(_ results: [[String: Any]], lines: String, _ withoutKey: (String) -> String) -> [ChatFound] {
+        var seen = Set<String>(), good: [ChatFound] = []
+        for result in results where good.count < ChatLimit.found {
             // As `URL` writes it: a look-alike letter in the name of the site becomes "xn--". Then only what the page may send back to open it.
             guard let url = (result["url"] as? String).flatMap({ URL(string: $0)?.absoluteString }), !ChatText.site(url).isEmpty, ChatField.link.accepts(url),
-                  url == withoutKey(url), seen.insert(url).inserted else { return nil }
+                  url == withoutKey(url), !isAdvertisement(url), seen.insert(url).inserted else { continue }
             func line(_ key: String, _ size: Int) -> String { ChatText.line(withoutKey(result[key] as? String ?? ""), size) }
-            return ChatFound(url: url, title: line("title", ChatLimit.sourceTitle), snippet: line("snippet", ChatLimit.snippet))
+            good.append(ChatFound(url: url, title: line("title", ChatLimit.sourceTitle), snippet: line(lines, ChatLimit.snippet), day: day(result["published_date"])))
         }
-        return .success(Array(good.prefix(ChatLimit.found)))
+        return good
+    }
+
+    /// Somebody paid for this place in the list. Such an address counts the click and leads on to a shop: it is no source, and it would take the place of one.
+    static func isAdvertisement(_ url: String) -> Bool {
+        let places = ["bing\\.com/aclick", "google(\\.[a-z]{2,3}){1,2}/aclk", "(googleadservices\\.com|doubleclick\\.net)([/?#]|$)", "duckduckgo\\.com/y\\.js",
+                      "r\\.search\\.yahoo\\.com/cbclk", "amazon(\\.[a-z]{2,3}){1,2}/sspa/"]
+        return url.range(of: "^https?://([a-z0-9-]+\\.)*(\(places.joined(separator: "|")))", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// "2026-11-03", from "2026-11-03T08:00:00Z" or "Tue, 03 Nov 2026 08:00:00 GMT". Nil: anything else, and a day that is in no calendar.
+    static func day(_ value: Any?) -> String? {
+        guard let text = value as? String else { return nil }
+        let short = ISO8601DateFormatter(), long = DateFormatter(), day = String(text.prefix(10))
+        short.formatOptions = .withFullDate
+        (long.locale, long.timeZone, long.dateFormat) = (Locale(identifier: "en_US_POSIX"), short.timeZone, "EEE, dd MMM yyyy")
+        let found = short.date(from: day).map(short.string) == day ? day : long.date(from: text.prefix(16).trimmingCharacters(in: .whitespaces)).map(short.string)
+        return found.flatMap { $0 > "1990" ? $0 : nil }            // a page of the web is not older
+    }
+
+    /// The key in a text becomes "[key]", also as JSON writes it: errors often hold a second JSON as text, and there a key with one of these letters looks
+    /// different. Short keys are words or numbers: taking them out would spoil ordinary text and hide nothing.
+    static func without(_ key: String, in text: String) -> String {
+        guard key.utf8.count >= 12 else { return text }
+        let quoted = key.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return [key, quoted, quoted.replacingOccurrences(of: "/", with: "\\/")].reduce(text) { $0.replacingOccurrences(of: $1, with: "[key]") }
     }
 }
 

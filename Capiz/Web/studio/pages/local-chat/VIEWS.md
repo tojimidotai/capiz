@@ -56,7 +56,7 @@ Extras that the frame calls when the view has them: `composer.focus()`, `compose
 | `go('composer', { edit: messageId })` | edits a question: the field gets its text and files, and `act.send` gets `replace` |
 | `go('side', { mark, near })` | the panel with a page or a source; `mark` as `judgeMark` gives it. `{ close: true }` closes it |
 | `go('find', { text })` | the search |
-| `go('menus', { menu, at })` | `menu`: `model`, `setup`, `memory`; `at`: the element it hangs on |
+| `go('menus', { menu, at })` | `menu`: `model`, `setup`, `memory`, `search` (who searches the web, and the key for it); `at`: the element it hangs on |
 
 In the small window `go('side')` with a page of a file, `go('find')`, `go('start')` and `go('menus')` end in `act.windowMain()`.
 
@@ -83,9 +83,9 @@ Read only. Shapes exactly as CHAT-PLAN.md 7.3.
 
 ```
 phase 'waiting' | 'ready' | 'failed', error (code)
-omlx, key { saved }, prefs, chats[] (also the empty one: see below), voice, window | null { chat, front, look }
+omlx, key { saved }, search { saved, error }, prefs, chats[] (also the empty one: see below), voice, window | null { chat, front, look }
 open  null | { id, loading, chat, messages[], find(messageId), files[], file(fileId), sources[], source(n),
-               live { phase, since, message, read, quiet }, firstKept, fill[], draft,
+               live { phase, since, message, read, quiet, research }, firstKept, fill[], draft,
                refused [{ name, code }], heard { done, now }, level }
 ```
 
@@ -98,17 +98,20 @@ open  null | { id, loading, chat, messages[], find(messageId), files[], file(fil
 - The empty chat: ask for it with `act.new()`. It is not a chat of the list, and it can already hold files and a draft.
 - **The list shows `!chat.empty || chat.temporary`.** Temporary chats stand in their own group at the top, "Temporary", also while they are empty. They have no pin, and `state.chats` is the only place where they are: a search never finds them.
 - `source.pictures`: `[{ k, alt, w, h }]`, only for a page that was opened and had some. They come after the page: the source is told twice then, and the step stays `running` in between, for up to six seconds. `alt` can be `''`, and is a stranger's text.
+- `search`: the key of the owner's own for the search service. `error`: `web_key` or `web_used`, then the free search of oMLX is used. The key itself is never on the page after the click that saves it (`act.searchKey({ key })`, `null` removes it; only the main page).
+- `live.research`: "Answer now" (`act.enough({ chat })`) would do something. An answer can have ten searches and twenty pages, so the line above it only counts them.
+- `source.day`: "2026-11-03", when the page was published, if the search service says so. It is a stranger's: `dayOf(source, fmt)` gives the words, or `''`.
 - `step.state`: `running`, `done`, `failed` (with `error`), `refused`: the words may be private and were not sent (`ChatWall.swift`). Nobody was asked and nobody has to do anything; the line above the answer says so, and unfolded it shows the words.
 - `message.pasted` of a question: the pieces of its text that the person did not write. "Change" gives them back to the field.
 - `message.mine` of a question: the person said "This is my own text". `pasted` is then only what Capiz keeps back all the same: quotes, names of files, e-mail addresses, long numbers, passwords, codes and private links (`ChatWall.kept`). `message.unopened`: the sites of links in the pasted text that the model was not given, `[]` while the web is off.
 
-Notes: `phase`, `omlx`, `key`, `prefs`, `chats`, `voice`, `window` do what they say (`phase` always comes as `all`). `open`: another chat, or none. `path`: the messages changed as a whole (another version, an edited question). `messages` with an id: this message is new or was replaced. `text`, `think`: the end of this message grew. `chat`, `live`, `files`, `sources`, `room` (`firstKept` and `fill`), `draft`, `refused`, `heard`, `level`: this part of the open chat. `show`: only for the frame.
+Notes: `phase`, `omlx`, `key`, `search`, `prefs`, `chats`, `voice`, `window` do what they say (`phase` always comes as `all`). `open`: another chat, or none. `path`: the messages changed as a whole (another version, an edited question). `messages` with an id: this message is new or was replaced. `text`, `think`: the end of this message grew. `chat`, `live`, `files`, `sources`, `room` (`firstKept` and `fill`), `draft`, `refused`, `heard`, `level`: this part of the open chat. `show`: only for the frame.
 
 ## act
 
 `act.<command>(payload)` for every command of 7.2, points become capitals: `chat.file.pick` is `act.filePick`. All of them: `COMMANDS`. A promise with the answer; it fails with an Error whose message is an error code. What an answer says is in `state` when the promise resolves.
 
-- **Clicks.** `copy, save, link, filePick, fileScan, fileOpen, omlxLoad, omlxOpen, keySet, voiceListen, voiceLoad, windowSet({ front: true })`, `set` and `new` with `web: true`, `set({ temporary: false })` need a real click. Call them directly in the click handler, before any `await`. Return in a field is no click: there it only moves the focus to the button. `send, again, more, filePaste, voiceRead, windowOpen` need a click or a key within the last ten seconds.
+- **Clicks.** `copy, save, link, filePick, fileScan, fileOpen, omlxLoad, omlxOpen, keySet, searchKey, voiceListen, voiceLoad, windowSet({ front: true })`, `set` and `new` with `web: true`, `set({ temporary: false })` need a real click. Call them directly in the click handler, before any `await`. Return in a field is no click: there it only moves the focus to the button. `send, again, more, filePaste, voiceRead, windowOpen` need a click or a key within the last ten seconds.
 - `act.open({ chat, message })`: the last call wins. `{ chat: null }` closes. A late answer of an earlier call changes nothing.
 - **"This is my own text".** Before a question is sent the field says it with `act.send({ …, pasted, mine })`: `mine` are the pasted pieces that the person called his own, `pasted` those that he did not. Afterwards `act.again({ chat, message, how, own: true })` says it for the question of this answer; it needs a real click. It counts for this one question only.
 - `act.send({ chat, text, pasted, files: [{ id, from, to }], replace })` empties the draft in the state. `pasted` goes along always, if nothing was pasted as `[]`: the pieces of `text` that were pasted or dropped, letter for letter, at most 20 and together not longer than the text. Without it, or if a piece is not in the text, Capiz takes more of the question for a stranger's (`ChatMessage.strange`), and nothing of that may go out in a search. If it fails, the text has to stay in the field: empty the field only after the promise resolved, and only if it still holds what was sent. Not while a file has `state: 'failed'` (`bad_request`); files that still read may go along.
@@ -224,7 +227,7 @@ zsh "$box" zsh "$shot" - 992 768 file "$(cat tests/chat/web/demo/audit.js)"     
 - Flags behind the scene, with commas: `light`, `still` (no motion), `side` (sidebar also when narrow), `slow` (nothing but the start is answered), `fail=<code>` (every command is refused with it), `wait=<ms>` (for each answer and step, 40), `bare` (the bare page although the real one is there).
 - In the page: `demo.state`, `demo.act`, `demo.engine`, `demo.go(…)`, `demo.bridge.emit([events])`, `await demo.bridge.quiet()`, `demo.bridge.calls`, `demo.badges`, `demo.page`, `demo.kit`; `await demoPress('Tab')`, `'shift+Tab'`, `'cmd+Enter'`, `'Escape'` are real keys, `await demoClick(element)` is a real click. In the small window the same without `badges`; `demo.state` is there if `window.mjs` sets `window.demo = { state, act, engine }`, otherwise look at the DOM and at `demo.bridge`.
 - Whatever the console says, a missing file, a broken policy or a refused navigation is printed. A good run prints only the result.
-- Sending in the demo plays a whole answer. Words in the question change it: `table`, `code`, `list`, `long`, `short`, `rich` (the answer of `tests/chat/kit/sample/rich.md`: all figures, colours, call-outs), `think`, `slowly`, `quiet`, `cut`, `length`, `nothing`, `error <code>`; with the web on also `search`, `picture` (the answer shows pictures of the page) and `private` (the first words are not sent; `only private`: no others are tried, and the answer comes without the web).
+- Sending in the demo plays a whole answer. Words in the question change it: `table`, `code`, `list`, `long`, `short`, `rich` (the answer of `tests/chat/kit/sample/rich.md`: all figures, colours, call-outs), `think`, `slowly`, `quiet`, `cut`, `length`, `nothing`, `error <code>`; with the web on also `research` (eight searches, fifteen pages, until "Answer now"), `search`, `picture` (the answer shows pictures of the page) and `private` (the first words are not sent; `only private`: no others are tried, and the answer comes without the web).
 - In a test: `play(scene, script, { width, height })` from `tests/chat/web/tool.mjs` gives `{ result, noise }`; `noise` has to be empty. `(await demoNet()).asked` has every address that the page has asked the network for. A listener on 127.0.0.1 proves nothing there: in the box nothing of WebKit reaches it.
 - The program is always `chat-shot`. Do not compile it under another name: macOS makes folders in the owner's Library for each new one.
 
@@ -234,6 +237,7 @@ zsh "$box" zsh "$shot" - 992 768 file "$(cat tests/chat/web/demo/audit.js)"     
 | `file`, `files`, `text`, `code`, `pictures`, `links` | finished answers: a table with pages, marks of several files, a long text, code, a picture, hostile links and marks that are not real |
 | `starting`, `reading-file`, `quiet`, `thinking`, `writing`, `searching`, `opening` | an answer on its way, each phase standing still |
 | `web`, `refusal`, `refusal-all`, `web-pictures` | an answer with sources; one of its searches was held back; all were; an answer with pictures of a page |
+| `research`, `researching`, `search-none` | eight searches and fifteen pages; the same in the middle, with "Answer now"; the free search gave nothing |
 | `rich`, `rich-growing` | the answer with everything; the same while it arrives, in the middle of a figure |
 | `temporary`, `temporary-new` | a temporary chat with a conversation; an empty one |
 | `versions`, `long`, `full` | "3 of 3"; 40 questions and 60 more chats; the room is full and the line at `firstKept` |

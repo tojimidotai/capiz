@@ -2,25 +2,31 @@
 // read, searched and thought. Each part unfolds. Thoughts stay folded and are not drawn until somebody wants to see them.
 import { isOwnable } from './composer-paste.mjs';
 import { createPlain, siteOf } from './prose.mjs';
-import { brief, say, show } from './talk-parts.mjs';
+import { brief, dayOf, say, show } from './talk-parts.mjs';
 
 /** Only what takes longer gets a time. */
 const SLOW = 4000;
 
 /** Errors of a search that only a setting in oMLX repairs. */
 const SETTINGS = ['web_setup', 'web_full'];
+/** With more results than this the ones that nobody opened are folded away. */
+const RESULTS = 10;
 
-export function createHow({ h, t, kit, act, go, small }, shared, slip) {
+export function createHow({ h, t, fmt, kit, act, go, small }, shared, slip) {
   const row = h('div', { class: 'hs-lc-how' });
   const note = h('p', { class: 'hs-lc-now-note', hidden: true });
-  const el = h('div', { class: 'hs-lc-how-box' }, row, note);
+  const enough = kit.button({ label: t('talkEnough'), size: 'small', title: t('talkEnoughTitle'), className: 'hs-lc-enough', onClick: answerNow });
+  enough.el.hidden = true;
+  let pressed = false;                   // "Answer now" was clicked in this run
+  const top = h('div', { class: 'hs-lc-how-top' }, row, enough.el);
+  const el = h('div', { class: 'hs-lc-how-box' }, top, note);
   const parts = new Map();               // key → { el, glyph, words }
   let last = null;                       // { message, open, live, question }
   const own = kit.button({ label: t('talkOwnText'), size: 'small', title: t('talkOwnTitle'), className: 'hs-lc-own', onClick: claim });
   own.el.hidden = true;
   let plain = null;                      // the unfolded thought
 
-  const put = (box) => row.after(box);
+  const put = (box) => top.after(box);
   function part(key, { glyph, text, quote = '', after = '', live = false, onOpen = null }) {
     let known = parts.get(key);
     if (known && known.button !== Boolean(onOpen)) { known.el.remove(); parts.delete(key); known = null; }
@@ -89,19 +95,27 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
     const states = (kind, ...wanted) => message.steps.filter((step) => step.kind === kind && wanted.includes(step.state));
     // The words of a search that failed can have left the Mac too, so it counts as sent.
     const sent = states('search', 'done', 'failed');
-    const opened = states('page', 'done');
+    const read = states('page', 'done').length;
+    const shut = states('page', 'failed').length;
+    const found = states('search', 'done').length;
     const setting = sent.find((step) => isSetting(step.error));
     if (setting) return { glyph: 'warning', text: t('talkSearchSetting') };
-    if (states('search', 'done').length) return sent.length > 1 ? { glyph: 'globe', text: t('talkSearchedTimes', { count: sent.length }) } : { glyph: 'globe', text: t('talkSearched'), quote: brief(sent[0].words, 60) };
-    if (opened.length) return { glyph: 'globe', text: t('talkOpened', { count: opened.length }) };
+    // One search is told with its words. An answer can have ten of them and twenty pages: these are only counted.
+    if (found && sent.length === 1 && read < 2 && !shut) return { glyph: 'globe', text: t('talkSearched'), quote: brief(sent[0].words, 60) };
+    if (found || read) {
+      const counts = [found ? t('talkSearches', { count: sent.length }) : '', read ? t(found ? 'talkPagesRead' : 'talkOpened', { count: read }) : '', shut ? t('talkPagesShut', { count: shut }) : ''];
+      return { glyph: 'globe', text: counts.filter(Boolean).join(', ') };
+    }
     if (sent.length) return { glyph: 'warning', text: t('talkSearchFailed') };
-    return states('page', 'failed').length ? { glyph: 'warning', text: t('error_page_none') } : null;
+    return shut ? { glyph: 'warning', text: t('error_page_none') } : null;
   }
   function sourceRow(source, step, chat) {
     const failed = step?.state === 'failed';
+    const site = siteOf(source.url);
+    const about = failed ? t(`error_${shared.known(step.error)}`) : source.read ? t('talkSourceRead', { site }) : site;
     return h('li', null, h('button', { class: 'hs-lc-row', title: source.url, on: { click: () => { void shared.ask(act.link({ chat, url: source.url })); } } },
-      shared.icon(source.read ? 'check' : 'globe', { size: 13 }), h('b', { text: source.title || siteOf(source.url) }),
-      h('span', { text: failed ? t(`error_${shared.known(step.error)}`) : source.read ? t('talkSourceRead', { site: siteOf(source.url) }) : siteOf(source.url) })));
+      shared.icon(source.read ? 'check' : 'globe', { size: 13 }), h('b', { text: source.title || site }),
+      h('span', { text: [about, failed ? '' : dayOf(source, fmt)].filter(Boolean).join(', ') })));
   }
   function openOmlx(code) {
     const help = shared.help(code);
@@ -109,17 +123,23 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
   }
   function showSearch(line) {
     const { message, open, question } = last;
-    const step = (n) => message.steps.find((entry) => entry.kind === 'page' && entry.n === n);
+    const step = (n) => message.steps.findLast((entry) => entry.kind === 'page' && entry.n === n);
     const shown = new Set();
-    const lists = (numbers) => { const rows = numbers.filter((n) => !shown.has(n) && shown.add(n)).map((n) => open.source(n)).filter(Boolean); return rows.length ? h('ul', { class: 'hs-lc-rows' }, ...rows.map((source) => sourceRow(source, step(source.n), open.id))) : null; };
+    const many = new Set(searches(message).flatMap((entry) => entry.found ?? [])).size > RESULTS;
+    const list = (sources) => (sources.length ? h('ul', { class: 'hs-lc-rows' }, ...sources.map((source) => sourceRow(source, step(source.n), open.id))) : null);
+    const lists = (numbers) => {
+      const sources = numbers.filter((n) => !shown.has(n) && shown.add(n)).map((n) => open.source(n)).filter(Boolean);
+      const others = many ? sources.filter((source) => !step(source.n)) : [];
+      return [list(sources.filter((source) => !others.includes(source))), others.length ? h('details', { class: 'hs-lc-detail' }, h('summary', null, shared.icon('chevron-right', { size: 8 }), t('talkSearchOthers', { count: others.length })), list(others)) : null];
+    };
     const lastHeld = searches(message).findLast((entry) => entry.state === 'refused');
     const body = h('div', { class: 'hs-lc-found' }, ...searches(message).filter((entry) => entry.state !== 'running').flatMap((entry) => [
       h('p', null, t(entry.state === 'refused' ? 'talkSearchNo' : entry.state === 'failed' ? 'talkSearchTried' : 'talkSearchSent'), ' ', h('q', { text: entry.words })),
       entry === lastHeld && !isPasted(question) ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchAllow') }) : null,
       entry.state === 'failed' ? h('p', { class: 'hs-lc-slip-says', text: shared.words(shared.known(entry.error ?? 'web_none')) }) : null, isSetting(entry.error) ? openOmlx(entry.error) : null,
-      lists(entry.found ?? [])]).filter(Boolean));
-    const rest = lists(message.steps.filter((entry) => entry.kind === 'page').map((entry) => entry.n));
-    if (rest) body.append(rest);
+      entry.state === 'done' && !entry.found?.length ? h('p', { class: 'hs-lc-slip-says', text: t('talkSearchNothing') }) : null,
+      ...lists(entry.found ?? [])]).filter(Boolean));
+    body.append(...lists(message.steps.filter((entry) => entry.kind === 'page').map((entry) => entry.n)).filter(Boolean));
     const links = question?.unopened ?? [];
     if (links.length) body.append(h('p', null, t('talkLinkNo', { count: links.length }), ' ', h('q', { text: links.join(', ') })));
     if (lastHeld || links.length) {
@@ -162,7 +182,13 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
       return pages > 1 && read?.total ? t('talkReadingPages', { page: Math.min(pages, Math.max(1, Math.round((pages * read.done) / read.total))), count: pages }) : t('talkReading');
     }
     if (live?.phase === 'searching') return t('talkSearching');
-    if (live?.phase === 'opening') { const step = message.steps.findLast((entry) => entry.kind === 'page' && entry.state === 'running'); const source = step && open.source(step.n); return source ? t('talkOpening', { site: siteOf(source.url) }) : t('talkOpeningPage'); }
+    if (live?.phase === 'opening') {
+      const pages = message.steps.filter((entry) => entry.kind === 'page');
+      const now = pages.findLast((entry) => entry.state === 'running');
+      const source = now && open.source(now.n);
+      const page = pages.filter((entry) => entry.state === 'done').length + 1;
+      return source ? t('talkWebPageOf', { page, site: siteOf(source.url) }) : t('talkWebPage', { page });
+    }
     return live?.phase === 'stopping' ? t('talkStopping') : '';
   }
   function drawNow() {
@@ -189,7 +215,17 @@ export function createHow({ h, t, kit, act, go, small }, shared, slip) {
     if (!search) own.el.remove();
     order.forEach((made, i) => { if (row.children[i] !== made) row.insertBefore(made, row.children[i] ?? null); });
     show(row, wanted.length > 0);
+    if (!live) pressed = false;
+    show(enough.el, Boolean(live?.research) && !pressed);
     drawNote();
+  }
+  /** "Answer now": no more searching. Capiz may need a moment to say that it heard it, so the button goes with the click. */
+  function answerNow() {
+    const inside = enough.el === document.activeElement;
+    pressed = true;
+    show(enough.el, false);
+    if (inside) row.querySelector('button')?.focus({ preventScroll: true });
+    void shared.ask(act.enough({ chat: last.open.id })).then((done) => { if (!done && last.live) { pressed = false; drawNow(); } });
   }
   function drawNote() {
     const { message, live } = last;

@@ -144,6 +144,22 @@ export const SEARCH = {
 
 I read the first page. The other two are from the list of results. This is no legal advice: a tenant association can look at your lease.`,
 };
+// Two made-up programs are compared: eight searches with five results each, and fifteen of the pages are opened. `first`: the number of the first source.
+const ASKED = ['Acorn Notes', 'Birch Notes', 'Acorn Notes vs Birch Notes', 'Acorn Notes forum', 'Birch Notes forum problems', 'Acorn Notes price', 'Birch Notes price', 'Birch Notes review 2026'];
+const PLACES = [['makers.example', 'what the makers say'], ['forum.example', 'a long thread'], ['reviews.example', 'tried for a month'], ['shop.example', 'all plans'], ['blog.example', 'why I changed']];
+const SHUT = { 6: 'page_refused', 21: 'page_slow', 31: 'page_empty' };
+const isOpened = (i) => i % 5 < 2 && i !== 36;
+export const RESEARCH = {
+  ask: 'Compare Acorn Notes vs Birch Notes',
+  sources: (first = 1) => ASKED.flatMap((words, i) => PLACES.map(([site, what], k) => ({
+    ...source(`https://${site}/${words.toLowerCase().replaceAll(' ', '-')}`, `${words}: ${what}`, `${words}, ${what}.`, isOpened(i * 5 + k) && !SHUT[i * 5 + k]), n: first + i * 5 + k, ...(k ? { day: `2026-${String(i + k).padStart(2, '0')}-03` } : {}),
+  }))),
+  steps: (first = 1) => ASKED.flatMap((words, i) => [
+    { id: `s-r${i}`, kind: 'search', words, state: 'done', found: PLACES.map((_, k) => first + i * 5 + k) },
+    ...PLACES.map((_, k) => i * 5 + k).filter(isOpened).map((at) => ({ id: `s-p${at}`, kind: 'page', n: first + at, ...(SHUT[at] ? { state: 'failed', error: SHUT[at] } : { state: 'done' }) })),
+  ]),
+  text: (first = 1) => `**Acorn Notes is the better choice for one person, Birch Notes for a group.** Acorn Notes works without a network and costs nothing [w${first}]. Birch Notes shares every page at once [w${first + 5}], and people in its forum like that most [w${first + 11}].\n\nWhat is disputed: how fast Birch Notes is with many pages. I could not read three of the pages.`,
+};
 export const WEB_PAGES = {
   'https://www.housing.example/tenants/security-deposits': 'Security deposits\n\nWhat a landlord may ask for\nA landlord may ask for one month\'s rent at most. This counts for a deposit, for a payment in advance and for both together.\n\nWhere the money is kept\nThe landlord may not mix the deposit with other money. In a house with six or more apartments it has to earn interest.\n\nGetting it back\nThe landlord returns the deposit within 14 days after the tenant has left. If something is kept, the landlord sends a list of the damage and of what it costs.\n\nWhat you can do\nWrite to the landlord first and name the law. If that does not help, the housing office takes complaints free of charge.',
 };

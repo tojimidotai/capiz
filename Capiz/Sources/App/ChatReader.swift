@@ -301,7 +301,7 @@ enum ChatReader {
             say(["title": "", "t": ChatText.whole(plain(string(data, html: false)))])
             return .done
         }
-        guard let found = ChatHTML.read(string(data, html: true)) else { return .broken }
+        guard let found = ChatHTML.read(string(data, html: true), mainFirst: true) else { return .broken }
         say(["title": ChatText.whole(found.title), "t": ChatText.whole(plain(found.text)),
              "pictures": found.pictures.map { ["url": $0.url, "alt": ChatText.whole($0.alt), "w": $0.w, "h": $0.h] as [String: Any] }])
         return .done
@@ -379,15 +379,21 @@ enum ChatHTML {
     private static let newer = "<(/?)(nav|footer|article|section|main|header|aside|figure|figcaption|details|summary|template|svg)(?=[\\s>/])"
     private static let note = "capiz-was"
 
-    static func read(_ page: String) -> (title: String, text: String, pictures: [ChatWebImage])? {
-        let known = page.replacingOccurrences(of: newer, with: "<$1div lang=\"\(note)-$2\"", options: [.regularExpression, .caseInsensitive])
+    /// `mainFirst`: the text begins with the `main` or `article` of the page, if that has enough of it. The menus and headings before it come behind it: only the
+    /// beginning of a long page is kept, but the day or the name of the writer may stand there.
+    static func read(_ page: String, mainFirst: Bool = false) -> (title: String, text: String, pictures: [ChatWebImage])? {
+        let bare = bare(page)
+        guard !bare.isEmpty else { return ("", "", []) }
+        let known = bare.replacingOccurrences(of: newer, with: "<$1div lang=\"\(note)-$2\"", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "</div lang=\"\(note)-[a-zA-Z]+\"", with: "</div", options: .regularExpression)
         guard let tree = try? XMLDocument(xmlString: known, options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever]), let root = tree.rootElement() else { return nil }
         var text = Text(), pictures = Pictures(), title = ""
         // Not by calling itself: a page can have so many boxes in each other that the stack would be full.
-        var open: [(node: XMLNode, next: Int, name: String)] = [(root, 0, "")]
+        var open: [(node: XMLNode, next: Int, name: String, start: Int)] = [(root, 0, "", 0)]
+        var main = (rank: 2, start: 0)      // the first `main`, else the first `article`
         while let top = open.last {
             guard let child = top.node.child(at: top.next, of: top.node.childCount) else {
+                if let rank = ["main", "article"].firstIndex(of: top.name), text.size - top.start >= mainLeast, (rank, top.start) < main { main = (rank, top.start) }
                 text.end(top.name)
                 pictures.end(top.name)
                 open.removeLast()
@@ -401,17 +407,127 @@ enum ChatHTML {
             if name == "head" { title = element.elements(forName: "title").first?.stringValue ?? ""; pictures.head(element) }
             if name == "img", !open.contains(where: { $0.name == "aside" }) { pictures.add(element, in: open.dropFirst(2).suffix(4).map(\.node)) }
             if skipped.contains(name) { continue }
+            open.append((child, 0, name, text.size))
             text.begin(name)
             pictures.begin(name)
-            open.append((child, 0, name))
         }
-        return (title.split(whereSeparator: \.isWhitespace).joined(separator: " "), text.whole, pictures.found)
+        return (title.split(whereSeparator: \.isWhitespace).joined(separator: " "), mainFirst ? text.begins(at: main.start) : text.whole, pictures.found)
+    }
+
+    /// The page without programs, styles and comments, divided into tags and text as a browser does it. The reader of macOS takes "<script" or "<!--" inside of a
+    /// program for a beginning, and then the rest of the page is gone. Here a "<" is only left where a tag begins, so there is nothing that it could mistake.
+    /// What never ends goes to the end of the page, as in a browser. That is also why the time grows with the size only: nobody looks for an end twice.
+    static func bare(_ page: String) -> String {
+        let p = Array(page.utf8), isXML = page.prefix(200).contains("<?xml")
+        var out: [UInt8] = [], at = 0, drawings = 0
+        out.reserveCapacity(p.count)
+        while let start = p[at...].firstIndex(of: UInt8(ascii: "<")) {
+            out += p[at..<start]
+            let isEnd = start + 1 < p.count && p[start + 1] == UInt8(ascii: "/"), first = start + (isEnd ? 2 : 1)
+            guard first < p.count, isLetter(p[first]) else {
+                if isEnd || first < p.count && [UInt8(ascii: "!"), UInt8(ascii: "?")].contains(p[first]) {
+                    guard let end = commentEnd(p, start) else { return String(decoding: out, as: UTF8.self) }
+                    at = end
+                } else {
+                    out += Array("&lt;".utf8)
+                    at = first
+                }
+                continue
+            }
+            guard let tag = tagEnd(p, first) else { return String(decoding: out, as: UTF8.self) }
+            let name = String(decoding: p[first..<min(tag.name, first + 12)], as: UTF8.self).lowercased()
+            at = tag.end
+            // In a drawing, and in a page that is XML, `<script/>` is all of it. Elsewhere the "/" says nothing.
+            if !isEnd, name == "title" || programs.contains(name), !(tag.isClosed && (isXML || drawings > 0)) {
+                guard let close = closing(p, name, tag.end), let behind = tagEnd(p, close + 2)?.end else { return String(decoding: out, as: UTF8.self) }
+                // The letters of a title are no tags, whatever they look like. Nobody reads the end of a very long one.
+                if name == "title" { out += Array("<title>".utf8); add(p[tag.end..<min(close, tag.end + 4_096)], to: &out); out += Array("</title>".utf8) }
+                at = behind
+                continue
+            }
+            // "<script<b>" is a tag of its own name for a browser, but a program for the reader of macOS. Nobody knows such a tag, so it goes.
+            if programs.contains(name) || !p[first..<tag.name].allSatisfy({ isLetter($0) || (45...58).contains($0) && $0 != 47 || $0 == 95 }) { continue }
+            if name == "svg" || name == "math" { drawings = isEnd ? max(0, drawings - 1) : drawings + (tag.isClosed ? 0 : 1) }
+            out.append(UInt8(ascii: "<"))
+            add(p[(start + 1)..<(tag.end - 1)], to: &out)
+            out.append(UInt8(ascii: ">"))
+        }
+        return String(decoding: out + p[at...], as: UTF8.self)
+    }
+
+    /// What stands in them is no part of the page: only `</name` ends it.
+    private static let programs: Set<String> = ["script", "style", "textarea", "iframe", "noembed", "noframes"]
+    /// So much text in UTF-8 makes a `main` or an `article` the place where the page begins.
+    private static let mainLeast = 1_000
+
+    private static func isLetter(_ byte: UInt8) -> Bool { (97...122).contains(byte | 32) }
+    private static func isBlank(_ byte: UInt8) -> Bool { [32, 10, 9, 13, 12].contains(byte) }
+
+    /// Text or the inside of a tag, with nothing in it that looks like the beginning or the end of a tag.
+    private static func add(_ bytes: ArraySlice<UInt8>, to out: inout [UInt8]) {
+        for byte in bytes {
+            if byte == UInt8(ascii: "<") { out += Array("&lt;".utf8) } else if byte == UInt8(ascii: ">") { out += Array("&gt;".utf8) } else { out.append(byte) }
+        }
+    }
+
+    /// Behind the comment that begins at `start`: "<!--" and "-->" or "--!>", or anything else from "<!", "<?" or "</" to the next ">".
+    private static func commentEnd(_ p: [UInt8], _ start: Int) -> Int? {
+        guard p[start...].starts(with: Array("<!--".utf8)) else { return p[start...].firstIndex(of: UInt8(ascii: ">")).map { $0 + 1 } }
+        var at = start + 4
+        while let end = p[at...].firstIndex(of: UInt8(ascii: ">")) {
+            // "<!-->" and "<!--->" are whole comments too.
+            if p[(start + 2)..<end].suffix(2).elementsEqual("--".utf8) || p[(start + 4)..<end].suffix(3).elementsEqual("--!".utf8) { return end + 1 }
+            at = end + 1
+        }
+        return nil
+    }
+
+    /// Where the name of the tag ends, and where the tag does, behind its ">". A ">" inside of quotes is none, and quotes count only right behind a "=".
+    private static func tagEnd(_ p: [UInt8], _ first: Int) -> (name: Int, end: Int, isClosed: Bool)? {
+        func skip(_ at: Int, _ goesOn: (UInt8) -> Bool) -> Int { var at = at; while at < p.count, goesOn(p[at]) { at += 1 }; return at }
+        let slash = UInt8(ascii: "/"), more = UInt8(ascii: ">"), name = skip(first) { !isBlank($0) && $0 != slash && $0 != more }
+        var at = name, isNamed = false, isClosed = false
+        while at < p.count {
+            let byte = p[at]
+            at += 1
+            if byte == more { return (name, at, isClosed) }
+            if isBlank(byte) { isClosed = false; continue }
+            isClosed = byte == slash
+            guard byte == UInt8(ascii: "="), isNamed else { isNamed = byte != slash; continue }
+            isNamed = false
+            at = skip(at, isBlank)
+            guard at < p.count else { return nil }
+            let quote = p[at]
+            if quote == UInt8(ascii: "\"") || quote == UInt8(ascii: "'") { at = skip(at + 1) { $0 != quote } + 1 } else { at = skip(at) { !isBlank($0) && $0 != more } }
+        }
+        return nil
+    }
+
+    /// Where the first `</name` stands, behind which the name does not go on.
+    private static func closing(_ p: [UInt8], _ name: String, _ from: Int) -> Int? {
+        let name = Array(name.utf8)
+        var at = from
+        while let start = p[at...].firstIndex(of: UInt8(ascii: "<")) {
+            let behind = start + 2 + name.count
+            guard behind < p.count else { return nil }
+            if p[start + 1] == UInt8(ascii: "/"), zip(p[(start + 2)..<behind], name).allSatisfy({ $0 | 32 == $1 }),
+               isBlank(p[behind]) || [UInt8(ascii: "/"), UInt8(ascii: ">")].contains(p[behind]) { return start }
+            at = start + 1
+        }
+        return nil
     }
 
     /// Puts the words together as a browser shows them: blanks only where words are divided, a new line for each block.
     private struct Text {
         private var out = "", lines = 0, blank = false, pre = 0
         var whole: String { out }
+        var size: Int { out.utf8.count }
+
+        /// What stands before this place comes behind everything else.
+        func begins(at start: Int) -> String {
+            let place = out.utf8.index(out.startIndex, offsetBy: start)
+            return start == 0 ? out : out[place...].trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n" + out[..<place]
+        }
 
         mutating func add(_ words: String) {
             if pre > 0 { flush(); out += words; return }

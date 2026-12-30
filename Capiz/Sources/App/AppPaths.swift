@@ -150,7 +150,7 @@ enum AppPaths {
         guard st.st_uid == getuid() else { return "the data folder \(root) belongs to another user" }
         if (st.st_mode & 0o077) != 0 { chmod(root, 0o700) }
         // Private folders and files Capiz writes: logs, the dev harness inbox/outbox, attachments, rule-list store.
-        // Stage 3 (N3): screen captures and the file-promise inbox. The "Code" section's folder and its key for oMLX.
+        // Stage 3 (N3): screen captures and the file-promise inbox. The "Code" section's folder and its key for oMLX, and Chat's key for its search service.
         // Capiz's own oMLX, whose settings have its keys, and its models.
         let privateFolders = ["logs", ".devharness", ".devharness/inbox", ".devharness/outbox", "attachments", "readonly-guard-rules", "web-rules",
                               "captures.noindex", "attachments/.incoming", "code", "chat", "engine.noindex", "models.noindex"]
@@ -158,7 +158,7 @@ enum AppPaths {
             let path = (root as NSString).appendingPathComponent(name)
             if lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR, st.st_uid == getuid(), (st.st_mode & 0o077) != 0 { chmod(path, 0o700) }
         }
-        let privateFiles = ["storage-local.json", "secrets.key", "logs/capiz.log", "logs/capiz.1.log", "code/omlx.key", "setup.json", "engines.json"]
+        let privateFiles = ["storage-local.json", "secrets.key", "logs/capiz.log", "logs/capiz.1.log", "code/omlx.key", "chat/tavily.key", "setup.json", "engines.json"]
         for name in privateFiles {
             let path = (root as NSString).appendingPathComponent(name)
             if lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_uid == getuid(), (st.st_mode & 0o077) != 0 { chmod(path, 0o600) }

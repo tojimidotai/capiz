@@ -1,8 +1,8 @@
-// Capiz › Chat: the menus over the field: the model with thinking, letters and what fills its memory, and the set-up of oMLX. They are the
-// kit's popovers, moved so that they stand on the edge of the composer and never cover what is being typed.
+// Capiz › Chat: the menus over the field: the model with thinking, letters and what fills its memory, the set-up of oMLX, and the web search. They are
+// the kit's popovers, moved so that they stand on the edge of the composer and never cover what is being typed.
 import { SIZES, levelsOf, tell } from './around.mjs';
 import { shortName } from './marks.mjs';
-import { createSetup, pictureOf } from './menus-setup.mjs';
+import { createSearch, createSetup, pictureOf, searchWords } from './menus-setup.mjs';
 import { modelName, otherName, wordsOf } from './talk-parts.mjs';
 
 const GAP = 7;
@@ -32,7 +32,8 @@ export function create(parts) {
     handle.reposition();
     handle.el.style.translate = 'none';
     const pop = handle.el.getBoundingClientRect();
-    const right = Math.max(EDGE, Math.min(innerWidth - EDGE, Math.max(box.right, from.right)) - pop.width);
+    // On the field the menu ends with it; at a button under an answer there is only the window.
+    const right = Math.max(EDGE, (card === at ? innerWidth - EDGE : Math.min(innerWidth - EDGE, Math.max(box.right, from.right))) - pop.width);
     const left = Math.max(EDGE, Math.min(from.left - 8, right));
     handle.el.style.translate = `${Math.round(left - pop.left)}px ${Math.round(up ? box.top - GAP - pop.bottom : box.bottom + GAP - pop.top)}px`;
   }
@@ -173,6 +174,17 @@ export function create(parts) {
   }
   function use(file, on) { act.fileUse({ chat: file.chat, file: file.id, use: on }).catch(failed); }
 
+  // ---------- the web search ----------
+  /** Another engine never searches, and a key is only entered in Capiz itself. */
+  const canSearch = () => Boolean(state.search) && !state.omlx?.other && !parts.phone;
+  function web() {
+    if (!canSearch()) return null;
+    const label = t(state.search.saved ? 'menusSearchChange' : 'menusSearchSet');
+    const button = kit.button({ label, size: 'small', ariaLabel: `${label}: ${t('menusSearch')}`, onClick: () => show({ menu: 'search', at: now.at }) });
+    button.el.dataset.key = 'search';
+    return h('section', { class: 'hs-lc-menus-line hs-lc-menus-web' }, head(t('menusSearch')), h('div', null, h('span', { text: searchWords(t, state.search) }), button.el));
+  }
+
   // ---------- letters, details ----------
   function resize(step) {
     const at = SIZES.indexOf(state.prefs?.textSize);
@@ -192,7 +204,7 @@ export function create(parts) {
     node.open = details;
     return node;
   }
-  const modelMenu = () => [models(), thinking(), memory(), letters(), technical()].filter(Boolean);
+  const modelMenu = () => [models(), thinking(), memory(), web(), letters(), technical()].filter(Boolean);
 
   // ---------- opening ----------
   function show({ menu = 'model', at = null } = {}) {
@@ -212,6 +224,13 @@ export function create(parts) {
       return;
     }
     if (state.phase !== 'ready') return;
+    if (menu === 'search') {
+      if (!canSearch()) return;
+      const search = createSearch(parts, { changed: later });
+      open('search', at, { width: 420, label: t('menusSearch'), draw: () => [search.el], start: () => search.focus(), stop: () => search.stop() });
+      now.redraw = () => search.draw();
+      return;
+    }
     details = false;
     open(menu, at, { width: 372, label: t(menu === 'memory' ? 'menusMemory' : 'menusModel'), draw: modelMenu, start: (root) => {
       const part = menu === 'memory' ? root.querySelector('[data-part="memory"]') : null;
@@ -243,8 +262,8 @@ export function create(parts) {
     draw(_state, note) {
       listen(true);
       if (!now) return;
-      if (now.redraw) { if (note.has('omlx', 'key')) now.redraw(); return; }
-      if (note.has('prefs', 'open', 'chat', 'files', 'room')) redraw(); else if (note.has('omlx')) news();
+      if (now.redraw) { if (note.has('omlx', 'key', 'search')) now.redraw(); return; }
+      if (note.has('prefs', 'open', 'chat', 'files', 'room', 'search')) redraw(); else if (note.has('omlx')) news();
     },
     escape() { if (!now) return false; now.handle.close('escape'); return true; },
     hide() { listen(false); now?.handle.close(); },

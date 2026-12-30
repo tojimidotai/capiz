@@ -433,9 +433,9 @@ describe('the small window', { skip, concurrency: 4 }, () => {
 });
 
 describe('names, focus, contrast and room', { skip, concurrency: 5 }, () => {
-  const scenes = ['start', 'start,light', 'file', 'file,light', 'web,light', 'refusal', 'temporary', 'temporary,light', 'temporary-new', 'temporary-new,light', 'pictures', 'question', 'question,light', 'web-pictures,light', 'rich', 'rich,light', 'writing,light', 'versions', 'error,light', 'file-ready', 'file-scan,light', 'refused', 'voice', 'voice,light', 'omlx-off,light', 'full', 'code,light', 'key', 'stopped'];
+  const scenes = ['start', 'start,light', 'file', 'file,light', 'web,light', 'refusal', 'temporary', 'temporary,light', 'temporary-new', 'temporary-new,light', 'pictures', 'question', 'question,light', 'web-pictures,light', 'rich', 'rich,light', 'writing,light', 'versions', 'error,light', 'file-ready', 'file-scan,light', 'refused', 'voice', 'voice,light', 'omlx-off,light', 'full', 'code,light', 'key', 'stopped', 'research,light', 'researching', 'researching,light', 'search-none', 'search-none,light'];
   const sizes = [[992, 768], [720, 640]];
-  const all = [...scenes.flatMap((scene) => sizes.map((size) => [scene, size])), ...['window', 'window-refusal', 'window-temporary', 'window-pictures', 'window-rich', 'window-error', 'window-new'].map((scene) => [scene, [420, 480]])];
+  const all = [...scenes.flatMap((scene) => sizes.map((size) => [scene, size])), ...['window', 'window-refusal', 'window-temporary', 'window-pictures', 'window-rich', 'window-error', 'window-new', 'window-researching', 'window-search-none'].map((scene) => [scene, [420, 480]])];
   for (const [scene, [width, height]] of all) {
     test(`${scene} at ${width}`, async () => {
       // "Change", "Copy" and the row under an older answer appear on pointing and with the keyboard; here they are looked at as they are then.
@@ -546,8 +546,91 @@ describe('what the review found', { skip, concurrency: 4 }, () => {
       for (const [name, steps] of Object.entries(cases)) { await say({ text: 'Fine.', end: 'done', steps }); out[name] = [...$('.hs-lc-turn.is-last .hs-lc-how').querySelectorAll('.hs-lc-how-part')].filter(shown).map((entry) => entry.textContent.trim()).filter((text) => !/^(Thought|Read) /.test(text)).join(' | '); }
       $$('.hs-lc-turn.is-last .hs-lc-how-part').find((entry) => entry.textContent.includes('setting')).click(); await settle();
       return { out, help: Boolean(button('Open oMLX', $('.hs-lc-turn.is-last'))) };`);
-    assert.deepEqual(seen.out, { searched: 'Searched the web for rent law', twice: 'Searched the web 2 times', once: 'Searched the web for rent law, 1 search held back', often: 'Searched the web 2 times, 2 searches held back', openedOnly: 'Opened 1 web page, 1 search held back', notOpened: 'This page could not be opened.', notFound: 'The web search did not work', openedThen: 'Opened 1 web page', no: 'Not searched: the words may be private', setting: 'Web search needs a setting in oMLX' });
+    assert.deepEqual(seen.out, { searched: 'Searched the web for rent law', twice: '2 searches', once: 'Searched the web for rent law, 1 search held back', often: '2 searches, 2 searches held back', openedOnly: 'Opened 1 web page, 1 search held back', notOpened: 'This page could not be opened.', notFound: 'The web search did not work', openedThen: 'Opened 1 web page', no: 'Not searched: the words may be private', setting: 'Web search needs a setting in oMLX' });
     assert.ok(seen.help, 'the button stands where the reason stands');
+  });
+  test('many searches and pages are only counted, and unfolded stands first what was opened', async () => {
+    const seen = await look('research', `
+      const part = $('.hs-lc-turn.is-last .hs-lc-how-part');
+      const line = part.textContent.trim();
+      part.click(); await settle();
+      const slip = $('.hs-lc-turn.is-last .hs-lc-slip');
+      const rows = [...slip.querySelectorAll('.hs-lc-rows li')];
+      const open = () => rows.filter((row) => !row.closest('details:not([open])'));
+      const text = (el) => el.textContent.replace(/\\s+/g, ' ').trim();
+      const more = [...slip.querySelectorAll('details')];
+      const out = { line, seen: open().length, all: rows.length, more: [more.length, text(more[0].querySelector('summary'))], first: open().slice(0, 2).map(text), shut: rows.map(text).filter((entry) => entry.includes('does not let programs')).length };
+      more[0].querySelector('summary').click(); await settle();
+      return { ...out, then: open().length };`);
+    assert.deepEqual([seen.line, seen.seen, seen.all, seen.more, seen.shut, seen.then], ['8 searches, 12 pages read, 3 not opened', 15, 40, [8, '3 more results'], 1, 18]);
+    assert.match(seen.first[0], /makers\.example, read$/);
+    assert.match(seen.first[1], /forum\.example, read, Jan 3, 2026$/);
+  });
+  test('the day of a page is shown if it is one, and whatever else a stranger writes there is not', async () => {
+    const seen = await look('research', `
+      const source = state.open.source(2);
+      const row = () => [...$('.hs-lc-turn.is-last .hs-lc-sources').querySelectorAll('li, button')].map((entry) => entry.textContent).join(' ');
+      const out = [];
+      const named = state.open.messages.at(-1);
+      bridge.emit([{ t: 'message', chat: state.open.id, message: { ...named, text: 'Fine [w2].' } }]); await settle();
+      for (const day of ['2026-11-03', '2026-13-40', '<b>new</b>', 'yesterday', null, undefined]) { bridge.emit([{ t: 'sources', chat: state.open.id, sources: [{ ...source, day }] }]); await settle(); out.push(row().match(/forum\\.example(.*?)(?= |$)(.*)/)?.[0] ?? row()); }
+      return { out, bold: Boolean($('.hs-lc-sources b b')) };`);
+    assert.match(seen.out[0], /forum\.example, Nov 3, 2026/);
+    for (const other of seen.out.slice(1)) assert.doesNotMatch(other, /forum\.example,|13-40|<b>|yesterday|Invalid/);
+    assert.equal(seen.bold, false);
+  });
+  for (const [scene, size] of [['researching', undefined], ['window-researching', { width: 420, height: 480 }]]) {
+    test(`${scene}: the line says how far it is, and "Answer now" goes with the click`, async () => {
+      const seen = await look(scene, `
+        const how = $('.hs-lc-turn.is-last .hs-lc-how-box');
+        const now = button('Answer now', how);
+        const line = how.textContent;
+        const box = now.getBoundingClientRect();
+        now.focus(); now.click();
+        const gone = !shown(now), focus = how.contains(document.activeElement) && document.activeElement !== now;
+        await settle();
+        // Words of Capiz from before the click may still arrive: they don't bring it back.
+        bridge.emit([{ t: 'live', live: { ...state.open.live, research: true } }]); await settle();
+        return { line, inside: box.right <= innerWidth && box.height >= 24, gone, focus, still: !shown(now), sent: sent('enough').length, chat: sent('enough')[0].chat === state.open.id };`, size);
+      assert.match(seen.line, /3 searches, 4 pages read, 1 not opened.*Reading page 5: forum\.example/);
+      assert.deepEqual([seen.inside, seen.gone, seen.focus, seen.still, seen.sent, seen.chat], [true, true, true, true, 1, true]);
+    });
+  }
+  test('"Answer now" is there only while something is searched, and comes back if Capiz did not hear it', async () => {
+    const seen = await look('web', `
+      const there = () => Boolean(button('Answer now'));
+      const before = there();
+      if (!state.open.chat.web) { $('.hs-lc-web').click(); await settle(); }
+      await ask('research'); await until(there, 'the button');
+      button('Answer now').click();
+      await idle(); await settle();
+      return { before, after: there(), sent: sent('enough').length, steps: state.open.messages.at(-1).steps.length, end: state.open.messages.at(-1).end };`);
+    assert.deepEqual([seen.before, seen.after, seen.sent, seen.steps < 23, seen.end], [false, false, 1, true, 'done']);
+    const failed = await look('researching,fail=busy', `
+      button('Answer now').click(); const gone = !button('Answer now'); await settle();
+      return [gone, Boolean(button('Answer now'))];`);
+    assert.deepEqual(failed, [true, true]);
+  });
+  test('nothing came of the searches and nobody has a key: one quiet line, and its button opens the place for it', async () => {
+    const seen = await look('search-none', `
+      const line = () => shown($('.hs-lc-turn.is-last .hs-lc-nofinds'));
+      const last = state.open.messages.at(-1);
+      const search = (state_, more) => ({ id: 's-1', kind: 'search', words: 'x', state: state_, ...more });
+      const cases = { nothing: [search('done', { found: [] })], failed: [search('failed', { error: 'web_none' })], found: [search('failed', { error: 'web_busy' }), search('done', { found: [1] })], offline: [search('failed', { error: 'offline' })], held: [search('refused')], none: [] };
+      const out = { first: line() };
+      const said = $('.hs-lc-turn.is-last .hs-lc-nofinds').textContent;
+      for (const [name, steps] of Object.entries(cases)) { bridge.emit([{ t: 'message', chat: state.open.id, message: { ...last, steps } }]); await settle(); out[name] = line(); }
+      bridge.emit([{ t: 'message', chat: state.open.id, message: { ...last } }]); await settle();
+      const opener = button('Set up web search'); opener.focus(); opener.click(); await settle();
+      const card = $('.hs-lc-menus-setup');
+      const menu = [card.querySelector('h2').textContent, document.activeElement === card.querySelector('input')];
+      bridge.emit([{ t: 'searchKey', search: { saved: true, error: null } }]); await settle();
+      return { out, said, menu, saved: line() };`);
+    assert.deepEqual(seen.out, { first: true, nothing: true, failed: true, found: false, offline: false, held: false, none: false });
+    assert.match(seen.said, /^The free web search found nothing this time\./);
+    assert.deepEqual([seen.menu, seen.saved], [['Web search', true], false]);
+    const small = await look('window-search-none', `button('Open in Capiz', $('.hs-lc-nofinds')).click(); await settle(); return sent('window.main').length;`, { width: 420, height: 480 });
+    assert.equal(small, 1);
   });
   test('that a search was held back can be read without a click in the smallest window too, however long the words are', async () => {
     const seen = await look('window', `${ANSWER}

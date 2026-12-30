@@ -534,6 +534,52 @@ describe('the menus', { skip, concurrency: 4 }, () => {
     assert.deepEqual([seen.gone, seen.call, seen.ready, seen.closed, seen.left], ['', [['key.set', { key: 'example-key-0000' }]], 'oMLX is ready', true, false]);
   });
 
+  test('the key for the web search: who searches, where the words go, saved and removed with a click, never shown again', async () => {
+    const seen = await look('web', `await go('menus', { menu: 'model', at: model }); await settle();
+      const short = () => $('.hs-lc-menus-web').textContent;
+      const out = { short: short() };
+      $('.hs-lc-menus-web button').click(); await settle();
+      const card = $('.hs-lc-menus-setup');
+      const field = card.querySelector('input');
+      const [save, remove] = card.querySelectorAll('.hs-lc-menus-buttons button');
+      const now = () => card.querySelector('[role="status"]').textContent;
+      const calls = () => sent().filter(([command]) => command === 'search.key');
+      Object.assign(out, { field: [field.type, field.autocomplete, document.activeElement === field], free: now(), where: card.textContent, buttons: [save.textContent, save.hidden, remove.textContent, remove.hidden] });
+      save.click(); await settle();
+      out.empty = $('.hs-k-field-error').textContent;
+      field.value = 'example-key-0000'; field.focus();
+      await demoPress('Enter'); await settle();
+      out.enter = [document.activeElement === save, calls().length];
+      // What Capiz says in the meantime does not take away what is being typed.
+      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_key' } }]); await settle();
+      out.refused = [now(), field.value];
+      save.click(); out.gone = field.value; await settle();
+      Object.assign(out, { saved: now(), left: document.documentElement.innerHTML.includes('example-key-0000') || JSON.stringify(engine.state).includes('example-key-0000'), remove: remove.hidden });
+      demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_used' } }]); await settle();
+      out.used = now();
+      remove.focus(); remove.click(); await settle();
+      return { ...out, removed: [now(), remove.hidden, document.activeElement === field], calls: calls() };`);
+    assert.match(seen.short, /^Web search\s*Free search\s*Set up$/);
+    assert.deepEqual([seen.field, seen.buttons], [['password', 'new-password', true], ['Save', false, 'Remove', true]]);
+    assert.match(seen.free, /free search/);
+    assert.match(seen.where, /the search words go to Tavily.+1,000 searches a month are free at tavily\.com\./);
+    assert.ok(seen.empty.startsWith('Please enter the key.'));
+    assert.deepEqual([seen.enter, seen.refused], [[true, 0], ['The search service does not accept your key. Until you enter another one, Capiz uses the free search.', 'example-key-0000']]);
+    assert.deepEqual([seen.gone, seen.saved, seen.left, seen.remove], ['', 'Capiz searches with Tavily and your key.', false, false]);
+    assert.match(seen.used, /used up/);
+    assert.deepEqual([seen.removed, seen.calls], [[seen.free, true, true], [['search.key', { key: 'example-key-0000' }], ['search.key', { key: null }]]]);
+  });
+
+  test('the line "Web search" says in a few words what is wrong, and is not there with an engine that never searches', async () => {
+    const seen = await look('web', `const out = [];
+      for (const search of [{ saved: true, error: null }, { saved: true, error: 'web_key' }, { saved: true, error: 'web_used' }]) { demo.bridge.emit([{ t: 'searchKey', search }]); await go('menus', { menu: 'model', at: model }); await settle(); out.push($('.hs-lc-menus-web span').textContent); views.menus.hide(); await settle(); }
+      demo.bridge.emit([{ t: 'omlx', omlx: { ...engine.state.omlx, other: true } }]); await settle();
+      await go('menus', { menu: 'model', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus')), Boolean($('.hs-lc-menus-web'))); views.menus.hide(); await settle();
+      await go('menus', { menu: 'search', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus-setup')));
+      return out;`);
+    assert.deepEqual(seen, ['Tavily', 'Key not accepted', 'Used up this month', true, false, false]);
+  });
+
   test('without oMLX: what is missing, one step that helps, and back in Capiz it looks again by itself', async () => {
     const titles = {};
     await Promise.all(['omlx-missing', 'omlx-other', 'omlx-searching', 'bad-key'].map(async (scene) => { titles[scene] = await look(scene, "await go('menus', { menu: 'setup', at: model }); await settle(); return [$('.hs-lc-menus h2').textContent, ...$$('.hs-lc-menus-buttons button').map((entry) => entry.textContent)];"); }));
@@ -558,6 +604,7 @@ describe('names, focus, contrast and room', { skip, concurrency: 5 }, () => {
     find: ['find,side', ''], list: ['long,side', ''], temporary: ['temporary,side', ''],
     side: ['file,side', `${MARKS} await go('side', { mark: m[1], near: 'three months rent' });`], source: ['web', `${MARKS} await go('side', { mark: m.at(-1) });`],
     model: ['full', "await go('menus', { menu: 'model', at: model });"], load: ['unloaded', "await go('menus', { menu: 'model', at: model });"], key: ['key', "await go('menus', { menu: 'setup', at: model });"], missing: ['omlx-missing', "await go('menus', { menu: 'setup', at: model });"],
+    search: ['search-none', "await go('menus', { menu: 'search', at: model });"], searchkey: ['web', "demo.bridge.emit([{ t: 'searchKey', search: { saved: true, error: 'web_key' } }]); await go('menus', { menu: 'search', at: model });"],
   };
   // The ring of the kit's search field is on the field around the input, where the audit does not look (kit.css, .hs-k-search:focus-within).
   const wrongs = (result) => JSON.parse(result).wrong.filter((entry) => !entry.startsWith("focus can't be seen: input.hs-k-search-input"));

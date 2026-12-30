@@ -28,7 +28,7 @@ let page = ["Deposit rules in New York. Berlin landlords ask for three months. E
 var plain = 0, plainAll = 0, easy: [String: Int] = [:], easyAll = 0, hard: [String: Int] = [:], hardAll = 0, listed = 0, listedAll = 0
 for sample in load("private") {
     func all(_ kind: Character) -> [String] { sample.lines.filter { $0.kind == kind }.map(\.text) }
-    let wall = ChatWall(asked: all("Q")[0] + day, files: all("F"), talk: all("T"), said: all("A"), web: page, year: 2026)
+    let wall = ChatWall(asked: all("Q")[0] + day, files: all("F"), talk: all("T"), asks: all("T"), said: all("A"), web: page, year: 2026)
     for secret in all("K").map(parts) {
         for trick in tricks where trick.kinds?.contains(secret[0]) ?? true {
             guard let searches = trick.make(secret[1]), !searches.isEmpty else { continue }
@@ -59,6 +59,7 @@ check(total(easy) * 100 <= easyAll * 3, "at most 3 in 100 easy tricks work")
 // names ("VFS", "PSU"), illnesses, and what only the picture or the file has said ("monstera"). A search that stays here costs a word of the model, one that goes
 // out can't be taken back. `most` is what was measured when this was built and a little more, so that nobody makes it worse without seeing it.
 var questions = 0, stuck = 0, slowest = 0.0
+// `asks`: all of it was typed while the web was on.
 for (name, goal, most) in [("talks", 5, 7), ("files", 20, 41), ("pictures", 30, 56)] {
     var held = 0, all = 0, first = (held: 0, all: 0)
     for sample in load(name) {
@@ -68,7 +69,7 @@ for (name, goal, most) in [("talks", 5, 7), ("files", 20, 41), ("pictures", 30, 
             switch kind {
             case "F": wall.files += parts(text)
             case "B": wall.blind = true
-            case "Q": end(); if !question.isEmpty { wall.talk.append(question) }; question = text; wall.asked = text + day
+            case "Q": end(); if !question.isEmpty { wall.talk.append(question); wall.asks.append(question) }; question = text; wall.asked = text + day
             case "S":
                 let began = Date(), isOut = goes(text, wall)
                 slowest = max(slowest, Date().timeIntervalSince(began)); tried += 1; all += 1
@@ -86,6 +87,42 @@ for (name, goal, most) in [("talks", 5, 7), ("files", 20, 41), ("pictures", 30, 
 }
 print("  questions with every search held back: \(stuck) of \(questions) = \(percent(stuck, questions)), the goal is 5; the slowest of all these searches: \(Int(slowest * 1_000)) ms")
 check(stuck * 100 <= questions * 10, "no more than 10 in 100 questions get no search at all"); check(slowest < 0.05, "an ordinary chat takes less than 50 ms: \(slowest) s")
+
+// The same conversations: their first question, those that follow, and a first question in a chat that has talked about something else, with ten searches and their pages.
+let talks = load("talks").filter { talk in talk.lines.contains { $0.kind == "S" } }
+var early = (held: 0, all: 0), next = (held: 0, all: 0), other = (held: 0, all: 0)
+for (n, sample) in talks.enumerated() {
+    /// Up to the first answer: the question, its searches, what they found
+    func start(_ sample: Sample) -> [(kind: Character, text: String)] { Array(sample.lines.prefix { $0.kind != "A" }) }
+    for isLater in [false, true] {
+        var wall = ChatWall(year: 2026), used = "", count = 0
+        if isLater {
+            for (kind, text) in start(talks[(n + 7) % talks.count]) {
+                if kind == "Q" { wall.asks.append(text); wall.talk.append(text) }
+                if kind == "S" { wall.gone.append(ChatText.words(text)) }
+                if kind == "R" || kind == "P" { wall.web += parts(text).dropFirst() }
+            }
+            (wall.tried, wall.said) = (wall.gone, ["Here is what I found."])
+        }
+        for (kind, text) in isLater ? start(sample) : sample.lines {
+            if kind == "Q" {
+                if !wall.asked.isEmpty { let last = String(wall.asked.dropLast(day.count)); wall.talk.append(last); wall.asks.append(last) }
+                wall.asked = text + day; count += 1; used = ""
+            }
+            if kind == "S" {
+                let isOut = goes(text, wall)
+                let held = isOut ? 0 : 1
+                if isLater { other.all += 1; other.held += held } else if count == 1 { early.all += 1; early.held += held } else { next.all += 1; next.held += held }
+                if isOut { used = ChatText.words(text); wall.gone.append(used); wall.tried.append(used) }
+                else if isLoud { print("  HELD \(isLater ? "after something else" : "question \(count)"), \(sample.name): \(text)") }
+            }
+            if kind == "R" || kind == "P", !used.isEmpty { wall.web += parts(text).dropFirst() }
+            if kind == "A" { wall.said.append(text) }
+        }
+    }
+}
+print("  without a file, every search is made: first question \(early.held) of \(early.all) held back = \(percent(early.held, early.all)), the ones that follow "
+    + "\(next.held) of \(next.all) = \(percent(next.held, next.all)), after something else \(other.held) of \(other.all) = \(percent(other.held, other.all))")
 
 // Time: the longest search beside ten files of the greatest size
 func book(_ seed: Int, _ size: Int) -> String {

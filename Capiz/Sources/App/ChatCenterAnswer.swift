@@ -9,7 +9,11 @@ final class ChatRun {
     var live: ChatLive
     var task: Task<Void, Never>?
     var rounds: [ChatRound] = []
-    var searches = 0, held = 0, opened = 0
+    var searches = 0, held = 0, opened = 0, lost = 0
+    var read = Set<Int>(), sites: [String: Int] = [:]   // the sources whose pages it has read, and how many of each site
+    var vain = 0                                        // rounds in a row that asked only for what is used up
+    var calls = false                                   // the model has the tools and may use them
+    var enough = false                                  // "Answer now" was pressed
     var bytes = 0
     var phaseBegan: TimeInterval
     var lastPiece: TimeInterval
@@ -62,8 +66,8 @@ extension ChatCenter {
             guard let old = store.message(replace, chat: chat), old.role == .user else { throw ChatError(.gone) }
             (parent, before) = (old.parent, old.pasted ?? [])
         }
-        func clean(_ piece: String) -> String { omlx.withoutKey(ChatText.whole(piece)).trimmingCharacters(in: .whitespacesAndNewlines) }
-        let text = omlx.withoutKey(ChatText.whole(text)), pieces = pasted?.map(clean), claimed = own.map(clean).filter { !$0.isEmpty }
+        func clean(_ piece: String) -> String { withoutKey(ChatText.whole(piece)).trimmingCharacters(in: .whitespacesAndNewlines) }
+        let text = withoutKey(ChatText.whole(text)), pieces = pasted?.map(clean), claimed = own.map(clean).filter { !$0.isEmpty }
         var question = ChatMessage(id: store.nextMessage(chat), parent: parent, role: .user, at: clock(), text: text, day: ChatCenter.day.string(from: Date()),
                                    files: zip(asked, mine).map(ChatCenter.pages), web: meta.webEver ? meta.web : nil)
         // A piece that is not there as it was pasted: something in this text is a stranger's, and nobody knows what. Then all of it is.
@@ -139,6 +143,15 @@ extension ChatCenter {
     func stop(_ chat: String) -> Bool {
         guard let run = runs[chat] else { return false }
         finish(run, .stopped)
+        return true
+    }
+
+    /// "Answer now": what is under way is dropped, and the model answers with what it has. False: nothing was looked up yet, or it answers already.
+    func enough(_ chat: String) -> Bool {
+        guard let run = runs[chat], run.calls, !run.enough, run.message.steps?.isEmpty == false, run.rounds.last?.last != true else { return false }
+        run.enough = true
+        tellResearch(run)
+        run.wake()
         return true
     }
 
@@ -223,17 +236,34 @@ extension ChatCenter {
             if old.phase == .thinking { run.message.thinkMs = (run.message.thinkMs ?? 0) + Int(time * 1_000) }
             if old.phase == .waiting { run.began = now() }      // a download is no part of the time that the answer took
         }
-        (run.live.phase, run.live.read, run.live.quiet) = (phase, read, false)
+        (run.live.phase, run.live.read, run.live.quiet, run.live.research) = (phase, read, false, isResearch(run, phase))
         guard run.live != old else { return }
         emit(.live(run.live))
         if old.phase == .thinking, phase != .thinking { tell(run) }     // with the time it took
     }
 
+    /// Whether "Answer now" would do something: the answer has looked something up, could go on with that, and does not write yet.
+    private func isResearch(_ run: ChatRun, _ phase: ChatPhase) -> Bool {
+        run.calls && !run.enough && run.message.steps?.isEmpty == false && run.rounds.last?.last != true && phase != .writing && phase != .stopping && isWebOn(run)
+    }
+    /// The phase is the same, but the button was pressed, or the web was turned off.
+    func tellResearch(_ run: ChatRun) {
+        let old = run.live.research
+        run.live.research = isResearch(run, run.live.phase)
+        if run.live.research != old { emit(.live(run.live)) }
+    }
+
     @MainActor private func work(_ run: ChatRun) async {
         do {
             let plan = try await prepare(run)
+            run.calls = plan.calls && !plan.plain
             while true {
                 let turn = try await listen(run, plan)
+                if turn.isDropped {
+                    run.rounds[run.rounds.count - 1].last = true        // the same request once more, but without calls
+                    enter(run, .starting)
+                    continue
+                }
                 guard turn.end == "tool_calls", !turn.calls.isEmpty else {
                     finish(run, turn.end == "stop" ? .done : turn.end == "length" ? .length : .cut)
                     return
@@ -324,7 +354,8 @@ extension ChatCenter {
         }
     }
 
-    private struct Turn { var thinking = "", text = "", calls: [ChatCall] = [], end: String? }
+    /// `isDropped`: "Answer now" was pressed while it was still thinking.
+    private struct Turn { var thinking = "", text = "", calls: [ChatCall] = [], end: String?, isDropped = false }
 
     /// One request, from `starting` through `reading`, `thinking` and `writing`.
     @MainActor private func listen(_ run: ChatRun, _ plan: ChatPlan) async throws -> Turn {
@@ -344,6 +375,13 @@ extension ChatCenter {
             try alive(run)
             run.lastPiece = now()
             if run.live.quiet { run.live.quiet = false; emit(.live(run.live)); watch(run) }
+            // Nobody waits for what it thinks any more. A text that has begun is the answer, and calls are refused in `use`.
+            if run.enough, turn.text.isEmpty, run.rounds.last?.last == false {
+                switch piece {
+                case .model, .reading, .thinking: turn.isDropped = true; return turn        // that closes the connection
+                default: break
+                }
+            }
             switch piece {
             case .thinking, .text: wrote = (wrote?.first ?? run.lastPiece, run.lastPiece)
             default: break
@@ -397,7 +435,7 @@ extension ChatCenter {
     /// The key of oMLX can stand in a file of the owner, and the model can repeat it. It comes in pieces, so the end of the text is looked at, which
     /// is longer than any key. True: it was there, and the page needs the whole message.
     private func hideKey(_ text: inout String, _ added: String) -> Bool {
-        let end = String(text.suffix(added.count + 2 * ChatLimit.key)), clean = omlx.withoutKey(end)
+        let end = String(text.suffix(added.count + 2 * ChatLimit.key)), clean = withoutKey(end)
         guard clean != end else { return false }
         text = String(text.dropLast(end.count)) + clean
         return true
@@ -431,37 +469,53 @@ extension ChatCenter {
     // MARK: - The two tools
 
     @MainActor private func use(_ turn: Turn, _ run: ChatRun, _ plan: ChatPlan) async throws {
-        var round = ChatRound(thinking: turn.thinking, text: turn.text, calls: turn.calls, replies: []), stopped: ChatToolMiss?
+        var round = ChatRound(thinking: turn.thinking, text: turn.text, calls: turn.calls, replies: []), stopped: ChatToolMiss?, isVain = true
         for call in turn.calls {
             let reply: String, room = room(run, plan, run.rounds + [round])
-            if let stopped { reply = request.miss(stopped, left: left(run)) } else if !plan.calls || !isWebOn(run) {
-                stopped = .unknown
-                reply = request.miss(.unknown, left: left(run))
-            } else if room < ChatLimit.toolTokens {
-                stopped = .limit                                // before anything goes out for which there is no room
-                reply = request.miss(.limit, left: left(run))
-            } else {
-                switch try await use(call, run, room) {
+            if stopped == nil {
+                if !plan.calls || !isWebOn(run) { stopped = .unknown } else if run.enough { stopped = .enough }
+                else if room < ChatLimit.toolTokens { stopped = .limit }        // before anything goes out for which there is no room
+            }
+            if let stopped { reply = request.miss(stopped, left: left(run)) } else {
+                let used = try await use(call, run, room)
+                switch used {
                 case .said(let text): reply = text
                 case .missed(let why): reply = request.miss(why, left: left(run))
                 case .over(let why): stopped = why; reply = request.miss(why, left: left(run))
+                }
+                switch used {
+                case .missed(.searches), .missed(.pages), .missed(.limit): break
+                default: isVain = false
                 }
             }
             round.replies.append(.init(call: call.id, text: reply))
         }
         run.rounds.append(round)
-        if stopped != nil || run.rounds.count >= ChatLimit.rounds || room(run, plan, run.rounds) < ChatLimit.toolTokens { run.rounds[run.rounds.count - 1].last = true }
+        // Calls of one round were written together, before the model could know that nothing is left. So three rounds, not three calls.
+        run.vain = isVain ? run.vain + 1 : 0
+        let isOver = stopped != nil || left(run) == ChatLeft(searches: 0, pages: 0) || run.vain >= 3 || run.rounds.count >= ChatLimit.rounds
+        if isOver || room(run, plan, run.rounds) < ChatLimit.toolTokens { run.rounds[run.rounds.count - 1].last = true }
         enter(run, .starting)
     }
 
-    private func left(_ run: ChatRun) -> ChatLeft { ChatLeft(searches: max(0, ChatLimit.searches - run.searches), pages: max(0, ChatLimit.opened - run.opened)) }
+    /// What this answer may still do.
+    private func left(_ run: ChatRun) -> ChatLeft {
+        guard isWebOn(run), !run.enough else { return ChatLeft(searches: 0, pages: 0) }
+        let most = isPrivate(run) ? (ChatLimit.fewSearches, ChatLimit.fewOpened) : (ChatLimit.searches, ChatLimit.opened)
+        return ChatLeft(searches: max(0, most.0 - run.searches), pages: max(0, most.1 - run.opened))
+    }
 
-    /// The tokens that results and pages may still add. The plan left room for a whole answer: a quarter of it stays, else the model would have read
-    /// everything and could say nothing.
+    /// Files, pictures or pasted text are in this chat: each search and each page of a stranger is one more way out for them.
+    private func isPrivate(_ run: ChatRun) -> Bool {
+        !store.files(run.chat).isEmpty || store.path(run.chat, to: run.question).contains { $0.role == .user && !$0.strange.isEmpty }
+    }
+
+    /// The tokens that results and pages may still add. The plan left room for a whole answer: three quarters of it stay, for a model that has read much also
+    /// thinks before it writes.
     private func room(_ run: ChatRun, _ plan: ChatPlan, _ rounds: [ChatRound]) -> Int {
         let all = min(model(run.meta.model).context, ChatLimit.context), wrapping = 12
         let texts = rounds.flatMap { [$0.thinking, $0.text] + $0.calls.map { $0.name + $0.arguments } + $0.replies.map(\.text) }
-        return all - min(ChatLimit.answerTokens, all / 2) / 4 - ChatLimit.spareTokens - plan.fill.reduce(0) { $0 + $1.size }
+        return all - min(ChatLimit.leastAnswer, all / 2 * 3 / 4) - ChatLimit.spareTokens - plan.fill.reduce(0) { $0 + $1.size }
             - texts.reduce(0) { $0 + request.tokens($1) + wrapping }
     }
 
@@ -486,18 +540,32 @@ extension ChatCenter {
         let arguments = (try? JSONSerialization.jsonObject(with: Data(call.arguments.utf8))) as? [String: Any] ?? [:]
         switch call.name {
         case ChatTool.search:
-            guard let query = arguments["query"] as? String, case let words = ChatText.words(omlx.withoutKey(query)), !words.isEmpty else { return .missed(.arguments) }
-            guard run.searches < ChatLimit.searches else { return .over(.limit) }
+            guard let query = arguments["query"] as? String, case let words = ChatText.words(withoutKey(query)), !words.isEmpty else { return .missed(.arguments) }
+            let left = left(run)
+            guard left.searches > 0 else { return .missed(left.pages > 0 ? .searches : .limit) }
+            // Also when it failed: the same words would tell somebody the same once more, and find no more.
+            guard run.message.steps?.contains(where: { $0.kind == .search && $0.state != .refused && $0.words == words }) != true else { return .missed(.twice) }
             run.searches += 1
             return try await search(words, run, room)
         case ChatTool.open:
             guard let number = CodeField.int(arguments["source"]) else { return .missed(.arguments) }
             guard let source = store.sources(run.chat).first(where: { $0.n == number }), let url = URL(string: source.url) else { return .missed(.source) }
-            guard run.opened < ChatLimit.opened else { return .over(.limit) }
-            run.opened += 1
+            let left = left(run)
+            guard left.pages > 0 else { return .missed(left.searches > 0 ? .pages : .limit) }
+            guard !run.read.contains(number) else { return .missed(.read) }
+            // The owner's own links are all read: he has chosen them.
+            guard source.by == .owner || run.sites[ChatCenter.site(source.url), default: 0] < ChatLimit.perSite else { return .missed(.site) }
             return try await open(source, url, run, room)
         default: return .missed(.unknown)
         }
+    }
+
+    /// What counts as one site. Where everybody can have a place of their own it is that place: a project, a forum.
+    private static func site(_ url: String) -> String {
+        var site = ChatText.site(url)
+        if site.hasSuffix(".reddit.com") { site = "reddit.com" }
+        guard ["github.com", "gitlab.com", "reddit.com"].contains(site), let path = URLComponents(string: url)?.path else { return site }
+        return ([site] + path.lowercased().split(separator: "/").prefix(2).map(String.init)).joined(separator: "/")
     }
 
     private func show(_ step: ChatStep, _ run: ChatRun) {
@@ -510,7 +578,7 @@ extension ChatCenter {
 
     private func newStep(_ kind: ChatStep.Kind, _ run: ChatRun) -> ChatStep { ChatStep(id: "s-\((run.message.steps ?? []).count + 1)", kind: kind, state: .running) }
 
-    /// For what goes on in the internet: it is cancelled in the moment in which the owner turns the web off. Nil: he did.
+    /// For what goes on in the internet: it is cancelled in the moment in which the owner turns the web off or wants the answer now. Nil: he did.
     @MainActor private func onWeb<T>(_ run: ChatRun, _ work: @escaping @MainActor () async -> T) async throws -> T? {
         var out: T?
         let task = Task { @MainActor [weak run] in
@@ -518,18 +586,21 @@ extension ChatCenter {
             run?.wake()
         }
         defer { task.cancel() }
-        while out == nil, isWebOn(run) { await run.change(); try alive(run) }
+        while out == nil, isWebOn(run), !run.enough { await run.change(); try alive(run) }
         return out
     }
 
     /// Nobody looks at the words before they go out. So this does: the model picks them, and a file, a page or a result can have told it which ones.
     /// Everything about this chat that must not leave the Mac goes into the wall, and what stands in `asked` is the only thing that surely may.
-    private func wall(_ run: ChatRun) -> ChatWall {
+    func wall(_ run: ChatRun) -> ChatWall {
         let chat = run.chat, files = store.files(chat), path = store.path(chat, to: run.question), answers = path.filter { $0.role == .model } + [run.message]
         var wall = ChatWall()
         for message in path where message.role == .user {
             wall.files += message.strange
-            if message.id == run.question { wall.asked = message.own + "\n" + (message.day ?? "") } else { wall.talk.append(message.own) }
+            if message.id == run.question { wall.asked = message.own + "\n" + (message.day ?? ""); continue }
+            wall.talk.append(message.own)
+            // What he pasted and then called his own text is not typed: it can hold more than he thinks of.
+            if message.web == true, message.strange.isEmpty, message.mine != true { wall.asks.append(message.own) }
         }
         wall.said = answers.dropLast().map(\.text)
         wall.files += files.map(\.name) + files.map { reader.pages($0).joined(separator: "\n") }.filter { !$0.isEmpty }
@@ -540,7 +611,7 @@ extension ChatCenter {
             if source.by == .owner, ChatWall.isSecret(source.url) { wall.files += texts } else { wall.web += texts }
         }
         func searches(_ message: ChatMessage, _ states: [ChatStep.State]) -> [String] { (message.steps ?? []).filter { $0.kind == .search && states.contains($0.state) }.compactMap(\.words) }
-        wall.gone = answers.flatMap { searches($0, [.done]) }
+        wall.gone = answers.flatMap { searches($0, [.done, .failed]) }
         // All of this chat, also under a question that was changed and in an answer that is gone, and those of which nobody knows how far they came: what was sent
         // was sent. The newest ones last.
         wall.tried = (store.answers(chat).filter { $0.id != run.message.id } + [run.message]).flatMap { searches($0, [.done, .failed]) }
@@ -559,12 +630,32 @@ extension ChatCenter {
         }
     }
 
+    /// The words have passed the wall. With a key the service of the owner is asked, else or if that one fails the free search of oMLX.
+    @MainActor private func find(_ words: String, _ run: ChatRun) async -> Result<[ChatFound], ChatError> {
+        /// Between two requests: nothing more goes out for an answer that has ended, or after a click on "Web" or "Answer now".
+        func isWanted() -> Bool { !Task.isCancelled && isAlive(run) && isWebOn(run) && !run.enough }
+        guard let finder, finder.state.saved else {
+            // oMLX picks another search service each time, and some of them find nothing where others do. The same words again tell nobody more.
+            var result = await asker.search(words)
+            for _ in 1..<ChatLimit.searchTries {
+                guard case .success(let found) = result, found.isEmpty, isWanted() else { break }
+                result = await asker.search(words)
+            }
+            return result
+        }
+        let first = await finder.search(words)
+        guard case .failure(let error) = first, isWanted() else { return first }
+        let second = await asker.search(words)
+        // Why the key does not work helps the owner more than why the free search failed. But `web_full` turns the web off.
+        if case .failure(let other) = second, other.code != .web_full, error.code == .web_key || error.code == .web_used { return first }
+        return second
+    }
+
     @MainActor private func search(_ words: String, _ run: ChatRun, _ room: Int) async throws -> Used {
         var step = newStep(.search, run)
         step.words = words
-        let safe = await isSafe(words, run)
-        try alive(run)
-        guard isWebOn(run) else { return .over(.unknown) }      // turned off while that took its time
+        // Looking takes its time beside long files: nobody waits for it after a click on "Web" or "Answer now", and then nothing goes out.
+        guard let safe = try await onWeb(run, { [weak self] in await self?.isSafe(words, run) ?? false }), isWebOn(run), !run.enough else { return .over(run.enough ? .enough : .unknown) }
         guard safe else {
             // The model may try with other words. Not for ever: a page can want just that.
             if run.held < ChatLimit.held { run.held += 1; run.searches -= 1 }
@@ -574,18 +665,10 @@ extension ChatCenter {
         }
         show(step, run)
         enter(run, .searching)
-        guard let result = try await onWeb(run, { [asker] in
-            // oMLX picks another search service each time, and some of them find nothing where others do. The same words again tell nobody more.
-            var result = await asker.search(words)
-            for _ in 1..<ChatLimit.searchTries {
-                guard case .success(let found) = result, found.isEmpty, !Task.isCancelled else { break }
-                result = await asker.search(words)
-            }
-            return result
-        }) else {
+        guard let result = try await onWeb(run, { [weak self] in await self?.find(words, run) ?? .failure(ChatError(.web_none)) }) else {
             (step.state, step.error) = (.failed, .web_none)
             show(step, run)
-            return .over(.unknown)
+            return .over(run.enough ? .enough : .unknown)
         }
         switch result {
         case .failure(let error):
@@ -597,11 +680,12 @@ extension ChatCenter {
             return .over(.failed(error.code))
         case .success(let found):
             let list = found.prefix(ChatLimit.found).filter { !ChatText.site($0.url).isEmpty }
-                .map { ChatSource(n: 0, url: $0.url, site: ChatText.site($0.url), title: $0.title, snippet: $0.snippet, by: .search) }
+                .map { ChatSource(n: 0, url: $0.url, site: ChatText.site($0.url), title: $0.title, snippet: $0.snippet, by: .search, day: $0.day) }
             let sources = store.add(list, chat: run.chat)
             use(sources, run)
             (step.state, step.found) = (.done, sources.map(\.n))
             show(step, run)
+            guard !sources.isEmpty else { return .missed(.nothing) }
             var told = sources                                  // the best ones come first
             while told.count > 1, request.tokens(request.results(told, left: left(run))) > room { told.removeLast() }
             return .said(request.results(told, left: left(run)))
@@ -623,22 +707,29 @@ extension ChatCenter {
         guard let result = try await onWeb(run, { [web] in await web.page(url) }) else {
             (step.state, step.error) = (.failed, .page_none)
             show(step, run)
-            return .over(.unknown)
+            return .over(run.enough ? .enough : .unknown)
         }
         let failed: ChatErrorCode
         switch result {
         case .failure(let error): failed = error.code
         case .success(let page):
             if let read = store.saveWebPage(page, n: source.n, chat: run.chat), let text = store.webText(source.n, chat: run.chat) {
+                run.opened += 1
+                run.read.insert(source.n)
+                run.sites[ChatCenter.site(read.url), default: 0] += 1
                 use([read], run)
-                let seen = isWebOn(run) ? try await pictures(page, read, run) : read
+                var seen = isWebOn(run) && !run.enough && run.read.count <= ChatLimit.picturePages ? try await pictures(page, read, run) : read
                 if seen != read { use([seen], run) }
                 step.state = .done
                 show(step, run)
-                return .said(request.page(seen, cut(text, room - request.tokens(request.page(seen, "")))))
+                let part = cut(text, room - request.tokens(request.page(seen, "")) - 10)        // for "only the beginning"
+                if part != text { seen.cut = true }
+                return .said(request.page(seen, part))
             }
             failed = .no_space
         }
+        // Many sites let no program in, so some failures are free. Not beside something private: a site that wants it could fail on purpose and still see who asks.
+        if run.lost < ChatLimit.lost, !isPrivate(run) { run.lost += 1 } else { run.opened += 1 }
         (step.state, step.error) = (.failed, failed)
         show(step, run)
         return .missed(.failed(failed))
@@ -665,7 +756,7 @@ extension ChatCenter {
         after(ChatLimit.webPictureSeconds) { [weak run] in all.isOver = true; run?.wake() }
         /// Three good ones, and none before them that could still come.
         func isEnough() -> Bool { offers.indices.prefix { all.ended.contains($0) }.filter { all.good[$0] != nil }.count >= ChatLimit.webPictures }
-        while !all.isOver, isWebOn(run), all.ended.count < offers.count, !isEnough() { await run.change(); try alive(run) }
+        while !all.isOver, isWebOn(run), !run.enough, all.ended.count < offers.count, !isEnough() { await run.change(); try alive(run) }
         let best = offers.indices.compactMap { i in all.good[i].map { (alt: offers[i].alt, image: $0) } }.prefix(ChatLimit.webPictures)
         return best.isEmpty ? source : store.saveWebPictures(Array(best), n: source.n, chat: run.chat) ?? source
     }
@@ -685,7 +776,7 @@ extension ChatCenter {
         } }
         run.message.end = end
         run.message.error = error?.code
-        run.message.detail = error?.detail.map { ChatText.cut(omlx.withoutKey(ChatText.whole($0)), ChatLimit.detail) }
+        run.message.detail = error?.detail.map { ChatText.cut(withoutKey(ChatText.whole($0)), ChatLimit.detail) }
         run.message.ms = (run.message.ms ?? 0) + Int(max(0, now() - run.began) * 1_000)
         if store.append(run.message, chat: chat) == nil { store.running(nil, chat: chat) } else {
             // `running.json` stays: after a new start its text is still there.

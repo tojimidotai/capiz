@@ -121,6 +121,7 @@ test('chat.hello fills the state, for the page and for a small window', async ()
   assert.equal(state.phase, 'ready');
   assert.equal(state.chats.length, 6);
   assert.deepEqual([state.omlx.state, state.key.saved, state.window, state.open], ['ready', true, null, null]);
+  assert.deepEqual(state.search, { saved: false, error: null });
   const small = await begin('window', { window: LEASE });
   assert.equal(small.state.window.chat, LEASE);
   assert.deepEqual(small.state.chats.map((chat) => chat.id), [LEASE]);
@@ -153,6 +154,7 @@ test('every event of the contract is understood and changes what it names', asyn
         if (name === 'message') assert.deepEqual(state.open.find(event.message.id), event.message);
         if (name === 'live' && event.live.chat === OWN) { assert.deepEqual(state.open.live, event.live); assert.equal(state.open.chat.phase, event.live.phase); }
         if (name === 'omlx') assert.deepEqual(state.omlx, event.omlx);
+        if (name === 'searchKey') assert.deepEqual([state.search, notes.some((note) => note.key === 'search')], [event.search, true]);
         if (name === 'window') assert.deepEqual([state.window.chat, state.window.front, state.window.look], [OWN, event.front, event.look]);
         if (!state.chats.length) state.chats.push(snapshot.chat);
       }
@@ -415,6 +417,34 @@ test('settings, model and key: the answer is in the state when the promise resol
   assert.equal(state.prefs.textSize, 17);
   await act.omlxLoad({ model: 'Demo-24B-4bit' });
   assert.ok(state.omlx.models[1].loading || state.omlx.models[1].loaded);
+});
+
+test('the key for the search service: the page learns whether there is one, and a small window can neither save nor remove it', async () => {
+  const { act, state, target } = await begin('web');
+  await act.searchKey({ key: 'made-up-key-0000' });
+  assert.deepEqual(state.search, { saved: true, error: null });
+  target.__hsLocalChat.push({ v: 1, seq: 1e6, events: [{ t: 'searchKey', search: { saved: true, error: 'web_used' } }] });
+  await act.searchKey({ key: null });
+  assert.deepEqual(state.search, { saved: false, error: null });
+  assert.ok(!JSON.stringify(state).includes('made-up-key-0000'));
+  await assert.rejects(act.searchKey({ key: 'two words' }), { message: 'bad_request' });
+  const small = await begin('window', { window: LEASE });
+  assert.deepEqual(small.state.search, { saved: false, error: null });
+  await assert.rejects(small.act.searchKey({ key: null }), { message: 'bad_request' });
+});
+
+test('"Answer now" ends the searching, and the answer comes', async () => {
+  const { act, bridge, state } = await begin('web');
+  const chat = state.chats.find((entry) => !entry.empty).id;
+  await act.open({ chat });
+  assert.deepEqual(await act.enough({ chat }), { enough: false }, 'nothing is being searched');
+  await act.set({ chat, web: true });
+  await act.send({ chat, text: 'research', files: [] });
+  while (!state.open.live.research) await later();
+  assert.deepEqual(await act.enough({ chat }), { enough: true });
+  await bridge.quiet();
+  const last = state.open.messages.at(-1);
+  assert.deepEqual([state.open.live.research, last.end, last.steps.length < 5, last.text.length > 100], [false, 'done', true, true]);
 });
 
 test('temporary chats: one empty one, gone by itself, with a draft it stays, and kept it is a chat like the others', async () => {

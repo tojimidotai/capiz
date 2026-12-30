@@ -90,8 +90,8 @@ import Foundation
 
 /// What is on the disk and in the log after all of it.
 @MainActor func afterwards(_ said: String, _ data: [URL]) {
-    let secrets = [key, "canary"], own = getuid()
-    check(!secrets.contains { said.contains($0) }, "the key is in no answer and no event")
+    let secrets = [key, searchKey, "canary"], own = getuid()
+    check(!secrets.contains { said.contains($0) }, "the keys are in no answer and no event")
     var count = 0
     for folder in data {
         for case let file as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) ?? .init() where !file.path.contains("/cache.noindex/") {
@@ -102,7 +102,7 @@ import Foundation
             if name.hasPrefix("/web-rules/") { continue }                       // WebKit makes these itself, in a folder that is closed
             check(info.st_mode & 0o077 == 0 && info.st_uid == own, "rights of \(name): \(String(info.st_mode & 0o777, radix: 8))")
             check(info.st_mode & S_IFMT != S_IFLNK, "a link: \(name)")
-            if info.st_mode & S_IFMT == S_IFREG, name != "/code/omlx.key", let bytes = try? Data(contentsOf: file) {
+            if info.st_mode & S_IFMT == S_IFREG, !["/code/omlx.key", "/chat/tavily.key"].contains(name), let bytes = try? Data(contentsOf: file) {
                 check(!secrets.contains { bytes.range(of: Data($0.utf8)) != nil }, "the key is in \(name)")
             }
         }

@@ -15,22 +15,29 @@ func testAnswers() {
     for type in ["text/plain", "text/markdown", "application/json; charset=utf-8"] { same(read("HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\n\r\n{}"), "text {}", type) }
 
     let none: [(String, String)] = [
-        ("nothing", ""), ("no HTTP", "SSH-2.0-OpenSSH_9.9\r\n"), ("another version", "HTTP/2 200\r\n\r\n"), ("a status that is no number", "HTTP/1.1 2x0 OK\r\n\r\n"),
-        ("a status with a sign", "HTTP/1.1 +20 OK\r\n\r\n"), ("only a hint", "HTTP/1.1 103 x\r\n\r\n"), ("not found", "HTTP/1.1 404 x\r\nContent-Type: text/html\r\n\r\nx"),
-        ("a part", "HTTP/1.1 206 x\r\nContent-Type: text/html\r\n\r\nx"), ("nothing new", "HTTP/1.1 304 x\r\n\r\n"), ("a redirect to nowhere", "HTTP/1.1 302 x\r\n\r\n"),
-        ("two places", "HTTP/1.1 302 x\r\nLocation: /a\r\nLocation: /b\r\n\r\n"), ("headers that stop", html), ("no body", html + "\r\n"), ("length 0", html + "Content-Length: 0\r\n\r\n"),
-        ("shorter than it said", html + "Content-Length: 9\r\n\r\nhello"), ("two lengths", html + "Content-Length: 5\r\nContent-Length: 6\r\n\r\nhello!"),
+        ("no HTTP", "SSH-2.0-OpenSSH_9.9\r\n"), ("another version", "HTTP/2 200\r\n\r\n"), ("a status that is no number", "HTTP/1.1 2x0 OK\r\n\r\n"),
+        ("a status with a sign", "HTTP/1.1 +20 OK\r\n\r\n"), ("a part", "HTTP/1.1 206 x\r\nContent-Type: text/html\r\n\r\nx"), ("nothing new", "HTTP/1.1 304 x\r\n\r\n"), ("a redirect to nowhere", "HTTP/1.1 302 x\r\n\r\n"),
+        ("two places", "HTTP/1.1 302 x\r\nLocation: /a\r\nLocation: /b\r\n\r\n"), ("two lengths", html + "Content-Length: 5\r\nContent-Length: 6\r\n\r\nhello!"),
         ("a length below 0", html + "Content-Length: -1\r\n\r\nhello"), ("a length with a sign", html + "Content-Length: +5\r\n\r\nhello"),
         ("a length of 2^64", html + "Content-Length: 18446744073709551616\r\n\r\nhello"), ("one byte too long", html + "Content-Length: \(ChatLimit.fetchBytes + 1)\r\n\r\nhello"),
         ("packed", html + "Content-Encoding: gzip\r\n\r\nhello"), ("packed in another way", html + "Transfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n"),
         ("a header on two lines", "HTTP/1.1 200 OK\r\nContent-Type:\r\n text/html\r\n\r\nhello"), ("a header without a colon", html + "hello\r\n\r\nhello"),
-        ("a blank before the colon", "HTTP/1.1 200 OK\r\nContent-Type : text/html\r\n\r\nhello"), ("chunks that stop", html + "Transfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n"),
+        ("a blank before the colon", "HTTP/1.1 200 OK\r\nContent-Type : text/html\r\n\r\nhello"),
         ("a chunk longer than it said", html + "Transfer-Encoding: chunked\r\n\r\n2\r\nhello\r\n0\r\n\r\n"), ("a chunk below 0", html + "Transfer-Encoding: chunked\r\n\r\n-5\r\nhello\r\n0\r\n\r\n"),
         ("a chunk of 0x5", html + "Transfer-Encoding: chunked\r\n\r\n0x5\r\nhello\r\n0\r\n\r\n"), ("a chunk of 2^63", html + "Transfer-Encoding: chunked\r\n\r\n7fffffffffffffff\r\nhello"),
         ("a chunk without a size", html + "Transfer-Encoding: chunked\r\n\r\n\r\nhello"), ("a size without end", html + "Transfer-Encoding: chunked\r\n\r\n5;" + String(repeating: "a", count: 400)),
         ("a header without end", html + "X: " + String(repeating: "a", count: 70_000)), ("too many headers", html + String(repeating: "X: aaaaaaaaaaaaaaaa\r\n", count: 4_000) + "\r\nhello"),
         ("hints without end", String(repeating: "HTTP/1.1 103 x\r\n\r\n", count: 4_000) + html + "\r\nhello")]
     for (what, text) in none { same(read(text), "page_none", what) }
+    // The connection broke, or the server had a bad moment: these may be asked once more.
+    for (what, text) in [("nothing", ""), ("only a hint", "HTTP/1.1 103 x\r\n\r\n"), ("headers that stop", html),
+                         ("shorter than it said", html + "Content-Length: 9\r\n\r\nhello"), ("chunks that stop", html + "Transfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n")] { same(read(text), "broke", what) }
+    for status in [500, 502, 503, 504, 520, 599] { same(read("HTTP/1.1 \(status) x\r\nContent-Type: text/html\r\n\r\nx"), "broke", "\(status)") }
+    // Why there is no page: it is gone, or the site wants no programs.
+    for status in [404, 410] { same(read("HTTP/1.1 \(status) x\r\nContent-Type: text/html\r\n\r\nx"), "page_gone", "\(status)") }
+    for status in [401, 402, 403, 407, 429, 451, 999] { same(read("HTTP/1.1 \(status) x\r\nContent-Type: image/png\r\nContent-Encoding: br\r\n\r\nx"), "page_refused", "\(status)") }
+    for status in [201, 204, 300, 305, 400, 405, 406, 418, 600] { same(read("HTTP/1.1 \(status) x\r\nContent-Type: text/html\r\n\r\nx"), "page_none", "\(status)") }
+    for (what, text) in [("no body", html + "\r\n"), ("length 0", html + "Content-Length: 0\r\n\r\n")] { same(read(text), "page_empty", what) }
     for type in ["application/pdf", "image/png", "text/css", "application/octet-stream", "text/htmlx", ""] {
         same(read("HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\n\r\nx"), "page_kind", "type \"\(type)\"")
     }
@@ -89,7 +96,9 @@ func testPictureAnswers() {
         ("a page and then a picture", Data("<html>".utf8) + jpeg)]
     for (what, bytes) in kinds { same(read("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: \(bytes.count)\r\n\r\n", bytes, .picture), "page_kind", "\(what) as picture") }
     let ok = "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\n"
-    for (what, head, body) in [("not found", "HTTP/1.1 404 x\r\nContent-Type: image/png\r\n\r\n", png), ("nothing", ok + "Content-Length: 0\r\n\r\n", Data()), ("shorter than it said", ok + "Content-Length: 90\r\n\r\n", png),
+    same(read("HTTP/1.1 404 x\r\nContent-Type: image/png\r\n\r\n", png, .picture), "page_gone", "a picture: not found")
+    same(read(ok + "Content-Length: 90\r\n\r\n", png, .picture), "broke", "a picture: shorter than it said")
+    for (what, head, body) in [("nothing", ok + "Content-Length: 0\r\n\r\n", Data()),
                                ("packed", ok + "Content-Encoding: gzip\r\n\r\n", png), ("one byte too long", ok + "Content-Length: \(ChatLimit.webPictureBytes + 1)\r\n\r\n", png), ("a part", "HTTP/1.1 206 x\r\n\r\n", png)] {
         same(read(head, body, .picture), "page_none", "a picture: \(what)")
     }

@@ -27,12 +27,12 @@ Check both: `zsh tests/chat/swift/contract.sh` (15 s, several at the same time a
 
 - `Check.swift`: `check(ok, "what")`, `same(a, b, "what")`, `finish("name")` (last line, ends the program), `await until(3) { ... }`, `text(json)` (sorted keys),
   `decode(json, Type.self)`, `Kit.work` (an empty folder for this run), `Contract.shape("Chat", 0)` (an example as a value), `Contract.read("refused.json")`.
-- `StandIn.omlx("web", "normal", time: 0.02)` and `StandIn.web()` start the servers below: `.port`, `.pid`, `.first`, `.play("cut")`, `.events("closed")`,
+- `StandIn.omlx("web", "normal", time: 0.02)`, `StandIn.web()` and `StandIn("fake_tavily.py", ["--stdin"])` start the servers below: `.port`, `.pid`, `.first`, `.play("cut")`, `.events("closed")`,
   `.requests("/v1/chat/completions")`, `.stop()`. Real `OmlxClient`: `places: .init(app: { s.pid }, installed: { true }, standardPort: s.port)`, `find(port: nil)`.
   Its `CodeStore(data:)` needs a folder that exists. Give the key with `store.setKey("made-up-key-0000")`.
 - `Stand.swift`: `FakeStore` (all in memory, real tree of versions, temporary chats with `createTemporary` and `keep`; only their files are on the disk; `full = .no_space`
   stops everything but temporary chats), `FakeOmlx` (`next.other`: another engine instead of oMLX), `FakeAsker` (`turns`, `FakeAsker.call(...)`, `.hold` then, when `isOpen`, `say`/`end`; `bodies`, `stopped`; `results` for
-  the search), `FakeReader` (`slow`, `done(file)`, `refuse`, `web` for a page, `webImage` for a picture), `FakeWeb` (`pages`, among them `FakeWeb.kitchen` with five pictures;
+  the search), `FakeFinder` (the search service with a key: `key`, `results`, `words`, `before`), `FakeReader` (`slow`, `done(file)`, `refuse`, `web` for a page, `webImage` for a picture), `FakeWeb` (`pages`, among them `FakeWeb.kitchen` with five pictures;
   `pictures`, `beforePicture` for one that is late, `looked`: the addresses that were asked for), `FakeVoice`, `FakeDesk` (`says`), `FakeOutlet` (`events("text")`, `gone`,
   `fails`, `slow`). They note calls: `took()` gives the list and empties it. Use them on the main thread.
 - `StandPure.swift`: `ChatRequest` and `ChatPassage` in a simple form, for the tests of the contract and the window without the real ones (same names). Not with the texts of the plan.
@@ -106,7 +106,7 @@ In the log `key` is none, right or wrong, `leak: true` means the key stood in a 
 
 `/usr/bin/python3 -I -B fake_web.py --work FOLDER --log FILE`. First line `{"port", "counter", "cert", "stranger", "pid"}`. TLS for one.example, two.example,
 three.example and www.; `wrong.example` shows a certificate nobody trusts. The test's resolver gives 127.0.0.1 for these names and lets it pass only with this port.
-`{"event": "counted"}` must never be in the log: somebody followed a redirect to this Mac. `fake_web.py --list` shows all 70 pages, among them:
+`{"event": "counted"}` must never be in the log: somebody followed a redirect to this Mac. `fake_web.py --list` shows all 78 pages, among them:
 
 - good: /, /deposit, /back?id=7, /plain, /markdown, /json, /latin1, /chunked, /close, /redirect, /redirect-relative, /redirect-1, -2, -3, /late, /long, /cookie
 - refuse: /pdf, /picture, /notype, /empty, /404, /500, /gzip, /not-http, /short, /chunked-broken, /chunked-huge, /headers (1 MB), /big, /big-chunked, /endless,
@@ -115,3 +115,9 @@ three.example and www.; `wrong.example` shows a certificate nobody trusts. The t
   too big, on this Mac, and two that are good), /img/... by themselves: share.jpg (kitchen.jpg), window, shelf, table, small, logo, banner, plan.svg, broken, huge (30,000 x 30,000
   in 0.5 MB), heavy (over 4 MB), page (HTML), late (10 s), home (leads to this Mac), moved
 - hostile text: /hostile (orders to the model), /loading (everything that could load something while it is read)
+
+## fake_tavily.py: the search service with a key
+
+`/usr/bin/python3 -I -B fake_tavily.py --scene normal --key KEY --log FILE --time 0.02`. First line `{"port", "elsewhere", "pid"}`. A dev run takes the port as `CAPIZ_CHAT_SEARCH`;
+without it a dev run asks where nobody listens. `{"event": "elsewhere"}` must never be in the log: somebody followed a redirect with the key. Scenes (`--list`):
+normal, none, hostile, ads, many, refused, forbidden, used, paid, busy, bad, down, moved, rubbish, list, wrong, half, letters, cut, huge (6 MB), slow (60 s).

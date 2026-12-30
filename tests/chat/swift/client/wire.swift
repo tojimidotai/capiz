@@ -91,7 +91,7 @@ private let reading: [ChatPiece] = [.reading(done: 0, total: 1_114), .reading(do
     set.server.play("unknown-tool"); same(await read(set.client).calls.map(\.name), ["shell"], "a tool that Capiz did not send is handed on by its name")
     set.server.play("broken-arguments"); let broken = await read(set.client).calls
     let plan = ChatRequest.plan([ChatMessage(id: "q", role: .user, at: 1, text: "x")], ChatInput(model: FakeOmlx.model(FakeOmlx.qwen), thinking: "low", web: true, webEver: true))
-    let round = ChatRound(calls: broken, replies: broken.map { .init(call: $0.id, text: ChatRequest.miss(.arguments)) })
+    let round = ChatRound(calls: broken, replies: broken.map { .init(call: $0.id, text: ChatRequest.miss(.arguments, left: ChatLeft(searches: 9, pages: 9))) })
     same(await read(set.client, ChatRequest.body(plan, rounds: [round])).end, "stop", "the next round after broken arguments")
     let sent = (set.asked.last?["body"] as? [String: Any])?["messages"] as? [[String: Any]] ?? []
     same(sent.map { $0["role"] as? String }, ["system", "user", "assistant", "tool", "tool", "tool", "tool"], "a reply for each call")

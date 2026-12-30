@@ -143,7 +143,7 @@ export function create(parts) {
   }
   function update(chat, note) {
     const list = pairs(chat.messages);
-    const whole = note.has('path', 'open', 'files', 'sources', 'room', 'voice', 'chat', 'omlx');
+    const whole = note.has('path', 'open', 'files', 'sources', 'room', 'voice', 'chat', 'omlx', 'search');
     const last = list.at(-1);
     const before = open.turns.get(last?.id)?.answer?.id;
     const turnTop = open.turns.get(last?.id)?.el;

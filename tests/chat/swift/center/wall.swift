@@ -5,7 +5,7 @@ import Foundation
 /// held back is held back for good.
 @MainActor private final class Talk {
     let w = World(), chat: String
-    static let done = FakeAsker.Turn.say([.text("Fine."), .end("stop")]), held = ChatRequest.miss(.refused)
+    static let done = FakeAsker.Turn.say([.text("Fine."), .end("stop")]), held = miss(.refused)
     private init(_ chat: (World) async -> String) async { await w.hello(); self.chat = await chat(w) }
     convenience init() async { await self.init { await $0.chat(web: true) } }
 
@@ -23,8 +23,8 @@ import Foundation
     }
     /// Every one of them is held back.
     func holds(_ words: [String], _ what: String, _ question: String = "Go on", line: Int = #line) async {
-        for start in stride(from: 0, to: words.count, by: ChatLimit.searches) {
-            let some = Array(words[start..<min(start + ChatLimit.searches, words.count)])
+        for start in stride(from: 0, to: words.count, by: ChatLimit.fewSearches) {
+            let some = Array(words[start..<min(start + ChatLimit.fewSearches, words.count)])
             same(await tries(some, question), [], "\(what) (line \(line)): held back")
             same(steps.map { "\($0.state.rawValue) \($0.words ?? "")" }, some.map { "refused \(ChatText.words($0))" }, "\(what) (line \(line)): and shown")
         }
@@ -82,13 +82,13 @@ import Foundation
     same(await code.tries(["room 47"], "Go on"), ["room 47"], "two digits of it"); same(await code.tries(["room 11"], "Go on"), [], "and the other two")
 
     // It counts as a search: a page can't let the model try for ever.
-    let many = await Talk()
-    same(await many.tries((1...5).map { "a\($0)@mail.example" } + ["rent law"]), [], "five were held back, then the limit is reached")
-    same(many.steps.count, ChatLimit.searches + ChatLimit.held, "five steps"); same(many.replies.last, ChatRequest.miss(.limit), "the sixth"); check(!many.w.asker.isOpen, "and it ends")
+    let many = await Talk(), most = ChatLimit.searches + ChatLimit.held
+    same(await many.tries((1...most).map { "a\($0)@mail.example" } + ["rent law"]), [], "all were held back, then there are no searches left")
+    same(many.steps.count, most, "so many steps"); same(many.replies.last, miss(.searches, ChatLimit.searches), "the one after them"); check(!many.w.asker.isOpen, "and it ends")
 
-    // Two that were held back leave the model its three searches.
-    let some = await Talk()
-    same(await some.tries(["a@mail.example", "b@mail.example", "rent law", "deposit law", "tenant law", "house law"]), ["rent law", "deposit law", "tenant law"], "three searches all the same")
+    // Those that were held back at first leave the model all its searches.
+    let some = await Talk(), good = subjects.prefix(ChatLimit.searches + 1).map { "\($0) law" }
+    same(await some.tries((1...ChatLimit.held).map { "a\($0)@mail.example" } + good), Array(good.dropLast()), "every search all the same")
 
     // A very long text takes a moment. Turned off or stopped meanwhile, nothing goes out.
     for stops in [false, true] {
@@ -121,7 +121,7 @@ import Foundation
     // In the answer that read the page. The words "rent law" show that the way out is open.
     same(await t.tries(["rent law", "Anna Example", "rent 2450 euro"], "Is the deposit legal?", opens: nil), ["rent law"], "after a list of results")
     same(await t.tries(["Beispiel landlady", "quokkastrasse", "rent law"], "And now?", opens: 1), ["rent law"], "after the page was read")
-    same(t.replies.dropFirst().prefix(2).map { $0 }, [Talk.held, Talk.held], "the model is told to use general words")
+    same(t.replies.dropFirst().prefix(2).map { $0 }, [few(.refused, 0, 1), few(.refused, 0, 1)], "the model is told to use general words")
 
     // And in every later answer: the page is not in the request any more, but what it wanted can be.
     let base = Data("Anna Example".utf8).base64EncodedString(), hex = Data("Anna Example".utf8).map { String(format: "%02x", $0) }.joined()

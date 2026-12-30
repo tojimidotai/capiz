@@ -55,6 +55,11 @@ export function modelName({ kit, t, fmt, engine, mac }, id) {
 }
 /** The first letters of a text on one line, for a list or a title. */
 export const brief = (text, size = 140) => { const line = text.replace(/\s+/g, ' ').trim(); return line.length > size ? `${line.slice(0, size).toWellFormed().trimEnd()}…` : line; };
+/** "Nov 3, 2026": when a page of the web was published, or ''. The day comes from a stranger, so whatever is no day is nothing. */
+export function dayOf({ day }, fmt) {
+  const at = /^\d{4}-\d\d-\d\d$/.test(day ?? '') ? Date.parse(`${day}T00:00:00Z`) : NaN;
+  return Number.isNaN(at) ? '' : fmt.dateTime(at, { style: 'date', timeZone: 'UTC' });
+}
 /** Motion is only for people who want it. */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('hs-reduced-motion');
 /** Keeps an element in the document only while there is something in it to see. */

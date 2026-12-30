@@ -313,6 +313,36 @@ final class FakeAsker: ChatAsking {
     }
 }
 
+/// The search service of the owner. Without a key (`key`) nobody asks it, as in Capiz.
+final class FakeFinder: ChatFinding {
+    var key: String?
+    /// What it said last: `web_key`, `web_used`.
+    var error: ChatErrorCode? { didSet { if error != oldValue { onChange?(state) } } }
+    var stores = true
+    var state: ChatSearchKey { ChatSearchKey(saved: key != nil, error: error) }
+    var onChange: ((ChatSearchKey) -> Void)?
+    func setKey(_ key: String?) -> Bool {
+        note(key == nil ? "finder.removeKey" : "finder.setKey")
+        guard stores else { return false }
+        (self.key, error) = (key, nil)
+        return true
+    }
+    /// The last result stays.
+    var results: [Result<[ChatFound], ChatError>] = [.success([ChatFound(url: "https://three.example/tavern", title: "The tavern", snippet: "Open until ten.", day: "2026-11-03")])]
+    private(set) var words: [String] = []
+    /// A search answers only after this returns.
+    var before: () async -> Void = {}
+    @MainActor func search(_ words: String) async -> Result<[ChatFound], ChatError> {
+        self.words.append(words)
+        note("finder.search")
+        await before()
+        let result = results.count > 1 ? results.removeFirst() : results[0]
+        if case .failure(let why) = result { if [.web_key, .web_used].contains(why.code) { error = why.code } } else { error = nil }
+        return result
+    }
+    func withoutKey(_ text: String) -> String { key.map { text.replacingOccurrences(of: $0, with: "[key]") } ?? text }
+}
+
 /// Files that exist only here. `take(_:chat:)` goes by the ending; `lease.pdf` has the pages in `texts`.
 final class FakeReader: ChatReading {
     let store: ChatStoring

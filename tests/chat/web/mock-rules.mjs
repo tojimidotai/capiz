@@ -9,6 +9,7 @@ const text = (from, to) => (v) => typeof v === 'string' && v.length >= from && v
 const seen = (v) => /[^\s\p{Cc}\p{Cf}\p{DI}\p{Co}\u2800]/u.test(v);
 const line = (to) => (v) => text(1, to)(v) && !/[\p{Cc}\u2028\u2029]/u.test(v) && seen(v);
 const level = word('off', 'auto', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max');
+const key = fits(/^[!-~]{1,512}$/);
 const language = fits(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/);
 const bytes = (base64) => base64.length / 4 * 3 - (/=*$/.exec(base64)[0].length);
 const picture = (v) => fits(/^[A-Za-z0-9+/]+={0,2}$/)(v) && v.length % 4 === 0 && bytes(v) <= 20 << 20;
@@ -39,7 +40,7 @@ const RULES = {
   set: [{ ...C, 'title?': line(120), 'pinned?': bool, 'model?': line(300), 'thinking?': level, 'web?': bool, 'temporary?': word(false), 'draft?': text(0, 200000) }, (body) => Object.keys(body).length > 1, ['chat', 'web', 'draft']],
   delete: [C],
   send: [{ ...C, text: text(0, 200000), 'files?': files, 'replace?': id, 'pasted?': pasted, 'mine?': pasted }, (body) => (seen(body.text) || Boolean(body.files?.length)) && [body.pasted, body.mine].every((pieces) => (pieces ?? []).join('').length <= body.text.length)],
-  again: [{ ...C, message: id, how: word('same', 'shorter', 'simpler', 'more', 'less'), 'own?': word(true) }], more: [{ ...C, message: id }], stop: [C],
+  again: [{ ...C, message: id, how: word('same', 'shorter', 'simpler', 'more', 'less'), 'own?': word(true) }], more: [{ ...C, message: id }], stop: [C], enough: [C],
   find: [{ text: text(1, 200), 'limit?': int(1, 100) }, (body) => seen(body.text)],
   copy: [{ 'chat?': id, 'message?': id, 'text?': text(1, 1 << 20) }, (body) => ('text' in body ? Object.keys(body).length === 1 && new TextEncoder().encode(body.text).length <= 1 << 20 : 'chat' in body && 'message' in body)],
   save: [{ ...C, 'message?': id }], link: [{ ...C, url: link }],
@@ -49,12 +50,12 @@ const RULES = {
   'file.use': [{ ...C, file: id, use: bool }], 'file.open': [{ ...C, file: id }],
   'web.page': [{ ...C, n: int(1, 999), 'near?': text(0, 1000) }], 'web.picture': [{ ...C, n: int(1, 999), k: int(1, 3) }],
   'prefs.set': [{ 'model?': line(300), 'thinking?': level, 'textSize?': word(14, 15, 17, 19, 22), 'language?': (v) => v === '' || language(v), 'voice?': fits(/^[!-~]{0,200}$/), 'rate?': (v) => typeof v === 'number' && v >= 0 && v <= 1 }, some],
-  'omlx.find': [{}], 'omlx.load': [{ model: line(300) }], 'omlx.open': [{}], 'key.set': [{ key: fits(/^[!-~]{1,512}$/) }],
+  'omlx.find': [{}], 'omlx.load': [{ model: line(300) }], 'omlx.open': [{}], 'key.set': [{ key }], 'search.key': [{ key: (v) => v === null || key(v) }],
   'voice.listen': [C], 'voice.stop': [{}], 'voice.load': [{ language }], 'voice.read': [{ ...C, message: id, parts, language }], 'voice.quiet': [{}],
   'window.open': [C], 'window.set': [{ front: bool }], 'window.main': [{}],
   look: [{ theme: fits(/^[A-Za-z0-9:_-]{1,64}$/), mode: word('light', 'dark'), effective: word('light', 'dark'), vars }],
 };
-const MAIN = ['new', 'delete', 'find', 'save', 'file.scan', 'file.use', 'file.open', 'prefs.set', 'omlx.load', 'omlx.open', 'key.set', 'voice.load', 'window.open', 'look'];
+const MAIN = ['new', 'delete', 'find', 'save', 'file.scan', 'file.use', 'file.open', 'prefs.set', 'omlx.load', 'omlx.open', 'key.set', 'search.key', 'voice.load', 'window.open', 'look'];
 
 /** Whether Capiz would take this payload. `window`: the chat of the small window that asks, '' for the main page. */
 export function accepts(command, payload, { window = '' } = {}) {

@@ -20,7 +20,7 @@ case "make":
     exit(0)
 case "wait": Thread.sleep(forTimeInterval: 1.5); exit(0)
 case "try": Attack.run(arguments[2], arguments[3], arguments[4])
-case "pure": Task { @MainActor in passages(); pagePictures(); await hostileAnswers(); await hostilePictures(); await order(); await moving(); await leaving(); await fromThePhone(); finish("docs, pure") }
+case "pure": Task { @MainActor in passages(); pagePictures(); pageTexts(); await hostileAnswers(); await hostilePictures(); await order(); await moving(); await leaving(); await fromThePhone(); finish("docs, pure") }
 case "real": Task { @MainActor in await real(); finish("docs, with the helper") }
 case "first": Task { @MainActor in await firstScan(); finish("docs, first recognition") }
 default: print("✗ make, pure, real or first"); exit(2)

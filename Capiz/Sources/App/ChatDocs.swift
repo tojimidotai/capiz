@@ -483,7 +483,8 @@ final class ChatDocs: ChatReading {
         guard DropPolicy.looksLikeText([UInt8](data.prefix(DropPolicy.headBytes))) else { return .failure(ChatError(.page_kind)) }
         let answer = await look(.web, data, kind == .html ? "page.html" : "page.txt")
         guard case .success(let lines) = answer else { return .failure(ChatError(answer.code == .file_guard ? .file_guard : .page_none)) }
-        guard let page = lines.first(where: { $0["t"] is String }), let text = page["t"] as? String, ChatField.hasLetter(text) else { return .failure(ChatError(.page_none)) }
+        guard let page = lines.first(where: { $0["t"] is String }), let text = page["t"] as? String else { return .failure(ChatError(.page_none)) }
+        guard ChatField.hasLetter(text) else { return .failure(ChatError(kind == .html ? .page_empty : .page_none)) }
         let pictures = (page["pictures"] as? [[String: Any]] ?? []).prefix(ChatHTML.most).compactMap { one -> ChatWebImage? in
             guard let url = one["url"] as? String, !url.isEmpty, url.utf16.count <= ChatLimit.url else { return nil }
             func size(_ name: String) -> Int { min(max(0, one[name] as? Int ?? 0), 999_999) }

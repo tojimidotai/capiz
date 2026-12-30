@@ -85,7 +85,7 @@ const own = {
   'chat.file.paste': ({ chat, mime, base64 }) => files.paste(chat, new Blob([Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0))], { type: mime })),
   async 'chat.hello'() { const hello = await line.call('chat.hello'); return { ...hello, prefs: mine(hello.prefs) }; },
 };
-const ON_MAC = /^chat\.(save|key\.|voice\.|window\.|omlx\.open|look|file\.open)/;
+const ON_MAC = /^chat\.(save|key\.|search\.|voice\.|window\.|omlx\.open|look|file\.open)/;
 const engine = createEngine({
   call: (command, payload) => {
     if (Object.hasOwn(own, command)) return own[command](payload);

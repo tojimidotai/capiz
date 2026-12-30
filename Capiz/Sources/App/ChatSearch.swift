@@ -1,0 +1,106 @@
+import Foundation
+
+/// The search service of the owner: Tavily, with a key of their own. Without a key nothing here is asked, and oMLX searches (`ChatClient.search`).
+/// The words have passed `ChatWall` before they get here. The service learns them, the key and the address of this internet connection, nothing else about the
+/// owner or this Mac. The key stands in one file and in the header of this one request: it is read again each time and not kept, and no log, error or event gets it.
+final class ChatTavily: ChatFinding {
+    /// Where the service is. The app only ever uses `.tavily`. A test, and a dev run that a driver started, give a stand-in on this Mac.
+    struct Place {
+        var url: URL
+        static let tavily = Place(url: URL(string: "https://api.tavily.com/search")!)
+    }
+
+    private let folder: URL, place: Place
+    private static let seconds = 20.0, answerBytes = 4 << 20
+    var onChange: ((ChatSearchKey) -> Void)?
+    /// What the service said last about the key. Main thread only.
+    private var error: ChatErrorCode?
+
+    /// `data` is the data folder of this copy of Capiz.
+    init(data: URL, place: Place) {
+        folder = data.appendingPathComponent("chat", isDirectory: true)
+        self.place = place
+    }
+
+    // MARK: - The key
+
+    private var keyFile: URL { folder.appendingPathComponent("tavily.key") }
+
+    /// One line without blanks, anything else is no key. Any thread.
+    private var key: String? {
+        guard let data = CodeDisk.read(keyFile, limit: ChatLimit.key + 2) else { return nil }
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return CodeField.ascii(1...ChatLimit.key).accepts(text) ? text : nil
+    }
+
+    var state: ChatSearchKey {
+        let saved = key != nil
+        return ChatSearchKey(saved: saved, error: saved ? error : nil)
+    }
+
+    func setKey(_ key: String?) -> Bool {
+        let before = state
+        if let key {
+            guard CodeField.ascii(1...ChatLimit.key).accepts(key), CodeDisk.folder(folder), CodeDisk.write(data: Data(key.utf8), to: keyFile) else { return false }
+        } else {
+            CodeDisk.removeLeftover(keyFile)
+            guard unlink(keyFile.path) == 0 || errno == ENOENT else { return false }
+        }
+        error = nil
+        if state != before { onChange?(state) }
+        return true
+    }
+
+    /// The answer to a question with this key. If the owner has given another one since, it says nothing about that.
+    @MainActor private func note(_ new: ChatErrorCode?, about used: String) {
+        guard error != new, key == used else { return }
+        error = new
+        onChange?(state)
+    }
+
+    func withoutKey(_ text: String) -> String { key.map { ChatClient.without($0, in: text) } ?? text }
+
+    // MARK: - Searching
+
+    /// No failure has a detail. What the service writes can hold the key, and the owner needs only the code.
+    func search(_ words: String) async -> Result<[ChatFound], ChatError> {
+        // As in `ChatClient.search`: the caller has done this, and here is the last place before the words leave this Mac.
+        guard !words.isEmpty, words == ChatText.words(words), let key, !Task.isCancelled, let request = request(words, key) else { return .failure(ChatError(.web_none)) }
+        // `local`: never through a proxy, which would learn that this Mac searches there, and with a certificate of its own also the words and the key.
+        let answer = await CodeWeb.ask(request, seconds: ChatTavily.seconds, local: true, limit: ChatTavily.answerBytes)
+        guard !Task.isCancelled else { return .failure(ChatError(.web_none)) }
+        switch answer {
+        case .failure(let miss): return .failure(ChatError(miss == .silent ? .web_none : .offline))
+        case .success(let answer):
+            switch answer.status {
+            case 200:
+                guard let found = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any], let list = found["results"] as? [Any] else { return .failure(ChatError(.web_none)) }
+                await note(nil, about: key)
+                return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: "content") { ChatClient.without(key, in: $0) })
+            case 401, 403: return await refused(.web_key, key)
+            case 432, 433: return await refused(.web_used, key)          // the plan of the owner, and what they allowed beyond it
+            case 429: return .failure(ChatError(.web_busy))
+            default: return .failure(ChatError(.web_none))               // also a redirect: nobody follows it with the key
+            }
+        }
+    }
+
+    private func refused(_ code: ChatErrorCode, _ key: String) async -> Result<[ChatFound], ChatError> {
+        await note(code, about: key)
+        return .failure(ChatError(code))
+    }
+
+    private func request(_ words: String, _ key: String) -> URLRequest? {
+        let body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.found, "topic": "general", "include_published_date": true,
+                                   "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false]
+        guard let data = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys) else { return nil }
+        var request = URLRequest(url: place.url)
+        request.httpMethod = "POST"
+        request.httpBody = data
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        // Without these two macOS tells its version and the languages of the owner.
+        request.setValue("Capiz", forHTTPHeaderField: "User-Agent")
+        request.setValue("en", forHTTPHeaderField: "Accept-Language")
+        return request
+    }
+}

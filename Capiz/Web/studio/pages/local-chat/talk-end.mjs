@@ -2,7 +2,7 @@
 // names, and the row of actions.
 import { usedMarks } from './marks.mjs';
 import { siteOf } from './prose.mjs';
-import { say, show } from './talk-parts.mjs';
+import { dayOf, say, show } from './talk-parts.mjs';
 
 const HOW = { shorter: 'talkHowShorter', simpler: 'talkHowSimpler', more: 'talkHowMore', less: 'talkHowLess' };
 /** "Copied" stands there for so long. */
@@ -16,10 +16,12 @@ export function unread({ pages, from, to }) {
   return [[1, from - 1], [to + 1, pages]].filter(([a, b]) => a <= b);
 }
 
-export function createEnd({ h, t, kit, act, go, small, phone, engine }, shared, slip, { onStep, readAloud }) {
+export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, shared, slip, { onStep, readAloud }) {
   const { state } = engine;
   const note = h('div', { class: 'hs-lc-note', hidden: true });
   const gaps = h('div', { class: 'hs-lc-gaps', hidden: true });
+  const setUp = kit.button({ label: t(small ? 'buttonMain' : 'talkNoFindsSet'), kind: 'plain', size: 'small', onClick: (event) => go('menus', { menu: 'search', at: event.currentTarget }) });
+  const noFinds = h('div', { class: 'hs-lc-gaps hs-lc-nofinds', hidden: true }, h('p', { text: t('talkNoFinds') }), setUp.el);
   const sources = h('div', { class: 'hs-lc-sources', hidden: true });
   const steps = shared.stepper({ before: t('talkAnswerBefore'), after: t('talkAnswerAfter'), onStep });
   const how = h('span', { class: 'hs-lc-word', hidden: true });
@@ -50,7 +52,7 @@ export function createEnd({ h, t, kit, act, go, small, phone, engine }, shared, 
   again.el.setAttribute('aria-expanded', 'false');
   const save = small || phone ? null : action(t('talkSave'), 'download', () => { void shared.ask(act.save({ chat: now.open.id, message: now.message.id })); });
   const acts = h('div', { class: 'hs-lc-acts', role: 'group', aria: { label: t('talkActions') }, hidden: true }, versions, copy.el, aloud.el, again.el, save?.el);
-  const el = h('div', { class: 'hs-lc-end' }, note, gaps, sources, acts);
+  const el = h('div', { class: 'hs-lc-end' }, note, gaps, noFinds, sources, acts);
 
   // ---------- how it ended ----------
   function endOf({ message, question, open }) {
@@ -114,18 +116,26 @@ export function createEnd({ h, t, kit, act, go, small, phone, engine }, shared, 
     gaps.replaceChildren(...(left.length ? [h('p', { text: words.join(' ') }), ...(question ? [kit.button({ label: t('talkGapsChoose'), kind: 'plain', size: 'small', onClick: () => go('composer', { edit: question.id, pages: true }) }).el] : [])] : []));
   }
 
+  // ---------- nothing came of the searches ----------
+  /** Only where a key of the owner's own would help: not without the internet, not with an engine that never searches, and the phone can't enter one. */
+  function wantsKey() {
+    if (!now.message.end || phone || shared.other() || state.search?.saved !== false) return false;
+    const sent = (now.message.steps ?? []).filter((step) => step.kind === 'search' && ['done', 'failed'].includes(step.state));
+    return sent.length > 0 && sent.every((step) => (step.state === 'failed' ? step.error !== 'offline' : !step.found?.length));
+  }
+
   // ---------- the web pages that the answer names ----------
   function drawSources() {
     const { message, open } = now;
     const used = message.end && message.sources?.length ? usedMarks(message, open.sources).filter((mark) => mark.kind === 'source') : [];
-    const says = used.map((mark) => `${mark.n}|${mark.source.title}|${mark.source.read}`).join('\n');
+    const says = used.map((mark) => `${mark.n}|${mark.source.title}|${mark.source.read}|${mark.source.day}`).join('\n');
     if (sources.dataset.says === says) return;
     sources.dataset.says = says;
     show(sources, used.length > 0);
     sources.replaceChildren(...(used.length ? [h('h3', { text: t('talkSources') }), h('ul', null, ...used.map((mark) => {
       const item = h('li');
       const line = h('button', { class: 'hs-lc-source', title: mark.source.url, aria: { expanded: 'false' }, dataset: { at: 'list' }, on: { click: () => slip.show(mark, { near: '', line, chat: open.id, put: (box) => item.append(box) }) } },
-        shared.icon('globe', { size: 14 }), h('b', { attrs: { dir: 'auto' }, text: mark.source.title || siteOf(mark.source.url) }), h('span', { text: siteOf(mark.source.url) }), shared.icon('chevron-right', { size: 9 }));
+        shared.icon('globe', { size: 14 }), h('b', { attrs: { dir: 'auto' }, text: mark.source.title || siteOf(mark.source.url) }), h('span', { text: [siteOf(mark.source.url), dayOf(mark.source, fmt)].filter(Boolean).join(', ') }), shared.icon('chevron-right', { size: 9 }));
       item.append(line);
       return item;
     }))] : []));
@@ -138,6 +148,7 @@ export function createEnd({ h, t, kit, act, go, small, phone, engine }, shared, 
       now = { message, open, question };
       drawNote();
       drawGaps();
+      show(noFinds, wantsKey());
       drawSources();
       steps.draw(message.ver);
       const word = HOW[message.how];

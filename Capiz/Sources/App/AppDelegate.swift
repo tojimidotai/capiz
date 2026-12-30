@@ -278,25 +278,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         (setup, setupBridge) = (center, commands)
     }
 
-    /// The "Chat" section: talks with the model in oMLX and with nobody else, and knows nothing of Hermes. oMLX and its key are those of "Code".
+    /// The "Chat" section: talks with the model in oMLX and with nobody else, and knows nothing of Hermes. oMLX and its key are those of "Code". Search words go to
+    /// oMLX, or to Tavily if the owner gave a key for it.
     private func setUpChat(_ code: CodeStore, _ omlx: OmlxFinding, saveKey: @escaping (String) -> Bool) {
-        let places: OmlxClient.Places, internet: ChatWeb.Places, voice: ChatVoicing
+        let places: OmlxClient.Places, internet: ChatWeb.Places, service: ChatTavily.Place, voice: ChatVoicing
         #if HS_DEV
-        (places, internet, voice) = (DevCode.places, DevChat.internet, DevChat.voice())
+        (places, internet, service, voice) = (DevCode.places, DevChat.internet, DevChat.service, DevChat.voice())
         #else
-        (places, internet, voice) = (.mac, .internet, ChatVoice())
+        (places, internet, service, voice) = (.mac, .internet, .tavily, ChatVoice())
         #endif
         let link = ChatOmlxLink(omlx: omlx, store: code, saveKey: saveKey, places: places)
         let first = omlx.onChange
         omlx.onChange = { first?($0); link.changed($0) }
 
-        let data = AppPaths.dataDirectory, store = ChatStore(data: data, withoutKey: link.withoutKey)
+        let data = AppPaths.dataDirectory, finder = ChatTavily(data: data, place: service)
+        let store = ChatStore(data: data, withoutKey: { finder.withoutKey(link.withoutKey($0)) })
         // The program itself is the helper that reads files, see main.swift.
         let docs = ChatDocs(store: store, runner: CodeRunner(), app: Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0]))
         let known = docs.environment
         docs.environment = { [weak self] in self?.mainWindow.dropCoordinator?.environment(root: $0) ?? known($0) }
         let center = ChatCenter(ChatCenter.Parts(store: store, omlx: link, asker: ChatClient(omlx: link), reader: docs, web: ChatWeb(places: internet, reader: docs),
-                                                 voice: voice, request: ChatRequest.self, passage: ChatPassage.self))
+                                                 voice: voice, request: ChatRequest.self, passage: ChatPassage.self, finder: finder))
 
         center.onModel = { [weak self] in self?.setup?.chose() }
         let desk = ChatMacDesk(window: { [weak self] chat in chat == nil ? self?.mainWindow.window : self?.chatWindows?.window(chat ?? "") })

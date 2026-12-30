@@ -33,7 +33,7 @@ html.hs-studio .hs-lc-menus li > .hs-k-icon { color: var(--hs-text-2); }
 html.hs-studio .hs-lc-menus li > span:not(.hs-k-icon) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.hs-studio .hs-lc-menus li > small { color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1.35 var(--hs-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 html.hs-studio .hs-lc-menus li.is-out > span { color: var(--hs-text-2); }
-html.hs-studio .hs-lc-menus-letters > div { display: flex; align-items: center; gap: 8px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1 var(--hs-font); font-variant-numeric: tabular-nums; }
+html.hs-studio :is(.hs-lc-menus-letters, .hs-lc-menus-web) > div { display: flex; align-items: center; gap: 8px; color: var(--hs-text-2); font: calc(12px * var(--hs-z))/1 var(--hs-font); font-variant-numeric: tabular-nums; }
 html.hs-studio .hs-lc-menus-letters .hs-k-btn { min-width: 34px; justify-content: center; }
 html.hs-studio .hs-lc-menus-letters .hs-k-btn:first-child .hs-k-btn-label { font-size: calc(11px * var(--hs-z)); }
 html.hs-studio .hs-lc-menus-letters .hs-k-btn:last-child .hs-k-btn-label { font-size: calc(15.5px * var(--hs-z)); }

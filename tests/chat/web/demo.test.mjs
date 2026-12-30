@@ -19,7 +19,7 @@ function fits(name, value, where) {
   for (const key of Object.keys(value)) if (value[key] !== undefined) assert.ok(known[name].all.has(key), `${where}: ${name} has no "${key}"`);
   for (const key of known[name].always) assert.ok(key in value, `${where}: ${name} without "${key}"`);
 }
-const NEEDED = 'start writing thinking file long web refusal refusal-all web-pictures pictures rich rich-growing temporary temporary-new versions voice reading find offline key unloaded error full window window-refusal window-temporary window-pictures window-rich'.split(' ');
+const NEEDED = 'start writing thinking file long web refusal refusal-all research researching search-none web-pictures pictures rich rich-growing temporary temporary-new versions voice reading find offline key unloaded error full window window-refusal window-temporary window-pictures window-rich window-researching window-search-none'.split(' ');
 
 test('every scene of the plan is there, and all of them have the shapes of the contract', async () => {
   for (const name of NEEDED) assert.ok(SCENES[name], name);
