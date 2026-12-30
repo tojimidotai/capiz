@@ -83,7 +83,7 @@ final class ChatTavily: ChatFinding {
             case 200:
                 guard let found = (try? JSONSerialization.jsonObject(with: answer.body)) as? [String: Any], let list = found["results"] as? [Any] else { return .failure(ChatError(.web_none)) }
                 await note(nil, about: key)
-                return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: "content") { ChatClient.without(key, in: $0) })
+                return .success(ChatClient.list(list.compactMap { $0 as? [String: Any] }, lines: "content", most: ChatLimit.asked) { ChatClient.without(key, in: $0) })
             case 401, 403: return await refused(.web_key, key)
             case 432, 433: return await refused(.web_used, key)          // the plan of the owner, and what they allowed beyond it
             case 429: return .failure(ChatError(.web_busy))
@@ -100,9 +100,11 @@ final class ChatTavily: ChatFinding {
     }
 
     private func request(_ words: String, _ site: ChatSite?, _ key: String) -> URLRequest? {
-        var body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.found, "topic": "general", "include_published_date": true,
-                                   "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false]
-        if let site { body["include_domains"] = [site.rawValue] }
+        var body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.asked, "topic": "general", "include_published_date": true,
+                                   "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false,
+                                   "safe_search": true]
+        // `prefer`: the service looks at these sites as well as at the rest of the web. Without it nothing else would be found.
+        if let site { body["include_domains"] = [site.rawValue] } else { (body["include_domains"], body["include_domains_mode"]) = (ChatSites.known, "prefer") }
         guard let data = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys) else { return nil }
         var request = URLRequest(url: place.url)
         request.httpMethod = "POST"

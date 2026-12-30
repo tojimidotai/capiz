@@ -715,7 +715,7 @@ extension ChatCenter {
         var seen = Set<String>()
         let all = (some + more).filter { seen.insert($0.url).inserted }
         func isReddit(_ one: ChatFound) -> Bool { let site = ChatText.site(one.url); return site == "reddit.com" || site.hasSuffix(".reddit.com") }
-        return .success(Array((all.filter(isReddit) + all.filter { !isReddit($0) }).prefix(ChatLimit.found)))
+        return .success(all.filter(isReddit) + all.filter { !isReddit($0) })
     }
 
     @MainActor private func search(_ words: String, _ site: ChatSite?, _ run: ChatRun, _ room: Int) async throws -> Used {
@@ -746,7 +746,7 @@ extension ChatCenter {
             if var meta = store.chat(run.chat) { meta.web = false; store.save(meta); tell(run.chat) }
             return .over(.failed(error.code))
         case .success(let found):
-            let list = found.prefix(ChatLimit.found).filter { !ChatText.site($0.url).isEmpty }
+            let list = ChatSites.ordered(found.filter { !ChatText.site($0.url).isEmpty }, most: ChatLimit.found)
                 .map { ChatSource(n: 0, url: $0.url, site: ChatText.site($0.url), title: $0.title, snippet: $0.snippet, by: .search, day: $0.day) }
             let sources = store.add(list, chat: run.chat)
             use(sources, run)
@@ -754,8 +754,9 @@ extension ChatCenter {
             show(step, run)
             guard !sources.isEmpty else { return .missed(.nothing) }
             var told = sources                                  // the best ones come first
-            while told.count > 1, request.tokens(request.results(told, left: left(run))) > room { told.removeLast() }
-            return .said(request.results(told, left: left(run)))
+            let note = ChatSites.missing(site, in: sources)
+            while told.count > 1, request.tokens(request.results(told, left: left(run)) + note) > room { told.removeLast() }
+            return .said(request.results(told, left: left(run)) + note)
         }
     }
 

@@ -65,6 +65,9 @@ Tailscale: [what that means](phone.md#what-a-stranger-could-try-and-what-stops-t
 - If you save a key for Tavily, Capiz sends the search words to Tavily (`api.tavily.com`). They go to oMLX's search services as well in two cases: if the
   search at Tavily fails, and if it is meant for Reddit, because Tavily has no pages of Reddit. Tavily gets the words, your key and your internet address,
   nothing else of the chat. It knows whose key it is and may keep the words: see its own privacy rules.
+- Capiz asks Tavily to prefer well-known sites, such as newspapers, health authorities, test labs, big shops and forums, and shows them to the model first. It
+  sends the same list of sites with every search, so the list says nothing about you. Smaller sites can still be found: often only they know a new app. The
+  model is told that nobody has checked them. Well-known does not mean always right.
 - If Tavily does not accept your key, or your searches there are used up, Capiz asks there again after 6 hours at the earliest, or when you enter a key or
   start Capiz again. Until then oMLX's services search.
 - A search can be meant for one of five sites only: reddit.com, x.com, github.com, news.ycombinator.com and stackoverflow.com. The answer shows which.

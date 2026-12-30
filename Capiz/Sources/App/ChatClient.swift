@@ -253,9 +253,9 @@ final class ChatClient: ChatAsking {
     // MARK: - What `ChatTavily` needs too
 
     /// Strangers wrote the list, so every line of it is looked at. `lines`: the name under which the service gives the lines of a page.
-    static func list(_ results: [[String: Any]], lines: String, _ withoutKey: (String) -> String) -> [ChatFound] {
+    static func list(_ results: [[String: Any]], lines: String, most: Int = ChatLimit.found, _ withoutKey: (String) -> String) -> [ChatFound] {
         var seen = Set<String>(), good: [ChatFound] = []
-        for result in results where good.count < ChatLimit.found {
+        for result in results where good.count < most {
             // As `URL` writes it: a look-alike letter in the name of the site becomes "xn--". Then only what the page may send back to open it.
             guard let url = (result["url"] as? String).flatMap({ URL(string: $0)?.absoluteString }), !ChatText.site(url).isEmpty, ChatField.link.accepts(url),
                   url == withoutKey(url), !isAdvertisement(url), seen.insert(url).inserted else { continue }

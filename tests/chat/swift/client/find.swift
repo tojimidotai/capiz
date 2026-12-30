@@ -32,7 +32,7 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
 }
 
 @MainActor func testFind() async {
-    lists(); days(); hiding()
+    lists(); sites(); days(); hiding()
     await withTaskGroup(of: Void.self) { group in
         for test in [question, answers, theKey, strangers, stopped, changed] { group.addTask { await test() } }
     }
@@ -44,7 +44,9 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
     let set = Service()
     let got = await set.search("new york deposit")
     same(got.error, nil, "a search"); same(set.asked.count, 1, "one question"); same(set.asked.first?["key"] as? String, "right", "with the key")
-    same(text(set.asked.first?["body"] ?? ""), #"{"auto_parameters":false,"include_answer":false,"include_images":false,"include_published_date":true,"include_raw_content":false,"max_results":10,"query":"new york deposit","search_depth":"basic","topic":"general"}"#, "the whole body")
+    var body = set.asked.first?["body"] as? [String: Any] ?? [:]
+    same(body.removeValue(forKey: "include_domains") as? [String], ChatSites.known, "the same list for everybody"); check(ChatSites.known.count <= 300, "the service takes no more")
+    same(text(body), #"{"auto_parameters":false,"include_answer":false,"include_domains_mode":"prefer","include_images":false,"include_published_date":true,"include_raw_content":false,"max_results":20,"query":"new york deposit","safe_search":true,"search_depth":"basic","topic":"general"}"#, "the whole body")
     let headers = set.server.events("headers").first?["headers"] as? [String: String] ?? [:]
     same(Set(headers.keys).subtracting(["connection", "accept-encoding", "priority"]), ["host", "content-type", "content-length", "accept", "accept-language", "user-agent"], "the headers")
     same(headers["user-agent"], "Capiz", "not the version of macOS"); same(headers["accept-language"], "en", "not the languages of the owner"); same(headers["content-type"], "application/json", "JSON")
@@ -55,7 +57,7 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
     // Only one site: one of the five that Capiz knows
     for site in ChatSite.allCases {
         same(await set.search("tide table", site).error, nil, "\(site)")
-        same((set.asked.last?["body"] as? [String: Any])?["include_domains"] as? [String], [site.rawValue], "only from \(site)"); same((set.asked.last?["body"] as? [String: Any])?["query"] as? String, "tide table", "the words stay the same")
+        same((set.asked.last?["body"] as? [String: Any])?["include_domains"] as? [String], [site.rawValue], "only from \(site)"); check((set.asked.last?["body"] as? [String: Any])?["include_domains_mode"] == nil, "and nothing else"); same((set.asked.last?["body"] as? [String: Any])?["query"] as? String, "tide table", "the words stay the same")
     }
     let count = set.asked.count
 
@@ -138,7 +140,7 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
     same(got.found.dropFirst().first, ChatFound(url: "https://two.example/b", title: "With [key]", snippet: "The key is [key]."), "without the key")
     if let long = got.found.last { check(long.title.count == ChatLimit.sourceTitle && long.snippet.count == ChatLimit.snippet && long.day == nil, "never endless") }
     set.server.play("ads"); same(await set.search().found.map(\.url), ["https://www.one.example/deposit"], "advertisements are no results")
-    set.server.play("many"); same(await set.search().found.count, ChatLimit.found, "not more than asked for")
+    set.server.play("many"); same(await set.search().found.count, ChatLimit.asked, "not more than asked for")
     set.clean("strangers")
 }
 
@@ -185,6 +187,25 @@ private func lists() {
     // 4 MB of nothing
     let junk = [[String: Any]](repeating: ["url": "x", "title": "y"], count: 200_000), began = Date()
     same(ChatClient.list(junk, lines: "content") { $0 }, [], "junk"); check(Date().timeIntervalSince(began) < 10, "\(Date().timeIntervalSince(began)) s for junk")
+}
+
+/// Which sites count as known, and the order in which the model sees what was found.
+private func sites() {
+    same(Set(ChatSites.known).count, ChatSites.known.count, "each site stands there once")
+    for site in ChatSites.known { check(ChatSites.isKnown(site) && ChatText.site("https://www.\(site)/a") == site, "a name as Capiz writes it: \(site)") }
+    for site in ["support.apple.com", "old.reddit.com", "pmc.ncbi.nlm.nih.gov", "amazon.co.uk", "amazon.de", "physics.some-school.edu", "ready.gov"] { check(ChatSites.isKnown(site), "known: \(site)") }
+    for site in ["", "com", "gov", "reddit.com.", "not-reddit.com", "reddit.com.one.example", "amazon.one.example", "amazon.shop", "amazon.de.one.example", "xamazon.de", "gov.one.example", "some-gov", "ap\u{440}le.com", "xn--aple-3ye.com", "one.example"] {
+        check(!ChatSites.isKnown(site), "not known: \(site)")
+    }
+    func found(_ names: String) -> [ChatFound] { names.split(separator: " ").enumerated().map { ChatFound(url: "https://\($1).example/\($0)".replacingOccurrences(of: "K.example", with: "reddit.com"), title: "", snippet: "") } }
+    func order(_ names: String, _ most: Int) -> [Int] { ChatSites.ordered(found(names), most: most).map { Int($0.url.split(separator: "/").last!)! } }
+    same(order("a K b K c", 10), [1, 3, 0, 2, 4], "the known ones first, else as they came")
+    same(order("a b c d e K K K K K K K K K", 10), [5, 6, 7, 8, 9, 10, 11, 0, 1, 2], "three places stay for the others")
+    same(order("a b c d e f K", 5), [6, 0, 1, 2, 3], "few known ones: the others fill the list"); same(order("a b c d", 2), [0, 1], "none known"); same(order("K K K", 2), [0, 1], "all known")
+    func missing(_ site: ChatSite?, _ sites: String...) -> String { ChatSites.missing(site, in: sites.map { ChatSource(n: 1, url: "https://\($0)/", site: $0, title: "", snippet: "", by: .search) }) }
+    check(missing(.reddit, "one.example", "redditrecs.com", "reddit.com.one.example").contains("could not read reddit.com"), "a search for Reddit without a page of it")
+    same([missing(.reddit, "one.example", "old.reddit.com"), missing(.github, "github.com"), missing(nil, "one.example")], ["", "", ""], "nothing to say")
+    same(order("K K K a", 2), [0, 3], "a short list"); same(order("", 10), [], "nothing")
 }
 
 private func days() {

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Compiles a Swift test program of Chat.
 #   build.sh [-O] [--dev] <set> <output> <files...>
-# set     small   CodeTypes, CodeStore, ListenerOwner, OmlxClient, ChatTypes
+# set     small   CodeTypes, CodeStore, ListenerOwner, OmlxClient, ChatTypes, ChatSites
 #         wide    everything that CodeRunner, DropIntake and the security rules need (as in tests/code/swift/joined.sh, with its stubs), plus the small set
 # output  a path, or only a name: then .cache/test-bin/chat-<name>/<name>
 # files   paths, or names: ChatStore -> Capiz/Sources/App/ChatStore.swift, Stand and StandPure -> this folder. Check.swift always comes along.
@@ -12,7 +12,7 @@ KIT="${0:A:h}"; SRC="$HS_ROOT/Capiz/Sources/App"; flags=(-Onone); dev=()
 while [[ "${1:-}" == -* ]]; do case "$1" in -O) flags=(-O) ;; --dev) dev=(-DHS_DEV) ;; *) sed -n 2,10p "$0"; exit 2 ;; esac; shift; done
 (( $# >= 3 )) || { sed -n 2,10p "$0"; exit 2; }
 set="$1"; out="$2"; shift 2
-small=(CodeTypes CodeStore ListenerOwner OmlxClient ChatTypes)
+small=(CodeTypes CodeStore ListenerOwner OmlxClient ChatTypes ChatSites)
 wide=($small CodeFiles CodeTrust CodeAbilities CodeServices CodeGit CodeSearch CodeCenter CodeBridge CodeSession CodeReducer CodeRestore CodeChecks CodePreview OmpFrames OmpSettings OmpProcess SecurityPolicy DevHarness
       ReadOnlyGuard GatewayAuth ControlSocket NetworkPolicy NotifyRoute SecurityRules SecurityLog EngineSignature GatewayService DropPolicy DropIntake)
 case "$set" in

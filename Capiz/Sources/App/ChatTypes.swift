@@ -84,6 +84,7 @@ enum ChatLimit {
     static let pasted = 20, ownText = 300                               // pieces of a question; without them a longer one counts as pasted, see `ChatMessage.own`
     static let kept = 100                                               // so many private things in a text that the owner calls his own; with more, all of it stays here
     static let fetchBytes = 2 << 20, fetchSeconds = 15.0, redirects = 3
+    static let asked = 20                                               // results the search service is asked for; the best `found` of them go to the model
     static let found = 10, sourceTitle = 200, snippet = 600             // of a list of results: strangers write it, so it can't be endless
     static let hitBefore = 60, hitAfter = 120
 

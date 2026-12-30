@@ -78,6 +78,12 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     same(told[0], "{\"left\":\"\(ChatLimit.searches - 1) searches, \(ChatLimit.opened) pages\",\"sources\":[{\"address\":\"github.com/zorblax/core/issues/7\",\"day\":\"2026-11-03\",\"site\":\"github.com\",\"source\":1,\"text\":\"Slow\",\"title\":\"Issue\"}]}", "a result")
     check(told[1].hasPrefix("<page source=\"1\" site=\"github.com\" address=\"github.com/zorblax/core/issues/7\" day=\"2026-11-03\" given=\"only the beginning\">\nSlow."), "a page: \(told[1].prefix(200))")
     same(i.w.store.sources(i.chat).first?.day, "2026-11-03", "the source has its day")
+
+    // Well-known sites stand first, with a key and without, and the model is told which ones are not known.
+    let j = await Study(lists: [["https://best-of.example/a", "https://www.nih.gov/b", "https://two.example/c", "https://www.reddit.com/r/d"].map { ChatFound(url: $0, title: "", snippet: "") }])
+    told = await j.plays([searches(1)])
+    same(j.w.store.sources(j.chat).map(\.site), ["nih.gov", "reddit.com", "best-of.example", "two.example"], "the known ones first")
+    same(told[0].components(separatedBy: "\"unknown_site\":true").count - 1, 2, "two are marked: \(told[0])")
 }
 
 /// All searches with full lists and all pages in their full length: a large model has room for them, and for its answer.
