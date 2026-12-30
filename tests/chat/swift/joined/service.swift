@@ -24,7 +24,7 @@ import Foundation
     server.play([Turn.call("web_search", ["query": "write to anna@mail.example"]), Turn.say("Done.")])
     same(await capiz.say(chat, "Write to somebody").steps?.map(\.state), [.refused], "an e-mail address"); check(asked.count == count && server.words.count == held, "leaves in no search")
 
-    // Used up, then not accepted: oMLX searches instead, and the page hears why.
+    // Used up, or not accepted: oMLX searches instead, and the page hears why. The service is not asked again until a key is entered.
     for (scene, code) in [("used", "web_used"), ("refused", "web_key")] {
         service.play(scene)
         let (first, second) = (asked.count, server.words.count)
@@ -32,6 +32,10 @@ import Foundation
         let answer = await capiz.say(chat, "Which rules are there, says \(scene)?")
         same(answer.steps?.map(\.state), [.done], "\(scene): the search works all the same"); check(asked.count == first + 1 && server.words.count == second + 1, "\(scene): one question to each")
         same(await told().last, #"{"error":"\#(code)","saved":true}"#, "\(scene): the page hears why"); same(answer.text, "Done [key].", "the key is in no answer")
+        server.play([Turn.call("web_search", ["query": "deposit rules by county"]), Turn.say("Done.")])
+        await capiz.say(chat, "And by county, says \(scene)?")
+        check(asked.count == first + 1 && server.words.count == second + 2, "\(scene): only oMLX is asked after that")
+        same(text(await capiz.ask("search.key", ["key": searchKey])), #"{"error":null,"saved":true}"#, "\(scene): the key is entered again")
     }
     service.play("normal")
 

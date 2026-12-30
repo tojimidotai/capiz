@@ -42,7 +42,7 @@ import Foundation
     let states = ["alaska", "texas", "ohio", "utah", "iowa", "maine", "idaho", "nevada", "oregon", "kansas", "florida", "georgia", "vermont", "delaware", "montana"]
     server.play(states.prefix(ChatLimit.searches + 3).map { Turn.call("web_search", ["query": "deposit rules \($0)"]) } + [Turn.say("Done.")])
     let many = await capiz.say(chat, "Compare the deposit rules of many states")
-    same(server.words.count - count, ChatLimit.searches, "searches"); same(server.asked.last?["tool_choice"] as? String, "none", "then no more calls"); same(many.end, .done, "and an answer")
+    same(server.words.count - count, ChatLimit.searches, "searches"); check(words(server.asked.last, role: "tool").contains("No searches left"), "then the model hears that there are none left"); same(many.end, .done, "and an answer")
     count = server.words.count
     server.play("endless-calls")
     let endless = await capiz.say(chat, "Search for ever")

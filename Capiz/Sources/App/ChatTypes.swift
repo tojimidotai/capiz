@@ -233,6 +233,37 @@ enum ChatRole: String, Codable { case user, model }
 /// The names of the two tools. Any other name in a call is answered with `ChatToolMiss.unknown`.
 enum ChatTool { static let search = "web_search", open = "open_page" }
 
+/// The only sites that a search can be limited to. The model picks one of these five, so the choice carries nothing out: it can't name an address.
+enum ChatSite: String, Codable, CaseIterable {
+    case reddit = "reddit.com", x = "x.com", github = "github.com", hackerNews = "news.ycombinator.com", stackOverflow = "stackoverflow.com"
+
+    /// For a search service that can't be told a site: this goes behind the words.
+    var word: String {
+        switch self {
+        case .reddit: return "reddit"
+        case .x: return "x.com"
+        case .github: return "github"
+        case .hackerNews: return "hacker news"
+        case .stackOverflow: return "stack overflow"
+        }
+    }
+
+    /// "site:reddit.com best tents": the model knows this from other searches. The words without it.
+    static func taken(outOf query: String) -> (words: String, site: ChatSite?) {
+        var site: ChatSite?
+        let rest = query.split(whereSeparator: \.isWhitespace).filter { part in
+            guard part.lowercased().hasPrefix("site:") else { return true }
+            var host = part.lowercased().dropFirst(5)
+            for front in ["https://", "www.", "old.", "np."] where host.hasPrefix(front) { host = host.dropFirst(front.count) }
+            host = host.prefix { $0 != "/" }
+            guard let known = host == "twitter.com" ? .x : ChatSite(rawValue: String(host)) else { return true }
+            site = known
+            return false
+        }
+        return (rest.joined(separator: " "), site)
+    }
+}
+
 /// The marks that the model writes (7.6). `one`: a single mark, groups 2, 3, 4 and 5 are file, page, source and picture of the source. `group`: a whole
 /// bracket, also with several marks. The same letters work in JavaScript; `tests/chat/contract/marks.json` has the cases.
 enum ChatMark {
@@ -346,10 +377,11 @@ struct ChatStep: CodeShape {
     var id: String
     var kind: Kind
     var words: String? = nil            // search: always
+    var site: ChatSite? = nil           // search: only this site was asked for
     var n: Int? = nil                   // page: always, the number of the source
     var state: State
     var found: [Int]? = nil             // search, when it is done
-    var error: ChatErrorCode? = nil     // when it failed
+    var error: ChatErrorCode? = nil     // when it failed; a search without one was ended by the owner
 }
 
 /// Pages of a file that were in the request of an answer. Only marks into these become links.
@@ -1102,7 +1134,8 @@ protocol ChatFinding: AnyObject {
     /// `chat.search.key`, after the click; nil: remove it. False: it could not be stored (`no_space`).
     func setKey(_ key: String?) -> Bool
     /// As `ChatAsking.search`: the words have passed the wall and go out exactly as given. Fails with `web_key`, `web_used`, `web_busy`, `web_none`, `offline`.
-    func search(_ words: String) async -> Result<[ChatFound], ChatError>
+    /// `site`: only results from there.
+    func search(_ words: String, site: ChatSite?) async -> Result<[ChatFound], ChatError>
     /// The key in a text becomes "[key]". Any thread.
     func withoutKey(_ text: String) -> String
 }
@@ -1128,12 +1161,13 @@ struct ChatRound: Equatable {
     var text = ""
     var calls: [ChatCall]
     var replies: [Reply]                // one for each call, in the same order
-    var last = false                    // a limit is reached: the next request forbids calls
+    var last = false                    // a limit is reached, or the owner wants the answer: the last reply says so
+    var closed = false                  // it called something all the same: the next request forbids it. Not earlier, because oMLX then reads the whole chat again for many models
 }
 
 /// What the model is told instead of a result.
 enum ChatToolMiss: Equatable {
-    case limit                          // nothing at all is left: "Limit reached. Answer with what you have."
+    case limit                          // nothing at all is left: "Limit reached. Answer now with what you have."
     case searches, pages                // only this tool has nothing left
     case enough                         // the owner wants the answer now
     case nothing                        // the search worked and found nothing
@@ -1262,6 +1296,8 @@ protocol ChatStoring: AnyObject {
 
     /// Every web source of the chat, by number.
     func sources(_ chat: String) -> [ChatSource]
+    /// The address of a source, and those that led to it: the page says of itself only where it ended.
+    func addresses(_ n: Int, chat: String) -> [String]
     /// Gives numbers (`n` of the argument does not count). An address that is known keeps its number. In the order of the argument; what goes
     /// beyond 999 is missing.
     func add(_ sources: [ChatSource], chat: String) -> [ChatSource]

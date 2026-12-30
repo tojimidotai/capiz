@@ -39,7 +39,7 @@ for (name, examples) in Contract.shapes {
     for (n, example) in examples.enumerated() { same(Contract.expand(example), type, "\(name) \(n)") }
     // A key that is missing must be noticed, and a null where none belongs. Keys that may be missing are the optional ones.
     guard let whole = Contract.expand(examples[0]) as? [String: Any] else { continue }
-    for key in whole.keys where !["port", "error", "end", "words", "n", "found", "file", "cut", "pictures", "day"].contains(key) || (name == "Chat" && key == "pictures") || (name == "File" && key == "n") {
+    for key in whole.keys where !["port", "error", "end", "words", "n", "found", "file", "cut", "pictures", "day", "site"].contains(key) || (name == "Chat" && key == "pictures") || (name == "File" && key == "n") {
         check((try? decode(whole.filter { $0.key != key }, type)) == nil, "\(name): a missing \(key) goes unnoticed")
     }
 }

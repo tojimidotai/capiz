@@ -135,6 +135,8 @@ final class FakeStore: ChatStoring {
     func running(_ message: ChatMessage?, chat: String) { runningNow[chat] = message }
 
     func sources(_ chat: String) -> [ChatSource] { sourceList[chat] ?? [] }
+    private var earlier: [String: [String]] = [:]
+    func addresses(_ n: Int, chat: String) -> [String] { sources(chat).filter { $0.n == n }.map(\.url) + (earlier["\(chat)/\(n)"] ?? []) }
     func add(_ sources: [ChatSource], chat: String) -> [ChatSource] {
         sources.compactMap { source in
             if let known = sourceList[chat]?.first(where: { $0.url == source.url }) { return known }
@@ -149,6 +151,7 @@ final class FakeStore: ChatStoring {
         guard full(chat) == nil, let at = sourceList[chat]?.firstIndex(where: { $0.n == n }) else { return nil }
         let text = ChatText.cut(page.text, ChatLimit.webText)
         var source = sourceList[chat]![at]
+        if source.url != page.url { earlier["\(chat)/\(n)", default: []].append(source.url) }
         (source.read, source.cut, source.url, source.site) = (true, text == page.text ? nil : true, page.url, ChatText.site(page.url))
         if !page.title.isEmpty { source.title = ChatText.line(page.title, ChatLimit.sourceTitle) }
         sourceList[chat]![at] = source
@@ -330,10 +333,12 @@ final class FakeFinder: ChatFinding {
     /// The last result stays.
     var results: [Result<[ChatFound], ChatError>] = [.success([ChatFound(url: "https://three.example/tavern", title: "The tavern", snippet: "Open until ten.", day: "2026-11-03")])]
     private(set) var words: [String] = []
+    private(set) var sites: [ChatSite?] = []
     /// A search answers only after this returns.
     var before: () async -> Void = {}
-    @MainActor func search(_ words: String) async -> Result<[ChatFound], ChatError> {
+    @MainActor func search(_ words: String, site: ChatSite?) async -> Result<[ChatFound], ChatError> {
         self.words.append(words)
+        sites.append(site)
         note("finder.search")
         await before()
         let result = results.count > 1 ? results.removeFirst() : results[0]

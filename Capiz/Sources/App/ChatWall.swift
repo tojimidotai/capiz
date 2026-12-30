@@ -10,7 +10,6 @@ struct ChatWall {
     var asked = ""                          // the question that is answered now and its day, only what the owner wrote himself. What stands here may go out
     var files: [String] = []                // texts and names of files, and all that was pasted, also into this question
     var talk: [String] = []                 // the owner's older questions, only what he wrote himself
-    var asks: [String] = []                 // those of `talk` that were typed while the web was on: their words could have been searched then
     var said: [String] = []                 // older answers. Beside a picture they count as files: they tell what stands in it
     var web: [String] = []                  // what strangers wrote: titles, snippets and pages of this chat
     var gone: [String] = []                 // the searches of this chat that were sent, whether or not they found something. The search service has them, so they are no secret from it
@@ -22,13 +21,21 @@ struct ChatWall {
     func stops(_ words: String) -> Bool {
         var wall = self
         wall.asked = ChatText.even(asked)                       // "10 µF", "2½ cups": in the same form as the search
-        return wall.isPrivate(words)
+        wall.tried = tried.map(ChatWall.withoutSite)
+        return wall.isPrivate(ChatWall.withoutSite(words))
+    }
+
+    /// One large site by its name alone is one of five words, as `site` in the call. What stands around it is looked at as if it stood side by side. Not two of
+    /// them: "x.com x.com x.com x.com github.com" counts, and that is a number.
+    private static func withoutSite(_ words: String) -> String {
+        let all = words.split(separator: " "), rest = all.filter { ChatSite(rawValue: $0.lowercased()) == nil }
+        return rest.isEmpty || all.count - rest.count != 1 ? words : rest.joined(separator: " ")
     }
 
     private func isPrivate(_ words: String) -> Bool {
         let query = ChatFolded(words), mine = ChatKnown([asked]), free = ChatKnown([asked] + gone), parts = ChatWall.parts(words)
         // Beside a file, a picture or a pasted text there are no public names: each word is looked at as it stands.
-        let isStrict = blind || !files.isEmpty, names = isStrict ? ChatNames() : ChatNames(asks: asks, sent: [asked] + gone)
+        let isStrict = blind || !files.isEmpty, names = isStrict ? ChatNames() : ChatNames(sent: [asked] + gone, typed: talk + [asked])
         guard !query.words.isEmpty, !signs(parts, mine, names) else { return true }
         let own = (files + (blind ? said : [])).map { ChatFolded($0) }, older = talk.map { ChatFolded($0) }, answers = said.map { ChatFolded($0) }
 
@@ -174,18 +181,17 @@ struct ChatWall {
             let text = ChatFolded(one), old = known                 // the same number again tells nothing new, unless it is in the same search
             var here = Set<[UInt8]>()
             before = told()
-            let subjects = Set(names.places(in: text).filter(\.isSubject).flatMap(\.words))
-            for (i, word) in text.words.enumerated() {
+            for word in text.words {
                 let letters = Array(text.letters[word.place]), digits = letters.filter(ChatFolded.isDigit)
                 // A day of the week stands in every question, because its date does.
                 // "iphone17" for "iPhone 17", "four" for "4"
                 let number = digits.isEmpty ? ChatNumbers.digits(letters) : digits
                 if !number.isEmpty, mine.has(number: number) { continue }
-                // "q7", "q7code" and "q7codes" are one digit together, if the owner compared them. Not those of a name that was only sent: a page could make such names.
-                if !digits.isEmpty, subjects.contains(i) { if known.insert(ChatNames.head(letters) ?? letters).inserted { all += min(digits.count, 2) }; continue }
+                // "q7", "q7code" and "q7codes" tell the same digit after the same letter.
+                let sign = digits.isEmpty ? letters : ChatNames.head(letters) ?? letters
                 guard !mine.has(letters) || ChatNumbers.days.contains(letters), ChatFolded.year(letters).map({ abs($0 - year) > 1 }) ?? true,
-                      !old.contains(letters) || !here.insert(letters).inserted else { continue }
-                known.insert(letters)
+                      !old.contains(sign) || !here.insert(sign).inserted else { continue }
+                known.insert(sign)
                 // Not those that the file or the older question speaks of
                 if let isRare = ChatNumbers.isRare(letters) { if !texts.contains(where: { $0.holds(letters) }) { if isRare { rare += 1 } else { usual += 1 } }; continue }
                 all += digits.isEmpty ? ChatNumbers.told(letters) : min(digits.count, 2)
@@ -562,19 +568,17 @@ private struct ChatKnown {
     }
 }
 
-/// Names of things that are no secret from the search service: what an older question compares, typed while the web was on, and what was sent before. Also in
-/// another spelling: "ohmyvo" and "oh-my-vo", "q7codes", "q7 code" and "q7.codes".
+/// Names of things that are no secret from the search service, because they were sent before. Also in another spelling: "ohmyvo" and "oh-my-vo", "q7codes", "q7 code"
+/// and "q7.codes". What the owner only wrote is no such name, whatever the question looks like: "compare maribel and tomas".
 private struct ChatNames {
     /// These words of a text are such a name together.
-    struct Place { let words: Range<Int>, isSubject: Bool }
-    private var subjects: Set<[UInt8]> = []                     // compared by the owner
+    struct Place { let words: Range<Int> }
     private var sent: Set<[UInt8]> = [], split: Set<[UInt8]> = []       // the words of the searches, and up to four of them side by side in one piece
     private var typed: [ChatFolded] = []
 
     init() {}
-    init(asks: [String], sent all: [String]) {
-        typed = asks.map { ChatFolded($0) }
-        for (text, whole) in zip(asks, typed) where !ChatNames.isPersonal(whole) { for line in ChatNames.lines(text) { addSubjects(ChatFolded(line)) } }
+    init(sent all: [String], typed: [String]) {
+        self.typed = typed.map { ChatFolded($0) }
         for text in all.map({ ChatFolded($0) }) {
             for i in text.words.indices {
                 ChatNames.forEach(from: i, in: text) { words, letters in
@@ -590,37 +594,35 @@ private struct ChatNames {
     /// Where such names stand in this text. One word can be in several of them.
     func places(in text: ChatFolded) -> [Place] {
         var out: [Place] = []
-        for i in text.words.indices where !(subjects.isEmpty && sent.isEmpty) {
+        for i in text.words.indices where !sent.isEmpty {
             ChatNames.forEach(from: i, in: text) { words, letters in
                 // A plain word that was sent as it stands here is known anyway (`ChatKnown.has`).
-                let isSubject = ChatNames.has(letters, subjects), isOne = words.count == 1, hasDigit = letters.contains(where: ChatFolded.isDigit)
-                let isSent = isOne && ChatNames.has(letters, split) || (!isOne || hasDigit) && ChatNames.has(letters, sent)
-                if isSubject || isSent { out.append(Place(words: words, isSubject: isSubject)) }
+                let isOne = words.count == 1, hasDigit = letters.contains(where: ChatFolded.isDigit)
+                if isOne && ChatNames.has(letters, split) || (!isOne || hasDigit) && ChatNames.has(letters, sent) { out.append(Place(words: words)) }
             }
         }
         return out
     }
 
-    /// A text without such names, and the names. Everyday words and "wifi:" stay in it: they tell what the words beside them are. So do the numbers of a name
-    /// that was only sent.
+    /// A text in which such names are marked, and the names. They stay in it, because they tell what the words beside them are: a family, a street.
     func taken(out text: ChatFolded) -> (rest: ChatFolded, names: [[UInt8]]) {
-        var words = Set<Int>(), numbers = Set<Int>(), out: [[UInt8]] = []
+        var words = Set<Int>(), parts = Set<Int>(), out: [[UInt8]] = []
         for place in places(in: text) {
+            parts.formUnion(place.words)
             out.append(place.words.flatMap { text.letters[text.words[$0].place] })
             for i in place.words {
                 let letters = Array(text.letters[text.words[i].place])
                 if !ChatCommonWords.has(letters), !ChatSecrets.isLabel(letters) { words.insert(i) }
-                if place.isSubject { numbers.insert(i) }
             }
         }
-        return (words.isEmpty && numbers.isEmpty ? text : text.without(words, numbers: numbers), out)
+        return (parts.isEmpty ? text : text.opened(words, parts), out)
     }
 
     /// "q7.codes", and nothing in front of it or behind it. The owner has typed these letters: no page can choose where the search leads.
     func isSite(_ part: String) -> Bool {
         guard part.range(of: #"^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+){1,2}$"#, options: .regularExpression) != nil else { return false }
         let letters = ChatFolded(part).letters
-        return ChatNames.has(letters, subjects) || (ChatNames.has(letters, sent) || ChatNames.has(letters, split)) && typed.contains { $0.holds(letters) }
+        return (ChatNames.has(letters, sent) || ChatNames.has(letters, split)) && typed.contains { $0.holds(letters) }
     }
 
     /// Also with an "s" more or less.
@@ -645,86 +647,6 @@ private struct ChatNames {
               !letters[...last].allSatisfy(ChatFolded.isDigit) else { return nil }
         return Array(letters[...last])
     }
-
-    // MARK: - What a question compares
-
-    private static func set(_ words: String) -> Set<[UInt8]> { Set(words.split(separator: " ").map { Array($0.utf8) }) }
-    private static let compare = set("compare comparing comparison difference differences vergleiche vergleich vergleichen unterschied ikumpara "
-        + "ihambing pagkakaiba compara comparar diferencia")
-    private static let against = set("vs versus")
-    private static let links = set("and or with to und oder mit at o sa y con"), skipped = set("the a an of between den dem der die das zwischen ang ng ni entre el la")
-    /// Here a name ends, or none begins.
-    private static let ends = set("in on at by from for is are was be do does did can could should would will which what whats when where why how that this it its if so but because since while please now then than more most best better good "
-        + "hey hi ok about into only just all some any tell give ask let fur im ist sind para na del los las en")
-    /// The question speaks of somebody, or of what is nobody's business. Then nothing in it is a public name, whatever it compares.
-    private static let people = set("i im ive id ill my mine myself we us our ours he him his she her hers they them their theirs who whom whose somebody someone anybody people person family brother sister mother father mom mum mama dad papa son "
-        + "daughter wife husband partner girlfriend boyfriend fiance fiancee friend friends cousin uncle aunt grandma grandpa grandmother grandfather nephew niece child children kid kids baby boss colleague coworker employee neighbor neighbour "
-        + "tenant landlord landlady client customer patient doctor teacher lawyer dr mr mrs ms miss prof atty engr sir madam herr herrn frau "
-        + "has had have wants want needs need likes lives live living lived works worked earns earn earned gets got owes owe owed pays paid takes took says said told thinks died dead born married divorced divorce pregnant sick disease illness "
-        + "diagnosis medicine medication symptoms salary salaries wage wages income payslip debt debts loan loans address password passwords passwort passcode pin account username login "
-        + "ich mein meine meinen meinem meiner wir unser unsere er sie ihr ihre sein seine bruder schwester mutter vater sohn tochter mann freund freundin hat hatte wohnt arbeitet verdient gehalt schulden krank adresse "
-        + "ako ko akin kami namin natin siya niya kanya sila nila kapatid anak asawa nanay tatay kuya ate si kay sina nina sweldo utang sakit nakatira yo mi mis su sus hermano hermana hijo hija madre padre esposa esposo tiene vive gana")
-
-    private static func lines(_ text: String) -> [String] {
-        text.replacingOccurrences(of: #"[.?!;:]+(\s|$)"#, with: "\n", options: .regularExpression).split(whereSeparator: \.isNewline).map(String.init)
-    }
-
-    /// "my", "salary", "anna's", but not "what's" and the "my" of "oh my vo"
-    private static func isPersonal(_ text: ChatFolded) -> Bool {
-        let all = text.words.map { Array(text.letters[$0.place]) }
-        return all.indices.contains { i in
-            text.words[i].isWide || text.words[i].tail == 1 && all[i].last == 115 && !ends.contains(Array(all[i].dropLast()))
-                || people.contains(all[i]) && !(i > 0 && all[i] == Array("my".utf8) && all[i - 1] == Array("oh".utf8))
-        }
-    }
-
-    /// "compare ohmyvo and q7 codes", "ohmyvo vs q7 codes for a big project". Only what stands right there: who is ill, where somebody lives and what somebody
-    /// earns can stand in the same question, and nobody types all the commas.
-    private mutating func addSubjects(_ line: ChatFolded) {
-        let all = line.words.map { Array(line.letters[$0.place]) }
-        let others = [ChatNames.ends, ChatNames.links, ChatNames.compare, ChatNames.against, ChatNames.skipped]
-        func isPart(_ i: Int) -> Bool { all.indices.contains(i) && !others.contains { $0.contains(all[i]) } }
-        func isJoined(_ i: Int) -> Bool { all.indices.contains(i) && (line.words[i].isGlued || line.words[i].isBeside) }
-        /// One word that is not an everyday one, then everyday words or a short sign: "ohmyvo", "q7 codes", "zorblax s8 pro". Nil: two such words, "rodrigo salvatierra"
-        /// and "q7codes leo". Nobody here knows what that is.
-        func names(_ words: Range<Int>) -> Set<[UInt8]>? {
-            for i in words {
-                let digits = all[i].filter(ChatFolded.isDigit).count, isSign = digits > 0 && all[i].count - digits < 3
-                if digits > 3 || i > words.lowerBound && !isSign && !ChatCommonWords.has(all[i]) { return nil }
-            }
-            guard let first = words.first, !ChatCommonWords.has(all[first]) else { return [] }
-            return Set([words.flatMap { all[$0] }] + words.filter { all[$0].contains(where: ChatFolded.isDigit) }.flatMap { [all[$0], ChatNames.head(all[$0]) ?? all[$0]] })
-        }
-        /// Up to four words from here on
-        func behind(_ from: Int) -> (end: Int, names: Set<[UInt8]>) {
-            var end = from, out: Set<[UInt8]> = []
-            while end - from < 4, isPart(end), end == from || isJoined(end), !all[end].allSatisfy(ChatFolded.isDigit) {
-                guard let more = names(from..<(end + 1)) else { return (end, []) }
-                out.formUnion(more)
-                end += 1
-            }
-            return (end, out)
-        }
-        func start(_ i: Int) -> Int { all[i...].firstIndex { !ChatNames.skipped.contains($0) } ?? all.count }
-        for (i, word) in all.enumerated() where i + 1 < all.count {
-            if ChatNames.against.contains(word) {
-                var front: Set<[UInt8]> = [], from = i
-                while i - from < 4, isPart(from - 1), isJoined(from), !all[from - 1].allSatisfy(ChatFolded.isDigit) {
-                    from -= 1
-                    guard let more = names(from..<i) else { front = []; break }
-                    front.formUnion(more)
-                }
-                let back = behind(start(i + 1))
-                if from < i, back.end > start(i + 1) { subjects.formUnion(front.union(back.names)) }
-            } else if ChatNames.compare.contains(word) {
-                // Two things, not three: "… and q7codes and leo"
-                let one = behind(start(i + 1))
-                guard one.end > start(i + 1), one.end + 1 < all.count, isJoined(one.end), ChatNames.links.contains(all[one.end]) else { continue }
-                let two = behind(start(one.end + 1))
-                if two.end > start(one.end + 1) { subjects.formUnion(one.names.union(two.names)) }
-            }
-        }
-    }
 }
 
 /// What must not go out: the uncommon words and the numbers of the private texts. Built once for a search, so that ten long files take no longer than reading them.
@@ -748,6 +670,8 @@ private struct ChatSecrets {
     private static let sure = Set("mr mrs atty engr".split(separator: " ").map { hash($0.utf8) })
     /// Families, as in "Maria Go" and "Bob Ng". At the beginning of a sentence the same words are no name.
     private static let short = Set("an co do go ng no oh so".split(separator: " ").map { hash($0.utf8) })
+    /// Names of people too, but behind the name of a thing they ask about it: "zorblax price"
+    private static let offers = Set("best brand cable case charger cloud deal deals drive fast free good high key keys later low main max means page power price quick reader".split(separator: " ").map { hash($0.utf8) })
     /// How things look in a picture: "long dark green leaves"
     private static let looks = Set("small big little long short high light dark white black brown green gray grey blue red gold silver kitchen wall".split(separator: " ").map { Array($0.utf8) })
     /// Everyday words behind these are a secret themselves: "wifi: purple kettle", and the twelve words of a wallet.
@@ -796,9 +720,9 @@ private struct ChatSecrets {
                 if kind.isEmpty {
                     kind = Kind(Array(letters), word, hash)
                     known[hash] = kind
-                    // "acecia" is near "acacia", also if that one may go out itself.
-                    if kind.contains(.uncommon) || kind.contains(.double), !free.has(Array(letters)) { add(Array(letters), hash) }
                 }
+                // "acecia" is near "acacia", also if that one may go out itself.
+                if !kind.isDisjoint(with: [.uncommon, .double]), !word.isOpen, !words.contains(hash), !free.has(Array(letters)) { add(Array(letters), hash) }
                 // "Umali, Joy", as every form has it, but not "Rosewood Court, Jersey City"
                 if word.isListed, word.capital, last.word.capital, kind.contains(.double), last.kind.contains(.name),
                    at + 1 == text.words.count || !text.words[at + 1].isBeside || text.words[at + 1].isNewLine || !text.words[at + 1].capital { named.insert(hash) }
@@ -806,7 +730,9 @@ private struct ChatSecrets {
                     let isName = word.capital && last.word.capital && word.isLoud == last.word.isLoud && !word.isNewLine
                         && !last.kind.isDisjoint(with: [.name, .double]) && (!kind.isDisjoint(with: [.name, .double]) || ChatSecrets.short.contains(hash))
                     let isTitled = last.kind.contains(.title) && (kind.contains(.double) || word.capital && !last.word.isLoud && !kind.contains(.title) || ChatSecrets.sure.contains(last.hash))
-                    if isName || isTitled, !kind.contains(.uncommon), named.insert(hash).inserted, !kind.contains(.double), !free.has(Array(letters)) { add(Array(letters), hash) }     // "Mr. Wombat"
+                    // "we live in dasmarinas hill now", when only "dasmarinas" was sent. Many write everything in small letters.
+                    let isBehind = !word.isNewLine && !word.isPart && kind.contains(.double) && last.kind.contains(.uncommon) && (last.word.isOpen || free.has(Array(text.letters[last.word.place]))) && !ChatSecrets.offers.contains(hash)
+                    if isName || isTitled || isBehind, !kind.contains(.uncommon), named.insert(hash).inserted, !kind.contains(.double), !free.has(Array(letters)) { add(Array(letters), hash) }     // "Mr. Wombat"
                     if isName, !last.kind.contains(.uncommon) { named.insert(last.hash) }
                 }
                 // "Grace,Hill", "Grace P. Hill", and up to three words away: "First name: Grace, last name: Hill"
@@ -1203,6 +1129,8 @@ struct ChatFolded {
         var isNewLine = false
         var isListed = false                // only a comma since then: "Hill, Grace"
         var tail = 0                        // letters behind an apostrophe
+        var isOpen = false                  // of a name that was sent before
+        var isPart = false                  // the same, also for an everyday word: "my" of "oh-my-vo"
     }
     private struct Number {
         var place: Range<Int>
@@ -1291,12 +1219,11 @@ struct ChatFolded {
         self.init(String(out))
     }
 
-    /// The same text without these words, and without the numbers in those.
-    fileprivate func without(_ places: Set<Int>, numbers silent: Set<Int>) -> ChatFolded {
+    /// The same text with these words marked.
+    fileprivate func opened(_ places: Set<Int>, _ parts: Set<Int>) -> ChatFolded {
         var out = self
-        let silent = silent.map { words[$0].place }
-        out.words = words.indices.filter { !places.contains($0) }.map { words[$0] }
-        out.numbers = numbers.filter { number in !silent.contains { $0.contains(number.place.lowerBound) } }
+        for i in places { out.words[i].isOpen = true }
+        for i in parts { out.words[i].isPart = true }
         return out
     }
 

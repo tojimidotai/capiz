@@ -38,6 +38,10 @@ import Foundation
     check(page?.read == true && page?.cut == true && page?.title == "The title" && page?.site == "a.example" && page?.url == "https://www.a.example/final", "a page that was opened")
     same(store.webText(1, chat: talk), String(repeating: "a", count: ChatLimit.webText - 1), "cut, never through a letter")
     same(store.add([source("https://a.example/1"), source("https://www.a.example/final")], chat: talk).map(\.n), [1, 1], "the address before the redirect too")
+    same(store.addresses(1, chat: talk).sorted(), ["https://a.example/1", "https://www.a.example/final"], "both addresses of a source are known"); same(store.addresses(99, chat: talk), [], "none of a source that isn't there")
+    var dated = source("https://b.example/"); dated.day = "2026-11-03"
+    _ = store.add([dated], chat: talk); same(store.sources(talk)[1].day, "2026-11-03", "a day that is heard later")
+    dated.day = "2025-01-01"; _ = store.add([dated], chat: talk); same(store.sources(talk)[1].day, "2026-11-03", "the first one stays")
     check(store.saveWebPage(ChatPage(url: "https://b.example/", title: "", text: "short"), n: 2, chat: talk)?.cut == nil && store.sources(talk)[1].title == "T", "not cut")
     check(store.saveWebPage(ChatPage(url: "", title: "", text: ""), n: 9, chat: talk) == nil && store.webText(9, chat: talk) == nil && store.webText(3, chat: talk) == nil, "no such page")
     pagePictures(store, talk)

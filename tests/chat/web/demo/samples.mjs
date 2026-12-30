@@ -183,6 +183,10 @@ export const SCENES = {
   },
   // The free search gave nothing, and nobody has a key.
   'search-none': () => lease([{ ask: RESEARCH.ask, answer: REPLIES.plain, steps: [{ id: 's-1', kind: 'search', words: 'Acorn Notes', state: 'failed', error: 'web_busy' }, { id: 's-2', kind: 'search', words: 'Birch Notes', state: 'done', found: [] }] }], { files: [], title: 'Two programs for notes', web: true }),
+  // One search looked on one site only, and the next one does so now, with the same words.
+  'search-site': () => lease([{ ask: 'What do people say about Acorn Notes?', answer: '', sources: [1, 2, 3], steps: [{ id: 's-1', kind: 'search', words: 'Acorn Notes', site: 'reddit.com', state: 'done', found: [1, 2, 3] }, { id: 's-2', kind: 'search', words: 'Acorn Notes', site: 'news.ycombinator.com', state: 'running' }] }], { files: [], title: 'A program for notes', web: true, sources: RESEARCH.sources().slice(0, 3).map((source) => ({ ...source, read: false })), ...running(1, 'searching', { research: true }) }),
+  // The marks have three digits, so with 999 sources no search is sent any more.
+  'search-full': () => lease([{ ask: RESEARCH.ask, answer: REPLIES.plain }], { files: [], title: 'Two programs for notes', web: true, sources: Array.from({ length: 25 }, (_, i) => RESEARCH.sources(1 + i * 40)).flat().slice(0, 999) }),
   // None went out, and the model answered with what it knows.
   'refusal-all': () => lease([costs, { ask: 'Is that deposit allowed?', answer: REPLIES.plain, steps: ['deposit $7,350 118 Example Street', 'anna@mail.example deposit'].map((words, i) => ({ id: `s-${i}`, kind: 'search', words, state: 'refused' })) }], { web: true }),
   // ---------- what an answer can hold ----------
@@ -287,6 +291,7 @@ export const SCENES = {
   'window-pictures': () => ({ ...SCENES.pictures(), window: true }),
   'window-rich': () => ({ ...SCENES.rich(), window: true }),
   'window-researching': () => ({ ...SCENES.researching(), window: true }),
+  'window-search-full': () => ({ ...SCENES['search-full'](), window: true }),
   'window-search-none': () => ({ ...SCENES['search-none'](), window: true }),
   'window-refusal': () => ({ ...SCENES['refusal-all'](), window: true }),
   'window-temporary': () => ({ ...SCENES.temporary(), window: true }),

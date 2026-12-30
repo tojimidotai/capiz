@@ -60,6 +60,10 @@ export function dayOf({ day }, fmt) {
   const at = /^\d{4}-\d\d-\d\d$/.test(day ?? '') ? Date.parse(`${day}T00:00:00Z`) : NaN;
   return Number.isNaN(at) ? '' : fmt.dateTime(at, { style: 'date', timeZone: 'UTC' });
 }
+/** The only sites that a search can be meant for (`step.site`). Anything else in its place is dropped. */
+const SITES = ['reddit.com', 'x.com', 'github.com', 'news.ycombinator.com', 'stackoverflow.com'];
+/** "on x.com": stands behind the words of a search that looked on this one site only, or ''. */
+export const onSite = (t, { site }) => (SITES.includes(site) ? t('talkOnSite', { site }) : '');
 /** Motion is only for people who want it. */
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('hs-reduced-motion');
 /** Keeps an element in the document only while there is something in it to see. */

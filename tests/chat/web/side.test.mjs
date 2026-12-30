@@ -562,11 +562,11 @@ describe('the menus', { skip, concurrency: 4 }, () => {
     assert.match(seen.short, /^Web search\s*Free search\s*Set up$/);
     assert.deepEqual([seen.field, seen.buttons], [['password', 'new-password', true], ['Save', false, 'Remove', true]]);
     assert.match(seen.free, /free search/);
-    assert.match(seen.where, /the search words go to Tavily.+1,000 searches a month are free at tavily\.com\./);
+    assert.match(seen.where, /the search words go to Tavily.+If Tavily fails, the same words go to the free search too\. A search on Reddit goes to both.+1,000 searches a month are free at tavily\.com\./);
     assert.ok(seen.empty.startsWith('Please enter the key.'));
     assert.deepEqual([seen.enter, seen.refused], [[true, 0], ['The search service does not accept your key. Until you enter another one, Capiz uses the free search.', 'example-key-0000']]);
     assert.deepEqual([seen.gone, seen.saved, seen.left, seen.remove], ['', 'Capiz searches with Tavily and your key.', false, false]);
-    assert.match(seen.used, /used up/);
+    assert.match(seen.used, /used up.+tries your key again in a few hours at the earliest\.$/);
     assert.deepEqual([seen.removed, seen.calls], [[seen.free, true, true], [['search.key', { key: 'example-key-0000' }], ['search.key', { key: null }]]]);
   });
 
@@ -577,7 +577,7 @@ describe('the menus', { skip, concurrency: 4 }, () => {
       await go('menus', { menu: 'model', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus')), Boolean($('.hs-lc-menus-web'))); views.menus.hide(); await settle();
       await go('menus', { menu: 'search', at: model }); await settle(); out.push(Boolean($('.hs-lc-menus-setup')));
       return out;`);
-    assert.deepEqual(seen, ['Tavily', 'Key not accepted', 'Used up this month', true, false, false]);
+    assert.deepEqual(seen, ['Tavily', 'Key not accepted', 'Used up for now', true, false, false]);
   });
 
   test('without oMLX: what is missing, one step that helps, and back in Capiz it looks again by itself', async () => {

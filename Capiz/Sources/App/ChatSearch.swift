@@ -15,6 +15,9 @@ final class ChatTavily: ChatFinding {
     var onChange: ((ChatSearchKey) -> Void)?
     /// What the service said last about the key. Main thread only.
     private var error: ChatErrorCode?
+    /// Until then nobody asks it: the answer would be the same, and the words would be told for nothing. Main thread only.
+    private var rests = Date.distantPast
+    private static let restSeconds = 6.0 * 3_600
 
     /// `data` is the data folder of this copy of Capiz.
     init(data: URL, place: Place) {
@@ -46,14 +49,17 @@ final class ChatTavily: ChatFinding {
             CodeDisk.removeLeftover(keyFile)
             guard unlink(keyFile.path) == 0 || errno == ENOENT else { return false }
         }
-        error = nil
+        (error, rests) = (nil, .distantPast)
         if state != before { onChange?(state) }
         return true
     }
 
     /// The answer to a question with this key. If the owner has given another one since, it says nothing about that.
     @MainActor private func note(_ new: ChatErrorCode?, about used: String) {
-        guard error != new, key == used else { return }
+        guard key == used else { return }
+        // Most likely it is the same in an hour. But a new month begins sometime, and a refusal can come from something on the way.
+        rests = new == .web_key || new == .web_used ? Date().addingTimeInterval(ChatTavily.restSeconds) : .distantPast
+        guard error != new else { return }
         error = new
         onChange?(state)
     }
@@ -63,9 +69,10 @@ final class ChatTavily: ChatFinding {
     // MARK: - Searching
 
     /// No failure has a detail. What the service writes can hold the key, and the owner needs only the code.
-    func search(_ words: String) async -> Result<[ChatFound], ChatError> {
+    func search(_ words: String, site: ChatSite?) async -> Result<[ChatFound], ChatError> {
+        if let error = await resting() { return .failure(ChatError(error)) }
         // As in `ChatClient.search`: the caller has done this, and here is the last place before the words leave this Mac.
-        guard !words.isEmpty, words == ChatText.words(words), let key, !Task.isCancelled, let request = request(words, key) else { return .failure(ChatError(.web_none)) }
+        guard !words.isEmpty, words == ChatText.words(words), let key, !Task.isCancelled, let request = request(words, site, key) else { return .failure(ChatError(.web_none)) }
         // `local`: never through a proxy, which would learn that this Mac searches there, and with a certificate of its own also the words and the key.
         let answer = await CodeWeb.ask(request, seconds: ChatTavily.seconds, local: true, limit: ChatTavily.answerBytes)
         guard !Task.isCancelled else { return .failure(ChatError(.web_none)) }
@@ -85,14 +92,17 @@ final class ChatTavily: ChatFinding {
         }
     }
 
+    @MainActor private func resting() -> ChatErrorCode? { rests > Date() ? error : nil }
+
     private func refused(_ code: ChatErrorCode, _ key: String) async -> Result<[ChatFound], ChatError> {
         await note(code, about: key)
         return .failure(ChatError(code))
     }
 
-    private func request(_ words: String, _ key: String) -> URLRequest? {
-        let body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.found, "topic": "general", "include_published_date": true,
+    private func request(_ words: String, _ site: ChatSite?, _ key: String) -> URLRequest? {
+        var body: [String: Any] = ["query": words, "search_depth": "basic", "max_results": ChatLimit.found, "topic": "general", "include_published_date": true,
                                    "include_answer": false, "include_raw_content": false, "include_images": false, "auto_parameters": false]
+        if let site { body["include_domains"] = [site.rawValue] }
         guard let data = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys) else { return nil }
         var request = URLRequest(url: place.url)
         request.httpMethod = "POST"

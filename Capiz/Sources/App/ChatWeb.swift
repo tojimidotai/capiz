@@ -639,9 +639,16 @@ struct ChatWebAnswer {
 
     private mutating func finish() throws {
         guard !body.isEmpty else { throw ChatError(want == .page ? .page_empty : .page_none) }
-        guard want == .picture else { outcome = .page(readable(), kind); return }
+        guard want == .picture else { outcome = .page(type == "application/xhtml+xml" ? ChatWebAnswer.asXML(readable()) : readable(), kind); return }
         guard ChatWebAnswer.isPicture([UInt8](body.prefix(64))) else { throw ChatError(.page_kind) }
         outcome = .picture(body)
+    }
+
+    /// In such a page "<script/>" is a whole tag. Only the headers may have said what it is, and the reader does not see them.
+    private static func asXML(_ page: Data) -> Data {
+        let head = page.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0, rest = page.dropFirst(head)
+        guard rest.first == UInt8(ascii: "<"), !rest.starts(with: Data("<?xml".utf8)) else { return page }
+        return page.prefix(head) + Data("<?xml version=\"1.0\"?>".utf8) + rest
     }
 
     /// By its first bytes. What the server says about a picture counts for nothing. An SVG is none: it is a page that can have a program in it.

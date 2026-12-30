@@ -11,7 +11,7 @@
 // value (bad_request) and tells what belongs to one chat only to a view that has it open. A question plays a whole answer: starting,
 // reading, thinking, the web when it is on, writing. Words in the question change it:
 //   table · code · list · long · short · rich (sample/rich.md of the kit) · think · slowly · quiet · cut · length · nothing · error <code>
-//   with the web on also: search · open · picture (the answer shows pictures of the page) · private (the first words are not sent) ·
+//   with the web on, and with less than 999 sources, also: search (with x.com or another of the five sites: only there) · open · picture (the answer shows pictures of the page) · private (the first words are not sent) ·
 //   research (eight searches and fifteen pages, until "Answer now")
 // A temporary chat is an ordinary one here, but it goes away as in Capiz: when it is erased, or when nothing is in it and another chat is opened.
 // options: { window: chat } a small window · { slow: true } nothing but hello and open is answered · { fail: code } they are refused ·
@@ -24,6 +24,7 @@ import RICH from './rich.mjs';
 const ONLY_OPEN = ['path', 'message', 'text', 'think', 'file', 'refused', 'heard', 'level', 'sources', 'room', 'draft'];
 /** The pictures that every page has which is opened here. */
 const PICTURES = [{ k: 1, alt: 'The kitchen', w: 1200, h: 800 }, { k: 2, alt: '', w: 640, h: 960 }];
+const SITES = ['reddit.com', 'x.com', 'github.com', 'news.ycombinator.com', 'stackoverflow.com'];
 const SHOWN = '\n\n[w1 i1]\n\nThe other picture shows the same room in the evening [w1 i2].';
 const DOT = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mM8c+bMfwAGiAL+M0B1NwAAAABJRU5ErkJggg==';
 /** A room with a window, in the size that the source names; only a grey dot in a test without a page. */
@@ -148,7 +149,8 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     const total = 17200;
     for (const done of [2048, 9000, total]) { live('reading', { read: { done, total } }); await beat(); }
     if (words.includes('quiet')) { live('reading', { quiet: true }); await beat(6); }
-    const { thinking, web } = talk(id).chat;
+    const { thinking } = talk(id).chat;
+    const web = talk(id).chat.web && talk(id).sources.length < 999;
     if (thinking !== 'off') {
       live('thinking');
       await pieces('think', words.includes('think') ? REPLIES.thinking.repeat(12) : REPLIES.thinking);
@@ -195,7 +197,8 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     const step = (entry) => { const at = steps.findIndex((old) => old.id === entry.id); if (at < 0) steps.push(entry); else steps[at] = entry; message({ steps: copy(steps) }); };
     // "only private words": the model gives up, and answers without the web.
     if (words.includes('private')) { step({ id: nextId('s'), kind: 'search', words: 'deposit dispute anna@mail.example', state: 'refused' }); live('starting'); await beat(2); if (words.includes('only private')) return REPLIES.plain; }
-    const search = { id: nextId('s'), kind: 'search', words: SEARCH.words };
+    const site = SITES.find((one) => words.split(/\s+/).includes(one));
+    const search = { id: nextId('s'), kind: 'search', words: SEARCH.words, ...(site ? { site } : {}) };
     step({ ...search, state: 'running' });
     live('searching');
     await beat(3);
@@ -220,7 +223,9 @@ export function createMockBridge(world, { window = '', slow = false, fail = '', 
     if (phase === 'idle') return false;
     const play = plays.get(id);
     if (play) { play.over = true; plays.delete(id); }
-    if (message) say({ t: 'message', chat: id, message: { ...shown(talk(id), node(talk(id), message)), end: 'stopped', ms: 4200 } });
+    // A search that was under way has no error then: nothing went wrong, it was only ended.
+    const ended = (step) => (step.state !== 'running' ? step : { ...step, state: 'failed', ...(step.kind === 'page' ? { error: 'page_none' } : {}) });
+    if (message) { const known = shown(talk(id), node(talk(id), message)); say({ t: 'message', chat: id, message: { ...known, steps: known.steps.map(ended), end: 'stopped', ms: 4200 } }); }
     say({ t: 'live', live: resting(id) });
     return true;
   }

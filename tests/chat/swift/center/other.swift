@@ -153,8 +153,8 @@ private func engine(loaded: Bool = false, _ context: Int = 4_096, _ more: [CodeM
     let ids = await w.say(chat, "And in short?")
     same(w.answer(ids.answer, chat).end, .done, "it goes on"); same(w.asker.bodies.last?.keys.sorted(), known, "without tools")
     let sent = (w.asker.bodies.last?["messages"] as? [[String: Any]] ?? []).compactMap { $0["content"] as? String }
-    check(sent.last?.contains("Sources so far: w1 one.example, w2 two.example. Web search is off.") == true, "what it is told: \(sent.last ?? "")"); check(sent.contains("One month [w1]."), "the old answer is there")
-    same(w.answer(ids.answer, chat).sources, [1, 2], "the marks are still true"); same(w.store.sources(chat).count, 2, "the sources stay"); same(w.asker.words.count, before, "nothing is searched")
+    check(sent.last?.contains("Sources so far: w1 one.example. Web search is off.") == true, "what it is told: \(sent.last ?? "")"); check(sent.contains("One month [w1]."), "the old answer is there")
+    same(w.answer(ids.answer, chat).sources, [1], "the mark in the old answer is still true"); same(w.store.sources(chat).count, 2, "the sources stay"); same(w.asker.words.count, before, "nothing is searched")
     w.equal(chat, "old sources")
     // The owner goes back to oMLX. The last look was at the other one, and it has a model of the same name.
     w.omlx.next = CodeOmlx(state: .ready, port: 8_123, models: [FakeOmlx.model(llama)])

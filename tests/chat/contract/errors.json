@@ -32,7 +32,7 @@
   {"code": "web_setup", "text": "The web search in oMLX is not set up. You can do that in the oMLX app.", "button": "Open oMLX", "do": "chat.omlx.open", "details": false},
   {"code": "web_full", "text": "oMLX is set to open web pages by itself. Capiz can't check those, so web search is off here until oMLX is set to “snippet”.", "button": "Open oMLX", "do": "chat.omlx.open", "details": false},
   {"code": "web_key", "text": "The search service does not accept your key. Until you enter another one, Capiz uses the free search.", "button": "Try again", "do": "chat.again", "details": false},
-  {"code": "web_used", "text": "The searches of this month are used up. Until the next month, Capiz uses the free search.", "button": "Try again", "do": "chat.again", "details": false},
+  {"code": "web_used", "text": "The searches with your key are used up. Capiz uses the free search and tries your key again in a few hours at the earliest.", "button": "Try again", "do": "chat.again", "details": false},
   {"code": "page_private", "text": "This address belongs to this Mac or your home network. Capiz does not open it for the model.", "button": null, "do": null, "details": false},
   {"code": "page_none", "text": "This page could not be opened.", "button": "Open in browser", "do": "chat.link", "details": false},
   {"code": "page_kind", "text": "This page is not text, so the model can't read it.", "button": "Open in browser", "do": "chat.link", "details": false},

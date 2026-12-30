@@ -89,7 +89,7 @@ export default {
   button_web_full: 'Open oMLX',
   error_web_key: 'The search service does not accept your key. Until you enter another one, Capiz uses the free search.',
   button_web_key: 'Try again',
-  error_web_used: 'The searches of this month are used up. Until the next month, Capiz uses the free search.',
+  error_web_used: 'The searches with your key are used up. Capiz uses the free search and tries your key again in a few hours at the earliest.',
   button_web_used: 'Try again',
   error_page_private: 'This address belongs to this Mac or your home network. Capiz does not open it for the model.',
   error_page_none: 'This page could not be opened.',

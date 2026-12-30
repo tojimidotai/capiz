@@ -22,7 +22,7 @@ import Foundation
     }
     var replies: [String] { (w.asker.bodies.last?["messages"] as? [[String: Any]] ?? []).filter { $0["role"] as? String == "tool" }.compactMap { $0["content"] as? String } }
     var answer: ChatMessage { w.answer(last, chat) }
-    var isLast: Bool { w.asker.bodies.last?["tool_choice"] as? String == "none" }
+    var isLast: Bool { w.isOver }
 }
 private func searches(_ count: Int, from: Int = 0) -> [ChatCall] { subjects[from..<from + count].enumerated().map { search("\($1) rules", "s\(from + $0)") } }
 private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { openPage($0, "p\($0)") } }
@@ -33,7 +33,8 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     let a = await Study(), most = ChatLimit.searches, pagesMost = ChatLimit.opened
     var told = await a.plays([searches(most + 3), pages(1...pagesMost), pages(pagesMost + 1...pagesMost + 1)])
     same(a.w.asker.words.count, most, "searches"); same(Array(told[most..<most + 3]), Array(repeating: miss(.searches, most), count: 3), "those that are too many")
-    same(a.w.web.asked.count, pagesMost, "every page"); same(a.answer.end, .error, "both are used up: after that it may only write"); check(a.isLast, "and hears so")
+    same(a.w.web.asked.count, pagesMost, "every page"); check(told[most + 3 + pagesMost - 1].hasSuffix("\n" + last(.limit)), "both are used up, and that stands behind the last page")
+    same(told.last, last(.limit), "it calls all the same, and hears it once more"); check(a.w.isForbidden, "then it can't"); same(a.answer.end, .done, "so it answers")
     // The other way round: no pages left, but searches.
     let b = await Study()
     told = await b.plays([searches(2), pages(1...pagesMost + 1), searches(1, from: 2)])
@@ -42,7 +43,7 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     // A model that does not listen: three rounds in a row for what is used up.
     let c = await Study()
     await c.plays([searches(most)] + (0..<5).map { [search("\(subjects[most + $0]) rules")] })
-    same(c.w.asker.bodies.count, 5, "after three of them comes the last request"); check(c.isLast, "without calls"); same(c.w.asker.words.count, most, "nothing more was sent")
+    same(c.w.asker.bodies.count, 6, "after three of them it hears that it must answer, and then it can't call"); check(c.w.isForbidden, "without calls"); same(c.w.asker.words.count, most, "nothing more was sent")
     let d = await Study()
     let far = { (i: Int) in [search("\(subjects[most + i]) rules")] }
     await d.plays([searches(most), far(0), far(1), pages(1...1), far(2), far(3), pages(2...2)])
@@ -87,11 +88,11 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     let told = await s.plays(searches(most.0).map { [$0] } + pages(1...most.1).map { [$0] })
     let size = told.reduce(0) { $0 + ChatRequest.tokens($1) }
     print("  everything that one answer may do: \(size) tokens of \(ChatLimit.context), \(s.w.asker.bodies.count) requests")
-    same([s.w.asker.words.count, s.w.web.asked.count], [min(most.0, ChatLimit.rounds), min(most.1, ChatLimit.rounds - most.0)], "one call in each round: the rounds are the limit"); check(told.allSatisfy { !$0.contains("Limit reached") }, "there is room for all")
+    same([s.w.asker.words.count, s.w.web.asked.count], [min(most.0, ChatLimit.rounds), min(most.1, ChatLimit.rounds - most.0)], "one call in each round: the rounds are the limit"); check(told.dropLast().allSatisfy { !$0.contains("Limit reached") }, "there is room for all")
     let t = await Study(lists: (0..<most.0).map { list in (1...10).map { ChatFound(url: "https://site\(list * 10 + $0).example/a", title: line, snippet: line, day: "2026-11-03") } })
     for n in 1...most.1 { let url = "https://site\(n).example/a"; t.w.web.pages[url] = .success(ChatPage(url: url, title: line, text: String(repeating: line, count: 40))) }
     let all = await t.plays([searches(most.0), pages(1...most.1)]), sum = all.reduce(0) { $0 + ChatRequest.tokens($1) }
-    print("  two rounds with all of it: \(sum) tokens"); same([t.w.asker.words.count, t.w.web.asked.count], [most.0, most.1], "everything is used"); check(all.allSatisfy { !$0.contains("Limit reached") }, "and has room")
+    print("  two rounds with all of it: \(sum) tokens"); same([t.w.asker.words.count, t.w.web.asked.count], [most.0, most.1], "everything is used"); check(all.dropLast().allSatisfy { !$0.contains("Limit reached") }, "and has room")
     check(sum + 2_000 < ChatLimit.context - ChatLimit.leastAnswer - ChatLimit.spareTokens, "the answer has its room"); same(all.last?.contains(String(repeating: "word ", count: ChatLimit.webText / 5)), true, "the last page is as long as the store keeps it")
 }
 
@@ -107,8 +108,8 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     _ = await w.send(s.chat, "and which one is newer?"); await until { w.asker.isOpen }
     guard let run = w.center.runs[s.chat] else { return check(false, "nothing runs") }
     let wall = w.center.wall(run)
-    same(wall.asks, ["compare zorblax and quindle"], "typed by himself while the web was on, nothing else"); same(wall.talk.count, 4, "all older questions are still private"); check(wall.talk[0] == wall.asks[0] && wall.talk[3].contains("wombat"), "in their order")
-    check(wall.asked.hasPrefix("and which one is newer?") && !wall.asks.contains { $0.contains("newer") }, "the question of now stands alone")
+    same(wall.talk.count, 4, "all older questions are still private"); check(wall.talk[0] == "compare zorblax and quindle" && wall.talk[3].contains("wombat"), "in their order")
+    check(wall.asked.hasPrefix("and which one is newer?") && !wall.talk.contains { $0.contains("newer") }, "the question of now stands alone")
     same(Array(wall.gone.prefix(2)), ["zorblax editor", "quindle editor"], "what left this Mac, also if it found nothing or failed"); check(!(wall.gone + wall.tried).contains { $0.contains("anna") }, "what was held back is not among it"); check(wall.files.contains { $0.contains("meeting") }, "the pasted text")
     _ = w.center.stop(s.chat)
 }
@@ -190,7 +191,10 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     b.w.equal(b.chat, "pressed"); same(b.w.asker.bodies.count, 2, "it waits for the next piece")
     b.w.asker.say(.thinking(" is there")); await b.w.idle(b.chat); await until { b.w.asker.stopped > closed }
     same(b.w.asker.stopped, closed + 1, "the connection is closed"); same(b.w.asker.bodies.count, 3, "one more request"); check(b.isLast, "without calls")
-    same(text(b.w.asker.bodies[1]["messages"] ?? ""), text(b.w.asker.bodies[2]["messages"] ?? ""), "with the same messages"); check(b.w.asker.bodies[2]["tools"] != nil, "the tools stay in it, so nothing is read again")
+    // Many models read a chat from the beginning when calls are forbidden: oMLX then leaves the tools out. So only the end is new.
+    let (was, now) = (b.w.asker.bodies[1]["messages"] as! [[String: Any]], b.w.asker.bodies[2]["messages"] as! [[String: Any]])
+    same(text(Array(was.dropLast())), text(Array(now.dropLast())), "with the same messages"); same(now.last?["content"] as? String, (was.last?["content"] as! String) + "\n" + last(.enough), "but the last one says that the owner waits")
+    check(b.w.asker.bodies[2]["tools"] != nil && !b.w.isForbidden, "the tools stay in it, so nothing is read again")
     same([b.w.answer(ids.answer, b.chat).text, b.w.answer(ids.answer, b.chat).end?.rawValue], ["Take the first one.", "done"], "the answer"); b.w.equal(b.chat, "answered")
 
     // While the next request is still being read
@@ -222,6 +226,15 @@ private func pages(_ numbers: ClosedRange<Int>) -> [ChatCall] { numbers.map { op
     check(d.isLast && !live(d), "the last request"); same(await press(d), false, "it answers already")
     d.w.asker.say(.thinking("Well")); d.w.asker.say(.text("So."), .end("stop")); d.w.asker.end(); await d.w.idle(d.chat)
     same(d.w.asker.bodies.count, ChatLimit.rounds + 1, "no request more")
+    // It calls again and again: refused once, then forbidden, then it is over. What it wrote stays.
+    for says in ["", "So far: yes."] {
+        let s = await Study(), again = FakeAsker.Turn.say((says.isEmpty ? [] : [.text(says)]) + [.calls([search("roof rules")]), .end("tool_calls")])
+        s.w.asker.turns = [look, .hold, again, again, again]
+        ids = await s.w.send(s.chat, "Look around"); await until { s.w.asker.isOpen }
+        _ = await press(s); s.w.asker.say(.thinking("Hm")); await s.w.idle(s.chat)
+        same(s.w.asker.bodies.count, 4, "two chances"); check(s.w.isForbidden, "the last one without calls"); same(s.w.asker.words.count, 1, "nothing is searched")
+        same(s.w.answer(ids.answer, s.chat).end, says.isEmpty ? .error : .done, "the end"); s.w.equal(s.chat, "it only calls")
+    }
 
     // An answer that goes on has no tools, although it has steps.
     let e = await Study()

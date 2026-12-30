@@ -104,8 +104,8 @@ private func wording() {
     talk.sources = [ChatSource(n: 3, url: "https://nyc.gov/a", site: "nyc.gov", title: "", snippet: "", by: .search), ChatSource(n: 4, url: "https://b.example/", site: "b.example", title: "", snippet: "", by: .search)]
     talk.say("See [w3].", sources: [3, 4, 9]); (talk.web, talk.webEver) = (false, true); talk.ask("And?")
     let off = talk.plan()
-    same(user(off), "(Friday, 25 December 2026. Sources so far: w3 nyc.gov, w4 b.example. Web search is off.)\nAnd?", "sources of the answer before, web off")
-    same([off.tools, off.calls], [true, false], "the tools stay, calls are forbidden"); same(off.sources, [3, 4], "their marks are still true")
+    same(user(off), "(Friday, 25 December 2026. Sources so far: w3 nyc.gov. Web search is off.)\nAnd?", "of the answer before only the source that it names, web off")
+    same([off.tools, off.calls], [true, false], "the tools stay, calls are forbidden"); same(off.sources, [3], "its mark is still true")
     check(talk.body().contains("\"tool_choice\":\"none\"") && talk.body().contains("\"tools\":["), "off: tools and none")
     talk.web = true
     check(!talk.body().contains("tool_choice") && talk.plan().calls, "on: the model may search")
@@ -172,7 +172,7 @@ private func strangers() {
         same(ChatRequest.miss(why, left: left), words + " Left: 7 searches, 1 page.", "\(why)"); same(ChatRequest.miss(why, left: ChatLeft(searches: 0, pages: 0)), words, "\(why), at the end")
     }
     same(ChatRequest.miss(.searches, left: ChatLeft(searches: 0, pages: 12)).suffix(28), " Left: 0 searches, 12 pages.", "only one of them is used up"); same(ChatRequest.miss(.nothing, left: ChatLeft(searches: 1, pages: 0)).suffix(25), " Left: 1 search, 0 pages.", "one search")
-    for (why, words) in [(ChatToolMiss.limit, "Limit reached. Answer with what you have."), (.enough, "The person wants the answer now. Answer with what you have, and say what you could not check.")] { same(ChatRequest.miss(why, left: left), words, "\(why): the end, whatever is left") }
+    for (why, words) in [(ChatToolMiss.limit, "Limit reached. Answer now with what you have."), (.enough, "The person wants the answer now. Answer with what you have, and say what you could not check.")] { same(ChatRequest.miss(why, left: left), words, "\(why): the end, whatever is left") }
     for why: ChatToolMiss in [.unknown, .arguments, .source] + ChatErrorCode.allCases.map({ .failed($0) }) { check(ChatRequest.miss(why, left: left).count > 40, "a reply for \(why)") }
     for code in [ChatErrorCode.web_none, .web_setup, .web_full, .web_key, .web_used, .web_busy] { check(ChatRequest.miss(.failed(code), left: left).contains("search"), "\(code) speaks about a search") }
 }
@@ -183,7 +183,7 @@ private func strangers() {
 private func systemText() {
     let (base, web) = (ChatRequest.tokens(ChatRequest.base), ChatRequest.tokens(ChatRequest.web))
     print("  the system text: \(base) tokens, with the web \(base + web)")
-    check(base <= 750 && web <= 680, "the system text has \(base) and \(web) tokens")
+    check(base <= 750 && web <= 760, "the system text has \(base) and \(web) tokens")
     check(!(ChatRequest.base + ChatRequest.web).contains { "\u{2014}\u{2013}".contains($0) }, "no dashes that the model would copy")
     // The examples must be ones that Capiz can draw and take out again.
     same(ChatPlain.text("<font color=\"green\">paid</font> <mark>marked</mark> <small>a side note</small>"), "paid marked a side note", "its tags"); check(ChatPlain.text(ChatRequest.base).contains("<svg viewBox"), "the drawing stays")
@@ -327,8 +327,11 @@ private func tools() {
     same(messages.suffix(4).map { $0["tool_call_id"] as? String }, ["c0", "c1", "c2", "c3"], "one reply for each")
     same((body["tools"] as! [[String: Any]]).map { ($0["function"] as! [String: Any])["name"] as! String }, ["web_search", "open_page"], "only these two tools")
     check(body["tool_choice"] == nil && messages[2]["reasoning_content"] == nil && messages[2]["content"] as? String == "Let me look. ", "what it said")
+    // For many models oMLX leaves the tools out when calls are forbidden, and reads everything again. So words say it first.
     round.last = true
-    check(talk.body([round]).contains("\"tool_choice\":\"none\""), "after the limit no more calls")
+    check(!talk.body([round]).contains("tool_choice"), "at the limit nothing changes but the last words")
+    round.closed = true
+    check(talk.body([round]).contains("\"tool_choice\":\"none\""), "if it calls all the same, it can't any more")
 }
 
 private func levels() {

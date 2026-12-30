@@ -52,7 +52,7 @@ import Foundation
     w.asker.turns = (1...ChatLimit.rounds + 3).map { FakeAsker.call(openPage(900 + $0)) }
     bodies = w.asker.bodies.count
     let endless = await w.say(chat, "Endless calls")
-    same(w.asker.bodies.count - bodies, ChatLimit.rounds + 1, "so many rounds and the last word"); same(w.asker.bodies.last?["tool_choice"] as? String, "none", "which forbids calls")
+    same(w.asker.bodies.count - bodies, ChatLimit.rounds + 2, "so many rounds, one that says so, and the last word"); check(w.isForbidden, "which forbids calls")
     same(w.answer(endless.answer, chat).error, .model_error, "it called again, without a text")
 
     // Errors of a page and of a search go to the model, the answer goes on
@@ -118,7 +118,7 @@ import Foundation
         var at = 0
         w.asker.turn = { body in
             at += 1
-            return body["tool_choice"] as? String == "none" || at > calls.count ? .say([.text("One month [w1]."), .end("stop")]) : calls[at - 1]
+            return w.isOver || at > calls.count ? .say([.text("One month [w1]."), .end("stop")]) : calls[at - 1]
         }
         let ids = await w.say(chat, "What does the law say?")
         w.asker.turn = nil
@@ -128,8 +128,7 @@ import Foundation
         w.asker.turns = []; w.equal(chat, what)
         print("  \(what): \(sizes) tokens of \(context), \(w.web.asked.count - asked) pages")
         guard long || counts else { continue }
-        same(w.asker.bodies.last?["tool_choice"] as? String, "none", "\(what): then no more calls")
-        if !long { check(replies().contains(last(.limit)), "\(what): the model hears why") }
+        check(w.isOver && !w.isForbidden, "\(what): then no more calls, and the model hears why")
         check(w.web.asked.count - asked < 4, "\(what): a page without room is not even fetched: \(w.web.asked.count - asked)")
     }
     // With room for it nothing is cut.
@@ -186,7 +185,7 @@ import Foundation
         await until(1) { w.center.runs[chat] == nil }
         check(w.center.runs[chat] == nil, "\(what): the answer does not wait for it"); same(cancelled, what == "its pictures" ? offers : 1, "\(what): it is stopped")
         same(w.answer(ids.answer, chat).end, .done, "\(what): and goes on without the web"); same(w.asker.words.count, before, "\(what): no other search")
-        if what != "its pictures" { same(w.asker.bodies.last?["tool_choice"] as? String, "none", "\(what): no more calls in this answer") }
+        if what != "its pictures" { check(w.isOver, "\(what): no more calls in this answer") }
         release = true; await seconds(0.05)
         same(w.web.looked.count, what == "its pictures" ? offers : 0, "\(what): no picture is asked for after that"); same(w.store.sources(chat)[1].pictures, nil, "\(what): and none is kept")
         same(w.answer(ids.answer, chat).steps?.first?.state, what == "its pictures" ? .done : .failed, "\(what): the step"); w.equal(chat, "the web went off during \(what)")

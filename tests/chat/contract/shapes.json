@@ -55,7 +55,7 @@
   ],
   "Step": [
     {"id": "s-1", "kind": "search", "words": "New York security deposit limit", "state": "done", "found": [3, 4, 5]},
-    {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "running"},
+    {"id": "s-1", "kind": "search", "words": "deposit limit", "site": "x.com", "state": "running"},
     {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "refused"},
     {"id": "s-1", "kind": "search", "words": "deposit limit", "state": "failed", "error": "web_busy"}
   ],

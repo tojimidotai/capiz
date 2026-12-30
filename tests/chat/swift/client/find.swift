@@ -20,8 +20,8 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
     }
     var asked: [[String: Any]] { server.requests("/search") }
     var rights: Int { var info = stat(); return lstat(file.path, &info) == 0 ? Int(info.st_mode & 0o777) : -1 }
-    func search(_ words: String = "tide table") async -> (found: [ChatFound], error: ChatError?) {
-        switch await finder.search(words) { case .success(let found): return (found, nil); case .failure(let error): return ([], error) }
+    func search(_ words: String = "tide table", _ site: ChatSite? = nil) async -> (found: [ChatFound], error: ChatError?) {
+        switch await finder.search(words, site: site) { case .success(let found): return (found, nil); case .failure(let error): return ([], error) }
     }
     /// What has to be true after every scene.
     func clean(_ what: String) {
@@ -52,10 +52,17 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
                      ChatFound(url: "https://two.example/back?id=7", title: "How to get your deposit back", snippet: "Ask in writing.", day: "2026-11-03"),
                      ChatFound(url: "https://three.example/tenants", title: "What tenants say", snippet: "Most of them waited for weeks.")], "the results")
 
+    // Only one site: one of the five that Capiz knows
+    for site in ChatSite.allCases {
+        same(await set.search("tide table", site).error, nil, "\(site)")
+        same((set.asked.last?["body"] as? [String: Any])?["include_domains"] as? [String], [site.rawValue], "only from \(site)"); same((set.asked.last?["body"] as? [String: Any])?["query"] as? String, "tide table", "the words stay the same")
+    }
+    let count = set.asked.count
+
     for words in ["", "a\nb", " a", "a\u{200B}b", "Tide Table", String(repeating: "a", count: ChatLimit.words + 1)] { same(await set.search(words).error?.code, .web_none, "words that did not pass ChatText.words: \(words.prefix(9))") }
     let none = Service(key: nil)
     same(await none.search().error?.code, .web_none, "without a key")
-    same(set.asked.count + none.asked.count, 1, "none of them left"); set.clean("a question")
+    same(set.asked.count + none.asked.count, count, "none of them left"); set.clean("a question")
 }
 
 @MainActor private func answers() async {
@@ -68,8 +75,12 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
         let count = set.asked.count, got = await set.search()
         same(got.error, ChatError(code), "\(scene): the code and nothing of what the service wrote"); same(set.asked.count, count + 1, "\(scene): asked once")
         same(set.finder.state, ChatSearchKey(saved: true, error: state), "\(scene): the state"); same(set.told, state.map { [ChatSearchKey(saved: true, error: $0)] } ?? [], "\(scene): who listens hears it")
-        _ = await set.search(); check(set.told.count <= 1, "\(scene): once")
-        set.server.play("busy"); _ = await set.search(); same(set.finder.state.error, state, "\(scene): “too many” says nothing about the key")
+        if let state {
+            // The answer would be the same, and the words would be told for nothing.
+            let again = await set.search("other words")
+            same(again.error, ChatError(state), "\(scene): the same code"); same(set.asked.count, count + 1, "\(scene): but nobody is asked again"); same(set.told.count, 1, "\(scene): and it is no news")
+            check(set.finder.setKey(key), "\(scene): until a key is entered")
+        } else { set.server.play("busy"); _ = await set.search(); same(set.finder.state.error, nil, "\(scene): “too many” says nothing about the key") }
         set.server.play("none"); let good = await set.search()
         check(good.error == nil && good.found.isEmpty, "nothing found is no error"); same(set.finder.state, ChatSearchKey(saved: true), "\(scene): a good answer clears it")
         same(set.told.count, state == nil ? 0 : 2, "\(scene): and tells it")
@@ -146,7 +157,7 @@ private let key = "tvly-made-up-key-0000", other = "tvly-another-key-1111"
 @MainActor private func changed() async {
     for new in [other, nil] {
         let set = Service("slow", wants: "tvly-only-this-one-2222", time: 1), door = RawServer { _, write in usleep(400_000); _ = write(Data("HTTP/1.1 401 -\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}".utf8)) }
-        let finder = ChatTavily(data: set.data, place: .init(url: URL(string: "http://127.0.0.1:\(door.port)/search")!)), task = Task { await finder.search("tide table") }
+        let finder = ChatTavily(data: set.data, place: .init(url: URL(string: "http://127.0.0.1:\(door.port)/search")!)), task = Task { await finder.search("tide table", site: nil) }
         await until { !door.requests.isEmpty }
         check(finder.setKey(new), "another key"); var told = 0; finder.onChange = { _ in told += 1 }
         if case .failure(let error) = await task.value { same(error.code, .web_key, "the answer about the old one") } else { check(false, "a refused key worked") }

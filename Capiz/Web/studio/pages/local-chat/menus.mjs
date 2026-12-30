@@ -9,6 +9,7 @@ const GAP = 7;
 const EDGE = 8;
 /** With less room than this above the field the menu goes below it. */
 const LEAST = 300;
+const seen = (el) => Boolean(el?.getClientRects().length);
 
 export function create(parts) {
   const { kit, h, t, fmt, engine, act, go, mac } = parts;
@@ -50,6 +51,8 @@ export function create(parts) {
       cancelAnimationFrame(frame);
       now = null;
       stop?.();
+      // What the menu hung on can't be seen any more, for example because the key is saved now: one goes on in the field.
+      if (!parts.phone) setTimeout(() => { if (!now && !seen(anchor) && [document.body, anchor].includes(document.activeElement) && seen(document.querySelector('[data-hs-drop="local-chat"]'))) go('composer'); }, 0);
     } });
     handle.el.firstElementChild.hidden = true;           // no arrow: the menu stands on the field
     handle.body.style.margin = '-7px';                    // the lines between the parts go from edge to edge
@@ -207,7 +210,8 @@ export function create(parts) {
   const modelMenu = () => [models(), thinking(), memory(), web(), letters(), technical()].filter(Boolean);
 
   // ---------- opening ----------
-  function show({ menu = 'model', at = null } = {}) {
+  /** closed(): the menu of the web search is gone again. */
+  function show({ menu = 'model', at = null, closed = null } = {}) {
     const same = now?.menu === menu;
     now?.handle.close();
     if (same) return;
@@ -227,7 +231,7 @@ export function create(parts) {
     if (menu === 'search') {
       if (!canSearch()) return;
       const search = createSearch(parts, { changed: later });
-      open('search', at, { width: 420, label: t('menusSearch'), draw: () => [search.el], start: () => search.focus(), stop: () => search.stop() });
+      open('search', at, { width: 420, label: t('menusSearch'), draw: () => [search.el], start: () => search.focus(), stop: () => { search.stop(); closed?.(); } });
       now.redraw = () => search.draw();
       return;
     }

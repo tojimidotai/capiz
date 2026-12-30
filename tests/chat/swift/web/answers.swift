@@ -53,6 +53,10 @@ func testAnswers() {
     same(bytes("text/plain; charset=ISO-8859-1", [0x47, 0xF6, 0x80]), Data("Gö€".utf8), "Latin 1 is read as Windows does")
     same(bytes("text/html; charset=\"shift_jis\"", [0x8A, 0xBF]), Data(mark + Array("漢".utf8)), "Japanese")
     same(bytes("text/html; charset=utf-8", [0xC3, 0xB6]), Data([0xC3, 0xB6]), "UTF-8 stays as it is")
+    // Only the headers say that "<script/>" is a whole tag here. The reader sees no headers, so it is written into the page.
+    let sign = Array("<?xml version=\"1.0\"?>".utf8), page = Array("<html><script/>Hi</html>".utf8)
+    same(bytes("application/xhtml+xml", page), Data(sign + page), "a page in XML"); same(bytes("application/xhtml+xml; charset=utf-8", mark + page), Data(mark + sign + page), "behind the mark")
+    same(bytes("application/xhtml+xml", sign + page), Data(sign + page), "it says so itself"); same(bytes("application/xhtml+xml", Array("Hi".utf8)), Data("Hi".utf8), "no page"); same(bytes("text/html", page), Data(page), "ordinary HTML")
     same(bytes("text/html", [0xF6]), Data([0xF6]), "without a name it stays as it is")
     same(bytes("text/html; charset=nonsense", [0xF6]), Data([0xF6]), "an unknown name")
     same(bytes("text/html; charset=", [0xF6]), Data([0xF6]), "an empty name")

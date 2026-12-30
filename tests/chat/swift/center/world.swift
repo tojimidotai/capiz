@@ -219,6 +219,15 @@ func miss(_ why: ChatToolMiss, _ searches: Int = 0, _ pages: Int = 0) -> String 
 }
 /// After it no more calls.
 func last(_ why: ChatToolMiss) -> String { ChatRequest.miss(why, left: ChatLeft(searches: 0, pages: 0)) }
+extension World {
+    /// The newest request is one of the last two of its answer: what the model reads last says that it must answer, or calls are forbidden.
+    var isOver: Bool {
+        guard let body = asker.bodies.last else { return false }
+        let told = (body["messages"] as? [[String: Any]])?.last { $0["role"] as? String == "tool" }?["content"] as? String ?? ""
+        return body["tool_choice"] as? String == "none" || [ChatToolMiss.limit, .enough, .unknown].contains { told.hasSuffix(last($0)) }
+    }
+    var isForbidden: Bool { asker.bodies.last?["tool_choice"] as? String == "none" }
+}
 /// Beside a file, a picture or a pasted text there is less of everything.
 func few(_ why: ChatToolMiss, _ searches: Int = 0, _ pages: Int = 0) -> String {
     ChatRequest.miss(why, left: ChatLeft(searches: ChatLimit.fewSearches - searches, pages: ChatLimit.fewOpened - pages))

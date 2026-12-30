@@ -11,7 +11,7 @@ This part is about Capiz itself, Chat and your Hermes chats. The agent in Code h
   public sites (plugin and model catalogs, and their pictures). Everything else is refused, including
   other services on your Mac. The list is in `Capiz/Sources/App/NetworkPolicy.swift`. For Code and Chat, Capiz itself also talks to oMLX, or
   the other engine that you chose, on this Mac. When you click to download something, it talks to GitHub (oMLX and oh-my-pi) and to Hugging Face (models). For Chat it opens
-  public web pages when web search is on, and if you saved a key for Tavily, it sends the search words to `api.tavily.com`. If you turn on [Chat on your phone](phone.md), it also asks the Tailscale program on this Mac. The preview and the agent make their own connections, and Capiz does not limit them.
+  public web pages when web search is on, and if you saved a key for Tavily, it sends the search words to `api.tavily.com`; if that fails, and for searches on Reddit, they go through oMLX as well. If you turn on [Chat on your phone](phone.md), it also asks the Tailscale program on this Mac. The preview and the agent make their own connections, and Capiz does not limit them.
 - **Your phone has to be let in.** Chat on your phone is off until you turn it on in a window of the Mac. No page and no model can do that. Capiz then
   listens only on this Mac itself (127.0.0.1), and Tailscale passes your phone on to it. Capiz refuses everybody who is not the owner of this Mac in
   Tailscale, and every phone that was not paired with a code. A paired phone can use Chat and nothing else. [All steps, and what they

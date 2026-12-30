@@ -25,7 +25,7 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
   you click. For pictures you need a model that can see. Excel, PowerPoint and older Word files (.doc) can't be read yet. Save them
   as PDF first.
 - **Web search:** off until you turn it on in a chat. The answer shows what was searched and names its sources. It works without a key. With a key of your
-  own for [Tavily](https://tavily.com) Capiz searches there instead. [Where the words go](#what-can-leave-this-mac)
+  own for [Tavily](https://tavily.com) Capiz searches there first. [Where the words go](#what-can-leave-this-mac)
 - **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits
   Capiz too, but not when a [paired phone](phone.md) can use Chat: then Capiz goes on in the menu bar, and so do temporary chats until you quit.
   Copies of files you add stay on this Mac until then. After a crash they are removed at the next start.
@@ -58,9 +58,12 @@ Tailscale: [what that means](phone.md#what-a-stranger-could-try-and-what-stops-t
 
 - The model chooses the search words. oMLX sends them to one or more search services. With your own oMLX app you choose
   these in its settings. The oMLX that Capiz downloads uses oMLX's standard choice.
-- If you save a key for Tavily, Capiz sends the search words to Tavily (`api.tavily.com`) and not to oMLX's search services. If a search there fails, for
-  example because your searches are used up, the same words go to oMLX's services after all. Tavily gets the words, your key and your internet address,
+- If you save a key for Tavily, Capiz sends the search words to Tavily (`api.tavily.com`). They go to oMLX's search services as well in two cases: if the
+  search at Tavily fails, and if it is meant for Reddit, because Tavily has no pages of Reddit. Tavily gets the words, your key and your internet address,
   nothing else of the chat. It knows whose key it is and may keep the words: see its own privacy rules.
+- If Tavily does not accept your key, or your searches there are used up, Capiz asks there again after 6 hours at the earliest, or when you enter a key or
+  start Capiz again. Until then oMLX's services search.
+- A search can be meant for one of five sites only: reddit.com, x.com, github.com, news.ycombinator.com and stackoverflow.com. The answer shows which.
 - The key stays on this Mac, in a file that only your account can open. Capiz sends it to Tavily and to nobody else, and the model never sees it. You can
   remove it at any time. Then everything is as it was without one.
 - Capiz opens some of the pages the search finds, and web addresses you write in your question, with their pictures.

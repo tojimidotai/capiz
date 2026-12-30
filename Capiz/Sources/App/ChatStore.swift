@@ -467,6 +467,10 @@ final class ChatStore: ChatStoring {
     }
 
     func sources(_ chat: String) -> [ChatSource] { sourceList(chat).sources }
+    func addresses(_ n: Int, chat: String) -> [String] {
+        let list = sourceList(chat)
+        return list.sources.filter { $0.n == n }.map(\.url) + list.earlier.filter { $0.value == n }.keys
+    }
 
     func add(_ sources: [ChatSource], chat: String) -> [ChatSource] {
         guard held[chat] != nil || folder(chat) != nil else { return [] }
@@ -474,7 +478,11 @@ final class ChatStore: ChatStoring {
         var list = old
         let numbers = sources.compactMap { source -> Int? in
             guard var new = clean(source) else { return nil }
-            if let known = list.number(new.url) { return known }
+            if let known = list.number(new.url) {
+                // Another search service can know the day.
+                if let at = list.sources.firstIndex(where: { $0.n == known }), list.sources[at].day == nil { list.sources[at].day = new.day }
+                return known
+            }
             guard list.top < ChatLimit.sourcesPerChat else { return nil }
             list.top += 1
             new.n = list.top
@@ -482,7 +490,7 @@ final class ChatStore: ChatStoring {
             return new.n
         }
         // With a full disk only the known ones have a number.
-        let good = list.sources.count == old.sources.count || put(list, chat: chat) ? list : old
+        let good = list.sources == old.sources || put(list, chat: chat) ? list : old
         return numbers.compactMap { n in good.sources.first { $0.n == n } }
     }
 

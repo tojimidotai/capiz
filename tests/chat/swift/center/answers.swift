@@ -111,7 +111,7 @@ import Foundation
         let got = w.answer(ids.answer, chat)
         same(got.end, .stopped, "the end"); check((got.steps ?? []).allSatisfy { $0.state != .running }, "no step is left running")
         // A search that ran has sent its words.
-        let step = got.steps?.last, right: [String?]? = [.opening: ["failed", "page_none"], .searching: ["failed", "web_none"]][phase]
+        let step = got.steps?.last, right: [String?]? = [.opening: ["failed", "page_none"], .searching: ["failed", nil]][phase]
         if let right { same([step?.state.rawValue, step?.error?.rawValue], right, "what the step says after stop while \(phase.rawValue)") }
         if case .hold = turn { await until { w.asker.stopped > let_go }; same(w.asker.stopped, let_go + 1, "the connection is closed while \(phase.rawValue)") }
         same(w.asker.bodies.count, asked + 1, "no other request after stop while \(phase.rawValue)")

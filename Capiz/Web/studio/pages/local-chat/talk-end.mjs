@@ -10,6 +10,9 @@ const COPIED = 1600;
 /** Buttons that take away what was in the way, and nothing more. */
 const REPAIRS = new Set(['chat.omlx.open', 'chat.omlx.find', 'chat.key.set', 'page:model', 'page:models', 'chat.window.main']);
 
+/** So many sources one chat can have (ChatLimit.sourcesPerChat). With them all Capiz sends no search any more. */
+const SOURCES = 999;
+
 /** The pages of a file that were not in the request: [[1, 99], [200, 240]]. */
 export function unread({ pages, from, to }) {
   if (!pages) return [];
@@ -20,8 +23,11 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
   const { state } = engine;
   const note = h('div', { class: 'hs-lc-note', hidden: true });
   const gaps = h('div', { class: 'hs-lc-gaps', hidden: true });
-  const setUp = kit.button({ label: t(small ? 'buttonMain' : 'talkNoFindsSet'), kind: 'plain', size: 'small', onClick: (event) => go('menus', { menu: 'search', at: event.currentTarget }) });
-  const noFinds = h('div', { class: 'hs-lc-gaps hs-lc-nofinds', hidden: true }, h('p', { text: t('talkNoFinds') }), setUp.el);
+  const setUp = kit.button({ label: t(small ? 'buttonMain' : 'talkNoFindsSet'), kind: 'plain', size: 'small', onClick: (event) => go('menus', { menu: 'search', at: event.currentTarget, closed: drawFinds }) });
+  // The small window has no new chats.
+  const fresh = small ? null : kit.button({ label: t('listNew'), kind: 'plain', size: 'small', onClick: () => go('start', {}) });
+  const findsWords = h('p');
+  const finds = h('div', { class: 'hs-lc-gaps hs-lc-nofinds', hidden: true }, findsWords, setUp.el, fresh?.el);
   const sources = h('div', { class: 'hs-lc-sources', hidden: true });
   const steps = shared.stepper({ before: t('talkAnswerBefore'), after: t('talkAnswerAfter'), onStep });
   const how = h('span', { class: 'hs-lc-word', hidden: true });
@@ -52,7 +58,7 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
   again.el.setAttribute('aria-expanded', 'false');
   const save = small || phone ? null : action(t('talkSave'), 'download', () => { void shared.ask(act.save({ chat: now.open.id, message: now.message.id })); });
   const acts = h('div', { class: 'hs-lc-acts', role: 'group', aria: { label: t('talkActions') }, hidden: true }, versions, copy.el, aloud.el, again.el, save?.el);
-  const el = h('div', { class: 'hs-lc-end' }, note, gaps, noFinds, sources, acts);
+  const el = h('div', { class: 'hs-lc-end' }, note, gaps, finds, sources, acts);
 
   // ---------- how it ended ----------
   function endOf({ message, question, open }) {
@@ -116,12 +122,29 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
     gaps.replaceChildren(...(left.length ? [h('p', { text: words.join(' ') }), ...(question ? [kit.button({ label: t('talkGapsChoose'), kind: 'plain', size: 'small', onClick: () => go('composer', { edit: question.id, pages: true }) }).el] : [])] : []));
   }
 
-  // ---------- nothing came of the searches ----------
-  /** Only where a key of the owner's own would help: not without the internet, not with an engine that never searches, and the phone can't enter one. */
-  function wantsKey() {
-    if (!now.message.end || phone || shared.other() || state.search?.saved !== false) return false;
-    const sent = (now.message.steps ?? []).filter((step) => step.kind === 'search' && ['done', 'failed'].includes(step.state));
-    return sent.length > 0 && sent.every((step) => (step.state === 'failed' ? step.error !== 'offline' : !step.found?.length));
+  // ---------- what is wrong with the search ----------
+  /** The searches of this answer that say something about who searches: not one that the owner ended (it has no error), and not one without the internet. */
+  const searched = () => (now.message.steps ?? []).filter((step) => step.kind === 'search' && (step.state === 'done' || (step.state === 'failed' && step.error && step.error !== 'offline')));
+  const isFull = () => now.open.chat?.web === true && now.open.sources.length >= SOURCES;
+  /** Nothing was found, and a key of the owner's own would help. */
+  const wantsKey = () => state.search?.saved === false && now.message.end !== 'stopped' && searched().length > 0 && searched().every((step) => !step.found?.length);
+  /** One quiet line at most. Not with an engine that never searches, and nothing about the key on the phone, which can't enter one. */
+  function findsNow() {
+    if (!now.message.end || shared.other()) return '';
+    if (isFull()) return 'talkNoRoom';
+    if (phone) return '';
+    if (state.search?.error) return searched().length ? `error_${state.search.error}` : '';
+    return wantsKey() ? 'talkNoFinds' : '';
+  }
+  function drawFinds() {
+    // The menu hangs on the button: the line stays as it is until the menu is closed, and then `closed` calls this again.
+    if (setUp.el.getAttribute('aria-expanded') === 'true') return;
+    const key = findsNow();
+    show(finds, Boolean(key));
+    if (!key) return;
+    say(findsWords, t(key));
+    show(setUp.el, key !== 'talkNoRoom');
+    if (fresh) show(fresh.el, key === 'talkNoRoom');
   }
 
   // ---------- the web pages that the answer names ----------
@@ -148,7 +171,7 @@ export function createEnd({ h, t, fmt, kit, act, go, small, phone, engine }, sha
       now = { message, open, question };
       drawNote();
       drawGaps();
-      show(noFinds, wantsKey());
+      drawFinds();
       drawSources();
       steps.draw(message.ver);
       const word = HOW[message.how];

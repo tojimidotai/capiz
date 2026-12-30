@@ -35,7 +35,7 @@ enum ChatRequest: ChatRequesting {
         }
         body["messages"] = messages
         if plan.tools { body["tools"] = [ChatTool.search, ChatTool.open].map { ["type": "function", "function": ["name": $0]] } }
-        if !plan.calls || rounds.last?.last == true { body["tool_choice"] = "none" }
+        if !plan.calls || rounds.last?.closed == true { body["tool_choice"] = "none" }
         return try! JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])
     }
     static func level(_ wish: String, _ how: ChatHow, _ model: CodeModel) -> String {

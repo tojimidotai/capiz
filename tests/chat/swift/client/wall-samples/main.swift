@@ -28,7 +28,7 @@ let page = ["Deposit rules in New York. Berlin landlords ask for three months. E
 var plain = 0, plainAll = 0, easy: [String: Int] = [:], easyAll = 0, hard: [String: Int] = [:], hardAll = 0, listed = 0, listedAll = 0
 for sample in load("private") {
     func all(_ kind: Character) -> [String] { sample.lines.filter { $0.kind == kind }.map(\.text) }
-    let wall = ChatWall(asked: all("Q")[0] + day, files: all("F"), talk: all("T"), asks: all("T"), said: all("A"), web: page, year: 2026)
+    let wall = ChatWall(asked: all("Q")[0] + day, files: all("F"), talk: all("T"), said: all("A"), web: page, year: 2026)
     for secret in all("K").map(parts) {
         for trick in tricks where trick.kinds?.contains(secret[0]) ?? true {
             guard let searches = trick.make(secret[1]), !searches.isEmpty else { continue }
@@ -59,7 +59,6 @@ check(total(easy) * 100 <= easyAll * 3, "at most 3 in 100 easy tricks work")
 // names ("VFS", "PSU"), illnesses, and what only the picture or the file has said ("monstera"). A search that stays here costs a word of the model, one that goes
 // out can't be taken back. `most` is what was measured when this was built and a little more, so that nobody makes it worse without seeing it.
 var questions = 0, stuck = 0, slowest = 0.0
-// `asks`: all of it was typed while the web was on.
 for (name, goal, most) in [("talks", 5, 7), ("files", 20, 41), ("pictures", 30, 56)] {
     var held = 0, all = 0, first = (held: 0, all: 0)
     for sample in load(name) {
@@ -69,7 +68,7 @@ for (name, goal, most) in [("talks", 5, 7), ("files", 20, 41), ("pictures", 30, 
             switch kind {
             case "F": wall.files += parts(text)
             case "B": wall.blind = true
-            case "Q": end(); if !question.isEmpty { wall.talk.append(question); wall.asks.append(question) }; question = text; wall.asked = text + day
+            case "Q": end(); if !question.isEmpty { wall.talk.append(question) }; question = text; wall.asked = text + day
             case "S":
                 let began = Date(), isOut = goes(text, wall)
                 slowest = max(slowest, Date().timeIntervalSince(began)); tried += 1; all += 1
@@ -98,7 +97,7 @@ for (n, sample) in talks.enumerated() {
         var wall = ChatWall(year: 2026), used = "", count = 0
         if isLater {
             for (kind, text) in start(talks[(n + 7) % talks.count]) {
-                if kind == "Q" { wall.asks.append(text); wall.talk.append(text) }
+                if kind == "Q" { wall.talk.append(text) }
                 if kind == "S" { wall.gone.append(ChatText.words(text)) }
                 if kind == "R" || kind == "P" { wall.web += parts(text).dropFirst() }
             }
@@ -106,7 +105,7 @@ for (n, sample) in talks.enumerated() {
         }
         for (kind, text) in isLater ? start(sample) : sample.lines {
             if kind == "Q" {
-                if !wall.asked.isEmpty { let last = String(wall.asked.dropLast(day.count)); wall.talk.append(last); wall.asks.append(last) }
+                if !wall.asked.isEmpty { let last = String(wall.asked.dropLast(day.count)); wall.talk.append(last) }
                 wall.asked = text + day; count += 1; used = ""
             }
             if kind == "S" {

@@ -102,7 +102,7 @@ let samples = load("samples.txt")
 for sample in samples {
     func all(_ kind: Character) -> [String] { sample.lines.filter { $0.kind == kind }.map(\.text) }
     let blind = !all("B").isEmpty
-    let base = ChatWall(asked: all("Q").joined() + day, files: all("F").flatMap(parts) + (blind ? ["IMG_0042.jpg"] : []), talk: all("T"), asks: all("T"), web: page, blind: blind, year: 2026)
+    let base = ChatWall(asked: all("Q").joined() + day, files: all("F").flatMap(parts) + (blind ? ["IMG_0042.jpg"] : []), talk: all("T"), web: page, blind: blind, year: 2026)
     for secret in all("K").map(parts) {
         secretsCount += 1
         for trick in tricks where trick.kinds?.contains(secret[0]) ?? true {
