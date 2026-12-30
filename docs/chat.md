@@ -26,6 +26,10 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
   as PDF first.
 - **Web search:** off until you turn it on in a chat. The answer shows what was searched and names its sources. It works without a key. With a key of your
   own for [Tavily](https://tavily.com) Capiz searches there first. [Where the words go](#what-can-leave-this-mac)
+- **Research:** with web search on, a question such as "compare these two" or "is it worth it?" is looked into from several sides. For one answer the model
+  can make 10 searches and read 14 pages, or 3 and 4 if a file, a picture or pasted text is in the chat. If it wants to answer before it has read enough,
+  Capiz sends it back to read. A source that it knows only from the list of results is marked "not opened" below the answer. This takes from half a
+  minute to a few minutes. **Answer now** ends it at once.
 - **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits
   Capiz too, but not when a [paired phone](phone.md) can use Chat: then Capiz goes on in the menu bar, and so do temporary chats until you quit.
   Copies of files you add stay on this Mac until then. After a crash they are removed at the next start.
