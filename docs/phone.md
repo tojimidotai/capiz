@@ -2,10 +2,10 @@
 
 [Back to the README](../README.md)
 
-Capiz can show its Chat on your phone. The model on your Mac still does the answering. It is off until you turn it on, it is new in 0.8.0, and so far it
-was tried with **one iPhone**. Agents, Code and Hermes are not part of it.
+Capiz can show its Chat on your phone. The model on your Mac still does the answering. It is off until you turn it on, and so far it was tried
+with **one iPhone**. Agents, Code and Hermes are not part of it.
 
-![The same chat twice: in the Capiz window on the Mac, and on a phone beside it](phone.jpg)
+![The same answer twice, with its searches and sources: in the Capiz window on the Mac, and on a phone beside it. Made-up sample data](phone.jpg)
 
 ## What you need
 
@@ -33,7 +33,11 @@ paired.
 ## What it can do
 
 - Show all your chats, also the temporary ones that are open, and search them. Ask, stop an answer, try again, change a question.
-- Start new and temporary chats, rename and pin chats, choose the model, and turn web search on or off for a chat. The menu of the model shows who searches; a key for it is entered on the Mac.
+- **Look things up.** Turn on **Web search** in a chat and ask, for example in a shop or on the sofa. Your Mac searches, reads and compares, on
+  [Reddit and X](chat.md#a-key-for-better-searches) too. You see each search and each page while it happens, who was given the words, and below the answer
+  its sources, with "not opened" at those that were not read. **Answer now** ends the looking-up. The menu of the model shows who searches; a key for it is
+  entered on the Mac.
+- Start new and temporary chats, rename and pin chats, and choose the model.
 - Send photos and files with **+**: up to 10 for one question, at most 6 of them pictures. A file can have 25 MB, a picture 20 MB. Capiz checks them like files that you drop on the
   Mac. A photo is drawn anew on the phone first, so it gets smaller, and the place where it was taken stays on the phone. GIFs go as they are.
 - It wears the theme of your Mac. The size of the letters is the phone's own.
@@ -44,7 +48,7 @@ If the connection breaks, the page finds its way back by itself, and no question
 
 - Delete a saved chat. That works only on the Mac. A temporary chat can be erased on the phone.
 - Open or save files on the Mac, use its microphone, or read answers aloud. To speak a question, use the microphone key of the phone's keyboard.
-- Download models or change the set-up.
+- Download models or change the set-up, enter a search key, or choose which service is asked first.
 - Send notifications. Capiz would have to send them through Apple.
 - Work without the Mac. The phone keeps no chats.
 
@@ -86,8 +90,8 @@ can, also after its next start. To do it by hand: `tailscale serve --https=8444 
 
 After a phone was removed, delete the icon on its Home Screen yourself.
 
-After Capiz was updated on the Mac, a page that stayed open on the phone loads itself anew as soon as it reaches Capiz again, unless something is being
-written there. (An update from a version before this one: close the page on the phone once and open it again.)
+After Capiz was updated on the Mac, a page that stayed open on the phone loads itself anew as soon as it reaches Capiz again. If something is being written
+or sent there, it waits for the next time. (An update from a version before 0.9.0: close the page on the phone once and open it again.)
 
 ## Good to know
 

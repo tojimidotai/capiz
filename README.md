@@ -4,7 +4,7 @@
 
 <p align="center"><b>One Mac window for your agents, your chat and your code.</b></p>
 
-<p align="center">A new look for your Hermes agents. Casual chats with an AI model on your own Mac, also from your phone.<br>Powerful coding with oh-my-pi: you describe it, it builds it. One click in the app sets up the local AI.</p>
+<p align="center">A new look for your Hermes agents. Chats with an AI model on your own Mac that looks things up for you, also from your phone.<br>Powerful coding with oh-my-pi: you describe it, it builds it. One click in the app sets up the local AI.</p>
 
 <p align="center"><b>No Hermes? Chat and Code work without it.</b></p>
 
@@ -18,7 +18,7 @@
   </picture>
 </p>
 
-<p align="center"><sub>Release Candidate 0.8.0, for Macs with Apple silicon. There is no ready-made app to download yet: you <a href="#build-it">build it with one script</a>, on macOS 26.2 or newer.<br>Unofficial: not made or endorsed by Nous Research. The pictures show made-up sample data.</sub></p>
+<p align="center"><sub>Release Candidate 0.9.0, for Macs with Apple silicon. There is no ready-made app to download yet: you <a href="#build-it">build it with one script</a>, on macOS 26.2 or newer.<br>Unofficial: not made or endorsed by Nous Research. The pictures show made-up sample data.</sub></p>
 
 ## One window instead of three
 
@@ -66,19 +66,37 @@ Not every question is a job for an agent. Chat talks to a model on your own Mac.
 
 ![An answer in Chat about a PDF: a tip, small marks that name the page, and a chart](docs/chat.jpg)
 
-Drop in a PDF, a Word file or a picture. Answers come with tables, charts and diagrams. Web search is off until you turn it on in a chat, and then the
-answer names its sources. If you like, add a key of your own for [Tavily](https://tavily.com)
-or [Firecrawl](https://www.firecrawl.dev), two search services, or for both.
+Drop in a PDF, a Word file or a picture. Answers come with tables, charts and diagrams.
+
+### It looks things up, on Reddit and X too
+
+"Which local model is best for my Hermes agent? What do people on Reddit say?" Turn on **Web search** in a chat, and the model on your Mac does the
+homework before it answers, and names its sources. It is off until you turn it on.
+
+![An answer in Chat with web search on: the verdict, a table, what comes up on Reddit, and above it the line that tells what was searched and read](docs/research.jpg)
+
+<sub>Made-up sample data, like in all pictures here. It is no advice about these models.</sub>
+
+- **It asks people, not only websites.** A search can be meant for Reddit, X, GitHub, Hacker News or Stack Overflow.
+- **Sites that know the subject come first:** newspapers, test labs, health authorities, big shops. Small sites keep a few places, because often only
+  they know a new app.
+- **It reads before it answers.** Up to 10 searches and 14 pages for one answer. If the model wants to answer too early, Capiz sends it back to read.
+- **You see what it did.** One line above the answer shows each search, who was given the words, and which pages were opened and which were not.
+
+It works without a key, but the free search often finds nothing. For good results add a key of your own for [Tavily](https://tavily.com),
+[Firecrawl](https://www.firecrawl.dev) or both. Both have a free plan. Firecrawl is the one that finds Reddit. [Where to enter a
+key](docs/chat.md#a-key-for-better-searches), and [where your words go](docs/chat.md#what-can-leave-this-mac).
 
 ### The same chats on your phone
 
-![The same chat twice: in the Capiz window on the Mac, and on a phone beside it](docs/phone.jpg)
+![The same answer twice, with its searches and sources: in the Capiz window on the Mac, and on a phone beside it](docs/phone.jpg)
 
-Read on, ask, or send a photo from the sofa. The model on your Mac answers, so the Mac has to be awake and Capiz open.
+Read on, ask, or send a photo from the sofa. The model on your Mac answers, so the Mac has to be awake and Capiz open. **Web search works there too**: you
+ask in the shop, your Mac searches, reads and compares, and the answer is in the same chat when you are back at your desk.
 
 This is off until you turn it on. Your phone then comes in through [Tailscale](https://tailscale.com), a private network between your own devices, which
-you need on both. Being in that network is not enough: you also pair the phone with a code that your Mac shows. It is new, and so far it was tried with
-one iPhone. [Set it up, and see what stops a stranger](docs/phone.md)
+you need on both. Being in that network is not enough: you also pair the phone with a code that your Mac shows. So far it was tried with one iPhone.
+[Set it up, and see what stops a stranger](docs/phone.md)
 
 ### Temporary chats
 
@@ -185,7 +203,7 @@ An engine that you add yourself follows its own rules, and so does Tailscale.
 
 ## Where it stands
 
-Capiz is young, version 0.8.0. Good to know before you build it:
+Capiz is young, version 0.9.0. Good to know before you build it:
 
 - Code and Chat were tried on one Mac with macOS 27, the phone part with one iPhone. LM Studio, Ollama and llama.cpp were tested only with programs that
   imitate them.

@@ -2,13 +2,15 @@
 
 [Back to the README](../README.md)
 
-Capiz began as a small window for Hermes Agent. These are its steps so far. Version 0.8.0 is a release candidate, the ones before it are developer previews.
+Capiz began as a small window for Hermes Agent. These are its steps so far. Versions 0.8.0 and 0.9.0 are release candidates, the ones before them are
+developer previews.
 
 The versions before 0.4.0 were made in a private repository. They are not offered for download, because 0.4.0 also closes weak spots that they still
 had.
 
 | Version | Date | In one line |
 | --- | --- | --- |
+| [0.9.0](#090) | January 2, 2027 | Chat looks things up properly, on Reddit and X too, from the Mac and from your phone |
 | [0.8.0](#080) | December 28, 2026 | Chat on your phone, and chats with your agents that open at once |
 | [0.7.0](#070) | December 28, 2026 | Code: safer with folders from others, and you see and steer more of what the agent does |
 | [0.6.0](#060) | December 27, 2026 | Archive or delete the chats with your agents |
@@ -19,9 +21,25 @@ had.
 | [0.1.1](#011) | December 24, 2026 | A cleaner title bar |
 | [0.1.0](#010) | December 24, 2026 | The first version: a Mac window for Hermes |
 
+## 0.9.0
+
+![An answer in Chat in version 0.9.0: the verdict, a table, what comes up on Reddit, and the line that tells what was searched and read](research.jpg)
+
+- **Chat does research.** Up to 10 searches and 14 pages for one answer, instead of 3 and 4. If the model wants to answer before it has read enough, Capiz
+  sends it back. With a file, a picture, pasted text or a private link in the chat the old, smaller limits stay, for your
+  privacy.
+- **Reddit and X.** A search can be meant for one of them, or for GitHub, Hacker News or Stack Overflow.
+- **Your own search keys.** Tavily, Firecrawl or both, and you choose which one is asked first. The other one steps in when the first finds nothing, fails or
+  is used up.
+- **Sites that know the subject first.** Capiz puts well-known sites on top and tells the model which ones nobody has checked.
+- **Honest about its sources.** You see who was given which words, and which pages were never opened.
+- **On the phone too.** The same research, and the menu of the model shows who searches. A page that stayed open loads itself anew after an update.
+- **Answer now.** One click ends the research, and the model answers with what it has.
+- **Repaired.** Some pages were read as empty, sign-in pages counted as read, and a name from an earlier question could block every later search.
+
 ## 0.8.0
 
-![The same chat twice in version 0.8.0: in the Capiz window on the Mac, and on a phone beside it](phone.jpg)
+![The same chat twice in version 0.8.0: in the Capiz window on the Mac, and on a phone beside it](history/0.8-phone.jpg)
 
 - **Chat on your phone.** Read your chats and go on with them on an iPhone. The model on your Mac answers. It is off until you turn it on, needs Tailscale
   on both devices, and lets in only phones that you pair with a code. It was tried with one iPhone. [How it works](phone.md)

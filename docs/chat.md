@@ -26,11 +26,12 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
   as PDF first.
 - **Web search:** off until you turn it on in a chat. The answer shows what was searched and names its sources. It works without a key. With a key of your
   own for [Tavily](https://tavily.com) or [Firecrawl](https://www.firecrawl.dev) Capiz searches there. With both keys you choose which one is asked first, and
-  the other one steps in if that one finds nothing, fails or is used up. [Where the words go](#what-can-leave-this-mac)
+  the other one steps in if that one finds nothing, fails or is used up. [Where to enter a key](#a-key-for-better-searches),
+  [where the words go](#what-can-leave-this-mac)
 - **Research:** with web search on, a question such as "compare these two" or "is it worth it?" is looked into from several sides. For one answer the model
-  can make 10 searches and read 14 pages, or 3 and 4 if a file, a picture or pasted text is in the chat. If it wants to answer before it has read enough,
+  can make 10 searches and read 14 pages, or 3 and 4 if a file, a picture, pasted text or a private link of yours is in the chat. If it wants to answer before it has read enough,
   Capiz sends it back to read. A source that it knows only from the list of results is marked "not opened" below the answer. This takes from half a
-  minute to a few minutes. **Answer now** ends it at once.
+  minute to a few minutes. **Answer now** ends the looking-up at once, and the model writes its answer from what it has.
 - **Temporary chats:** not saved. They are gone when you erase them or quit Capiz. **Keep this chat** turns one into a normal chat. Closing the main window normally quits
   Capiz too, but not when a [paired phone](phone.md) can use Chat: then Capiz goes on in the menu bar, and so do temporary chats until you quit.
   Copies of files you add stay on this Mac until then. After a crash they are removed at the next start.
@@ -40,6 +41,21 @@ Chat talks to a model that runs on this Mac. It has its own history and is separ
 - **More:** change a question and keep both versions, search all chats, save an answer as a file, open a chat in its own window.
 
 ![A temporary chat. Below the message field stands that it is not saved](temporary.jpg)
+
+## A key for better searches
+
+The free search of oMLX often finds nothing. With a key of your own, Capiz searches with Tavily, Firecrawl or both. Each has a free plan, at the moment with
+about 1,000 searches a month (Tavily) and 500 (Firecrawl). One answer can use up to 10 of them.
+
+1. Get a key at [tavily.com](https://tavily.com) or [firecrawl.dev](https://www.firecrawl.dev).
+2. In Chat on the Mac, click the name of the model below the message field. At **Web search** choose **Set up**.
+3. Click **Add key**, paste it and click **Save**. With both keys you also choose who is asked first.
+
+Which one? Firecrawl finds posts on Reddit, Tavily has none of them. Both find ordinary websites and can be asked for posts on X. A key can't be entered on the phone, but searches
+from the phone use it too. Web search works only with oMLX, [not with another engine](engines-and-models.md#another-inference-engine).
+
+**Reddit and X** normally let no program read their pages. The model then works with the excerpts in the list of results, up to 1,500 letters of each post,
+and the source is marked "not opened".
 
 ## Text from other people
 
@@ -65,12 +81,13 @@ Tailscale: [what that means](phone.md#what-a-stranger-could-try-and-what-stops-t
   these in its settings. The oMLX that Capiz downloads uses oMLX's standard choice.
 - If you save a key for Tavily or Firecrawl, Capiz sends the search words there (`api.tavily.com`, `api.firecrawl.dev`). The service gets the words, its key
   and your internet address, nothing else of the chat. It knows whose key it is and may keep the words: see its own privacy rules.
-- With both keys, the one that you chose is asked first. The same words go to the other one only if the first finds nothing, fails or is used up. If neither
-  could search, they go to oMLX's search services. Open the line above an answer to see everybody who was given its search words.
+- With both keys, the one that you chose is asked first. The same words go to the other one only if the first finds nothing, fails or is used up. If no service
+  with a key could search, they go to oMLX's search services. Open the line above an answer to see everybody who was given its search words.
 - Searches on Reddit and X go to Firecrawl first if you have a key for it, whatever you chose: it finds what people wrote there. Tavily has no pages of
-  Reddit, so without Firecrawl these words go to Tavily and to oMLX's search services at once.
+  Reddit. So if you have a key for Tavily, and Firecrawl has none or finds nothing, the words of a search on Reddit go to Tavily and to oMLX's search services
+  at once.
 - Capiz shows well-known sites, such as newspapers, health authorities, test labs, big shops and forums, to the model first, and asks Tavily to prefer them. It
-  sends Tavily the same list of sites with every search, so the list says nothing about you. Smaller sites can still be found: often only they know a new app.
+  sends Tavily the same list of sites each time, so the list says nothing about you. In a search that is meant for one site, it sends only the name of that site. Smaller sites can still be found: often only they know a new app.
   The model is told that nobody has checked them. Well-known does not mean always right.
 - If a service does not accept your key, or your searches there are used up, Capiz asks there again after 6 hours at the earliest, or when you enter a key or
   start Capiz again. Until then the others search.
