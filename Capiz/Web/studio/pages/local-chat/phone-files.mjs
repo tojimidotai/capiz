@@ -133,6 +133,7 @@ export function createPhoneFiles({ kit, t, send, undo, prepare = redraw }) {
     onChange(run) { changed = run; },
     /** Also one that was taken back, until it is certain that Capiz does not have it. */
     busy: (chat) => list.some((entry) => entry.chat === chat),
+    get pending() { return list.length > 0; },
     count: (chat) => list.filter((entry) => entry.chat === chat && !entry.stop.signal.aborted).length,
     /** Has to be called in the tap itself: only then the phone opens its list (photos, camera, files). */
     async pick(chat) {

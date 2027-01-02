@@ -30,7 +30,7 @@ const atHome = navigator.standalone === true || matchMedia('(display-mode: stand
 // ---------- what the phone does itself ----------
 /** The letters are as large as the owner wants them here, whatever they are on the Mac. */
 const SIZE = 'capiz-phone-letters';
-const FRESH = 'capiz-phone-fresh';         // the version for which this page was loaded anew: once, whatever comes back
+const FRESH = 'capiz-phone-fresh';         // the version for which this tab was loaded anew: once, whatever comes back
 const DEAD = 'capiz-phone-dead-code';     // the last code that was used or refused here: it is worth nothing any more
 const kept = { get(name) { try { return localStorage.getItem(name); } catch { return null; } }, set(name, value) { try { localStorage.setItem(name, value); } catch { /* it counts until the page is closed */ } } };
 let letters = SIZES.includes(Number(kept.get(SIZE))) ? Number(kept.get(SIZE)) : 17;
@@ -181,11 +181,16 @@ const barWords = h('span');
 const bar = h('div', { class: 'hs-phone-bar', role: 'status', hidden: true }, kit.spinner({ size: 13 }), barWords, kit.button({ label: t('phoneRetry'), kind: 'plain', size: 'small', onClick: () => line.look() }).el);
 let late = null;
 let newest = '';
-/** Capiz was replaced on the Mac while this page stayed open: it is loaded anew, but never away from under something that is being written. */
+/** Capiz was replaced on the Mac while this page stayed open: it is loaded anew, but never away from under something that is being written or sent, or that only
+ *  this page knows. Then it waits for the next new line. Called only when Capiz has just answered: without it there would be nothing to load. */
 function renew() {
-  if (!isOld(newest, location.pathname) || kept.get(FRESH) === newest) return false;
-  if ([...document.querySelectorAll('textarea, input:is([type="text"], [type="search"])')].some((field) => field.value.trim())) return false;
-  kept.set(FRESH, newest);
+  if (!isOld(newest, location.pathname) || engine.pending || page?.pending || files.pending) return false;
+  // The number of a page in the side panel is nothing that somebody wrote.
+  if ([...document.querySelectorAll('textarea, input:is([type="text"], [type="search"]):not([inputmode="numeric"])')].some((field) => field.value.trim())) return false;
+  try {
+    if (sessionStorage.getItem(FRESH) === newest) return false;
+    sessionStorage.setItem(FRESH, newest);
+  } catch { return false; }                // it could not remember that, and would be loaded again and again
   location.reload();
   return true;
 }
@@ -279,7 +284,7 @@ const welcome = {
 };
 
 for (const name of ['pageshow', 'online', 'focus']) window.addEventListener(name, () => line.look());
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !renew()) line.look(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) line.look(); });
 window.addEventListener('hashchange', () => { if (!page) { welcome.code = plainCode(location.hash.slice(1)); if (line.state === 'new') welcome.draw(); } });
 wear();
 await line.begin();

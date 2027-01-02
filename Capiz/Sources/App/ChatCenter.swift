@@ -328,6 +328,8 @@ final class ChatCenter {
     /// nil takes the key of this search service away.
     func setSearchKey(_ key: String?, of service: ChatService?) throws -> ChatSearchKeys {
         guard let finder = finders.first(where: { $0.service == service }) else { throw ChatError(.not_now) }
+        // Pasted into the wrong field. The page says so before (`keyOf`), and here is the last place before this service would get the key of the other one.
+        if let key, ChatService.keyed.contains(where: { $0 != service && $0.sign.map(key.lowercased().hasPrefix) == true }) { throw ChatError(.not_now) }
         guard finder.setKey(key) else { throw ChatError(.no_space) }
         emit(.searchKey(searchKeys))
         return searchKeys

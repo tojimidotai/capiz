@@ -34,9 +34,9 @@ for (const file of (await readdir(folder, { recursive: true })).filter((name) =>
   const html = [...source.matchAll(/\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|createContextualFragment|\.srcdoc/g)].length;
   assert.equal(html, file === 'prose.mjs' ? 1 : 0, `${file} makes HTML of strings`);
   assert.ok(!/HSNative|ctx\.(?:api|app|scope)\b/.test(source) || ['index.mjs', 'engine.mjs'].includes(file), `${file} reaches past the engine`);
-  // Only the page on the phone keeps something there: its key, and how large the letters are. Nothing of a chat.
+  // Only the page on the phone keeps something there: its key, how large the letters are, and for which version this tab was loaded anew. Nothing of a chat.
   const keeps = [...source.matchAll(/(?:localStorage|sessionStorage|indexedDB)(?:\.\w+)?/g)].map(([found]) => found).join(' ');
-  assert.equal(keeps, { 'phone.mjs': 'localStorage.getItem localStorage.setItem indexedDB', 'phone-line.mjs': 'indexedDB' }[file] ?? '', `${file} keeps something in the browser`);
+  assert.equal(keeps, { 'phone.mjs': 'localStorage.getItem localStorage.setItem sessionStorage.getItem sessionStorage.setItem indexedDB', 'phone-line.mjs': 'indexedDB' }[file] ?? '', `${file} keeps something in the browser`);
 }
 for (const [name, make] of Object.entries(SCENES)) assert.ok(make().world.talks, name);
 console.log(`ok: ${Object.keys(strings).length} texts, ${errors.length} errors, ${Object.keys(SCENES).length} scenes`);

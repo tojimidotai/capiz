@@ -358,13 +358,17 @@ test('drafts: at most one a second, sent before another chat opens, never after 
   // The whole chat as Capiz knew it a moment ago does not take back what was typed since, sent or not.
   const path = () => target.__hsLocalChat.push({ seq: seq += 1, events: [{ t: 'path', snapshot: { ...shape('Snapshot'), chat: { ...shape('Chat'), id: 'c-2' }, draft: 'My next' } }] });
   let seq = 0;
+  assert.equal(engine.pending, false, 'Capiz has everything');
   engine.saveDraft('My next question'); path();
   assert.equal(engine.state.open.draft, 'My next question', 'still waiting');
+  assert.equal(engine.pending, true, 'this page alone knows it');
   pass(1000); path();
   assert.equal(engine.state.open.draft, 'My next question', 'on its way');
+  assert.equal(engine.pending, true, 'nobody knows yet whether it arrives');
   await new Promise((done) => { setImmediate(done); });
   path();
   assert.equal(engine.state.open.draft, 'My next', 'Capiz has answered, so it knows better');
+  assert.equal(engine.pending, false, 'the phone may load its page anew');
 });
 
 test('spoken words are given once, and what may still change is not kept', async () => {

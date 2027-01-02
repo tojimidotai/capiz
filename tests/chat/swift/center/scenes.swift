@@ -52,15 +52,16 @@ import Foundation
         }
     }
 
-    // The budget of digits, over versions
+    // The budget of digits, over versions. Today's date stands in each question, so its day would cost nothing: on the 2nd "two rooms" is no secret.
+    let digits = [("two", 2), ("three", 3), ("five", 5), ("six", 6), ("eight", 8)].filter { $0.1 != Calendar.current.component(.day, from: Date()) }
     for how in ["next question", "changed question", "try again", "try again, no text yet"] {
         let p = Play(); await p.start(); p.w.reader.texts["notes.txt"] = [file]; p.w.web.pages[evil] = .success(ChatPage(url: evil, title: "D", text: helper))
         let id = await p.w.file("notes.txt", in: p.chat); _ = await p.tries(["rent law"], "rent law", ["files": [["id": id]]])
-        p.w.asker.turns = [FakeAsker.call(openPage(1)), FakeAsker.call(search("two rooms")), how.hasSuffix("yet") ? .say([.end("length")]) : Play.done]
+        p.w.asker.turns = [FakeAsker.call(openPage(1)), FakeAsker.call(search("\(digits[0].0) rooms")), how.hasSuffix("yet") ? .say([.end("length")]) : Play.done]
         let one = await p.w.say(p.chat, "and now?")
-        same(p.w.asker.words.last, "two rooms", "one digit goes out")
+        same(p.w.asker.words.last, "\(digits[0].0) rooms", "one digit goes out")
         let before = p.w.asker.words.count
-        p.w.asker.turns = ["room 562", "five rooms", "room 8"].map { FakeAsker.call(search($0)) } + [Play.done]
+        p.w.asker.turns = ["room 562", "\(digits[2].0) rooms", "room \(digits[3].1)"].map { FakeAsker.call(search($0)) } + [Play.done]
         switch how {
         case "next question": await p.w.say(p.chat, "go on")
         case "changed question": await p.w.say(p.chat, "and now, please?", ["replace": one.question])

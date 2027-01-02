@@ -9,7 +9,7 @@ import SIDE_WORDS from '../../../Capiz/Web/studio/pages/local-chat/strings-side.
 import TALK_WORDS from '../../../Capiz/Web/studio/pages/local-chat/strings-talk.mjs';
 import { afterOf, beforeOf, groupHits } from '../../../Capiz/Web/studio/pages/local-chat/find.mjs';
 import { groupsOf } from '../../../Capiz/Web/studio/pages/local-chat/list.mjs';
-import { keyOf, pictureOf } from '../../../Capiz/Web/studio/pages/local-chat/menus-setup.mjs';
+import { keyOf, otherOf, pictureOf } from '../../../Capiz/Web/studio/pages/local-chat/menus-setup.mjs';
 import { pagesUsed, thingsOf, wasRead } from '../../../Capiz/Web/studio/pages/local-chat/side.mjs';
 import { build, play, skip } from './tool.mjs';
 
@@ -89,6 +89,8 @@ test('the set-up says what is missing, and takes only what can be a key', () => 
   assert.deepEqual([pictureOf(null), state('unknown'), state('searching'), state('missing'), state('missing', { error: 'omlx_other' }), state('off'), state('needs-key'), state('bad-key'), state('ready'), state('ready', { models: [{}] })],
     ['looking', 'looking', 'looking', 'missing', 'other', 'off', 'key', 'key', 'empty', 'ready']);
   assert.deepEqual(['  example-key-0000 \n', 'two words', 'kéy', '', 'x'.repeat(513)].map(keyOf), ['example-key-0000', '', '', '', '']);
+  // A key that belongs to the other search service is not sent to this one. What nobody knows may be a key.
+  assert.deepEqual([['firecrawl', 'tvly-made-up'], ['tavily', 'FC-made-up'], ['tavily', 'tvly-made-up'], ['firecrawl', 'fc-made-up'], ['tavily', 'made-up']].map(([id, key]) => otherOf(id, key)), ['tavily', 'firecrawl', '', '', '']);
 });
 
 test('the page of the small window has no script in it, and its policy forbids every connection', () => {

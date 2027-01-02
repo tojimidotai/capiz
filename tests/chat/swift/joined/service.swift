@@ -46,7 +46,8 @@ import Foundation
 
     // A second service. It steps in when the first one is used up, and posts of people are looked for there at once.
     var second: [String] { service.requests("/v2/search").compactMap { ($0["body"] as? [String: Any])?["query"] as? String } }
-    same(second, [], "without its key nobody asks Firecrawl"); same(text(await capiz.ask("search.key", ["service": "firecrawl", "key": searchKey])), keys("saved", "saved"), "the second key")
+    same(second, [], "without its key nobody asks Firecrawl"); same(await capiz.ask("search.key", ["service": "firecrawl", "key": searchKey])["failed"] as? String, "not_now", "a key of Tavily does not go to Firecrawl")
+    same(text(await capiz.ask("search.key", ["service": "firecrawl", "key": "fc-" + searchKey.dropFirst(5)])), keys("saved", "saved"), "the second key")
     service.play("tavily:used")
     let both = (asked.count, server.words.count)
     server.play([Turn.call("web_search", ["query": "deposit rules by year"]), Turn.call("web_search", ["query": "deposit rules by month"]), Turn.call("web_search", ["query": "deposit rules", "site": "reddit.com"]), Turn.say("Done.")])

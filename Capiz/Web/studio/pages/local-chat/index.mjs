@@ -384,6 +384,8 @@ export async function mountWith(root, ctx, engine) {
 
   return {
     ready,
+    /** Something that only this page knows (phone.mjs asks before it loads itself anew). */
+    get pending() { return views.composer.pending; },
     show({ params = {}, again = false } = {}) {
       const asked = params?.chat ? String(params.chat) : '';
       if (visible) {

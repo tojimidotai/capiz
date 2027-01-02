@@ -10,8 +10,11 @@ final class ChatRun {
     var task: Task<Void, Never>?
     var rounds: [ChatRound] = []
     var searches = 0, held = 0, opened = 0, lost = 0
-    var read = Set<Int>(), sites: [String: Int] = [:]   // the sources whose pages it has read, and how many of each site
-    var vain = 0                                        // rounds in a row that asked only for what is used up
+    var read = Set<Int>(), tried = Set<Int>()           // the sources whose pages it has read, and all that it has asked for
+    var sites: [String: Int] = [:]                      // how many pages of each site were asked for
+    var beside: Bool?                                   // files, pictures or pasted text were in the chat when it began
+    var freeIsFull = false                              // the free search opens pages by itself: not asked again beside a service with a key
+    var vain = 0                                        // rounds in a row that asked only for what is used up, was there before or does not exist
     var calls = false                                   // the model has the tools and may use them
     var enough = false                                  // "Answer now" was pressed
     var urged: [Int] = []                               // after which rounds it was sent back to read more
@@ -256,6 +259,7 @@ extension ChatCenter {
 
     @MainActor private func work(_ run: ChatRun) async {
         do {
+            _ = isPrivate(run)                                          // a file that is added from now on is for the next question
             let plan = try await prepare(run)
             run.calls = plan.calls && !plan.plain
             while true {
@@ -490,9 +494,10 @@ extension ChatCenter {
 
     @MainActor private func use(_ turn: Turn, _ run: ChatRun, _ plan: ChatPlan) async throws {
         var round = ChatRound(thinking: turn.thinking, text: turn.text, calls: turn.calls, replies: []), isVain = true
-        aside(turn.text, run)
-        // It was told to answer and calls once more: it hears the same again, nothing is run, and from now on calls are forbidden.
+        // It was told to answer and calls once more: it hears the same again, nothing is run, and from now on calls are forbidden. What it writes beside that call is
+        // its answer, and often all that comes.
         let isOverdue = run.rounds.last?.last == true
+        if !isOverdue { aside(turn.text, run) }
         var stopped: ChatToolMiss? = isOverdue ? (run.enough ? .enough : .limit) : nil
         for call in turn.calls {
             let reply: String, room = room(run, plan, run.rounds + [round])
@@ -508,7 +513,7 @@ extension ChatCenter {
                 case .over(let why): stopped = why; reply = request.miss(why, left: left(run))
                 }
                 switch used {
-                case .missed(.searches), .missed(.pages), .missed(.limit): break
+                case .missed(.searches), .missed(.pages), .missed(.limit), .missed(.twice), .missed(.read), .missed(.tried), .missed(.site), .missed(.source), .missed(.unknown), .missed(.arguments): break
                 default: isVain = false
                 }
             }
@@ -551,10 +556,16 @@ extension ChatCenter {
         return ChatLeft(searches: isFull ? 0 : max(0, most.0 - run.searches), pages: max(0, most.1 - run.opened))
     }
 
-    /// Files, pictures or pasted text are in this chat: each search and each page of a stranger is one more way out for them.
+    /// Files, pictures, pasted text or a page behind a secret link are in this chat: each search and each page of a stranger is one more way out for them.
     private func isPrivate(_ run: ChatRun) -> Bool {
-        !store.files(run.chat).isEmpty || store.path(run.chat, to: run.question).contains { $0.role == .user && !$0.strange.isEmpty }
+        let beside = run.beside ?? (!store.files(run.chat).isEmpty || store.path(run.chat, to: run.question).contains { $0.role == .user && !$0.strange.isEmpty })
+        run.beside = beside
+        return beside || store.sources(run.chat).contains { isTheirs($0, run.chat) }
     }
+
+    /// What the owner opens with a secret link is theirs, like a file: "https://papers.example/s/9fK2xQ7LmZ3a"
+    /// Also when that link has led to a plain address.
+    private func isTheirs(_ source: ChatSource, _ chat: String) -> Bool { source.by == .owner && store.addresses(source.n, chat: chat).contains(where: ChatWall.isSecret) }
 
     /// The tokens that results and pages may still add. The plan left room for a whole answer: three quarters of it stay, for a model that has read much also
     /// thinks before it writes.
@@ -601,9 +612,13 @@ extension ChatCenter {
             guard let source = store.sources(run.chat).first(where: { $0.n == number }), let url = URL(string: source.url) else { return .missed(.source) }
             let left = left(run)
             guard left.pages > 0 else { return .missed(left.searches > 0 ? .pages : .limit) }
-            guard !run.read.contains(number) else { return .missed(.read) }
-            // The owner's own links are all read: he has chosen them.
-            guard source.by == .owner || run.sites[ChatCenter.site(source.url), default: 0] < ChatLimit.perSite else { return .missed(.site) }
+            guard !run.tried.contains(number) else { return .missed(run.read.contains(number) ? .read : .tried) }
+            // The owner's own links are all read: he has chosen them. Else a site counts when it is asked, also if it fails: each visit tells it something, and it
+            // could fail on purpose to be asked more often.
+            let site = ChatCenter.site(source.url)
+            guard source.by == .owner || run.sites[site, default: 0] < ChatLimit.perSite else { return .missed(.site) }
+            run.tried.insert(number)
+            run.sites[site, default: 0] += 1
             return try await open(source, url, run, room)
         default: return .missed(.unknown)
         }
@@ -654,12 +669,12 @@ extension ChatCenter {
         wall.blind = files.contains { $0.kind == .picture }
         for source in store.sources(chat) where source.by == .search || source.read || !source.snippet.isEmpty {
             let texts = [source.title, source.snippet, store.webText(source.n, chat: chat) ?? ""].filter { !$0.isEmpty }
-            // What the owner opened with a secret link is theirs, like a file: "https://papers.example/s/9fK2xQ7LmZ3a"
-            // Also when that link has led to a plain address.
-            if source.by == .owner, store.addresses(source.n, chat: chat).contains(where: ChatWall.isSecret) { wall.files += texts } else { wall.web += texts }
+            if isTheirs(source, chat) { wall.files += texts } else { wall.web += texts }
         }
         func searches(_ message: ChatMessage, _ states: [ChatStep.State]) -> [String] { (message.steps ?? []).filter { $0.kind == .search && states.contains($0.state) }.compactMap(\.words) }
-        wall.gone = answers.flatMap { searches($0, [.done, .failed]) }
+        // A search that failed counts only if it reached somebody, as far as Capiz can know that. Without a connection nobody heard the words.
+        let heard: Set<ChatErrorCode?> = [.web_none, .web_busy, .web_key, .web_used, .web_full]
+        wall.gone = answers.flatMap { ($0.steps ?? []).filter { $0.kind == .search && ($0.state == .done || $0.state == .failed && $0.by?.isEmpty == false && heard.contains($0.error)) }.compactMap(\.words) }
         // All of this chat, also under a question that was changed and in an answer that is gone, and those of which nobody knows how far they came: what was sent
         // was sent. The newest ones last.
         wall.tried = (store.answers(chat).filter { $0.id != run.message.id } + [run.message]).flatMap { searches($0, [.done, .failed]) }
@@ -706,10 +721,17 @@ extension ChatCenter {
             guard isWanted() else { return nil }
             // The free search has some pages of Reddit, now and then. So both are asked at once, Tavily for pages that speak of it.
             if site == .reddit, finder.service == .tavily {
+                guard !run.freeIsFull else {
+                    tell(.tavily)
+                    let more = await finder.search(named, site: nil)
+                    if case .failure(let error) = more { failed(error) }
+                    return end(more)
+                }
                 tell(.tavily, .free)
                 async let free = asker.search(named)
                 async let paid = finder.search(named, site: nil)
                 let (some, more) = await (free, paid)
+                if case .failure(let error) = some, error.code == .web_full { run.freeIsFull = true }
                 if case .failure(let error) = more { failed(error) }
                 return end(ChatCenter.both(some, more))
             }
@@ -732,9 +754,10 @@ extension ChatCenter {
         return end(result)
     }
 
-    /// First what is from Reddit itself, then the others. If one of the two failed, the other one is enough; but `web_full` turns the web off.
+    /// First what is from Reddit itself, then the others. If one of the two failed, the other one is enough. `web_full` turns the web off, but only if it is all
+    /// there is: nothing of a free search that opens pages by itself is used, and a service with a key goes on without it.
     private static func both(_ free: Result<[ChatFound], ChatError>, _ paid: Result<[ChatFound], ChatError>) -> Result<[ChatFound], ChatError> {
-        if case .failure(let error) = free, error.code == .web_full { return free }
+        if case .failure(let error) = free, error.code == .web_full, case .failure = paid { return free }
         guard case .success(let some) = free else { return paid }
         guard case .success(let more) = paid else { return free }
         var seen = Set<String>()
@@ -814,7 +837,8 @@ extension ChatCenter {
             if let read = store.saveWebPage(page, n: source.n, chat: run.chat), let text = store.webText(source.n, chat: run.chat) {
                 run.opened += 1
                 run.read.insert(source.n)
-                run.sites[ChatCenter.site(read.url), default: 0] += 1
+                let site = ChatCenter.site(read.url)
+                if site != ChatCenter.site(source.url) { run.sites[site, default: 0] += 1 }     // it was led on to another one
                 use([read], run)
                 var seen = isWebOn(run) && !run.enough && run.read.count <= ChatLimit.picturePages ? try await pictures(page, read, run) : read
                 if seen != read { use([seen], run) }

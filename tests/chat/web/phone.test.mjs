@@ -298,12 +298,12 @@ test('one file after another, and what is wrong with one does not stop the other
   const large = named('film.mov');
   Object.defineProperty(large, 'size', { value: 26 * 1024 * 1024 });
   const all = take('c-1', [named('a.txt'), large, named('b.txt'), named('c.txt')]);
-  assert.ok(files.busy('c-1') && !files.busy('c-2') && files.count('c-1') === 4 && files.el.children.length === 4);
+  assert.ok(files.pending && files.busy('c-1') && !files.busy('c-2') && files.count('c-1') === 4 && files.el.children.length === 4);
   const got = await all;
   assert.deepEqual(got.flatMap((one) => one.files.map(({ id }) => id)), ['a.txt', 'c.txt']);
   assert.deepEqual(got.flatMap((one) => one.refused), [{ name: 'film.mov', code: 'file_big' }, { name: 'b.txt', code: 'file_broken' }]);
   assert.deepEqual(sent, ['a.txt', 'b.txt', 'c.txt'], 'too large: it is not even begun');
-  assert.ok(!files.busy('c-1') && files.el.hidden);
+  assert.ok(!files.pending && !files.busy('c-1') && files.el.hidden);
 });
 
 test('taken back in the last moment: the file goes from the Mac again, and until then nothing is sent', async () => {

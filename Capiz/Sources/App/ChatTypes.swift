@@ -75,7 +75,7 @@ enum ChatLimit {
     // Web (9 N)
     static let aside = 600                                              // letters that a model writes beside its calls, and that are no part of the answer
     static let toolTokens = 800                                         // with less room left nothing is searched or opened any more
-    // Of one answer. `lost`: so many pages that could not be read count for nothing. `perSite`: pages that were read of one site. `few…`: beside files, pictures and
+    // Of one answer. `lost`: so many pages that could not be read count for nothing. `perSite`: pages that are asked of one site. `few…`: beside files, pictures and
     // pasted text, where every search and every page of a stranger is one more way out for them
     static let searches = 10, opened = 14, lost = 6, rounds = 26, perSite = 3, fewSearches = 3, fewOpened = 4
     static let held = 4, searchTries = 3, wallSeconds = 4.0, words = 200, webText = 20_000, webAddress = 120
@@ -372,6 +372,8 @@ struct ChatQuestion: CodeShape {
 enum ChatService: String, Codable, CaseIterable {
     case tavily, firecrawl, free
     static let keyed: [ChatService] = [.tavily, .firecrawl]
+    /// How a key of this service begins today. Only good to see that a key belongs to the other one: nobody has to keep to it.
+    var sign: String? { switch self { case .tavily: return "tvly-"; case .firecrawl: return "fc-"; case .free: return nil } }
 }
 
 struct ChatStep: CodeShape {
@@ -1190,7 +1192,7 @@ enum ChatToolMiss: Equatable {
     case searches, pages                // only this tool has nothing left
     case enough                         // the owner wants the answer now
     case nothing                        // the search worked and found nothing
-    case twice, read                    // the same words, or a page that this answer has read
+    case twice, read, tried             // the same words, a page that this answer has read, or one that it could not read
     case site                           // enough pages of this site
     case unread(Int, more: Int)         // it wants to answer and has read only so many pages
     case unknown                        // a tool that Capiz did not send

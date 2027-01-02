@@ -462,6 +462,8 @@ export function createEngine({ call, target = globalThis, now = () => Date.now()
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     saveDraft,
+    /** Something was typed that Capiz does not have yet: it would be lost with this page. */
+    get pending() { return Boolean(waiting || flying || asked); },
     /** Spoken words: `done` stays and is given once, `now` may still change (show it, but do not keep it). */
     takeHeard() {
       const heard = state.open?.heard ?? { done: '', now: '' };

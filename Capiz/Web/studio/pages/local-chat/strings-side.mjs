@@ -170,6 +170,7 @@ export default {
   menusSearchAdd: 'Add key',
   menusSearchWhere: 'You get a key at {site}. Then your search words go to {name}, and {name} may keep them.',
   menusSearchField: 'Key from {name}',
+  menusSearchWrong: 'This looks like a key from {name}. It was not saved.',
   menusSearchFirst: 'Search first with',
   menusSearchOther: 'The other one steps in if the first finds nothing, fails or is used up.',
   menusSearchBack: 'Cancel',

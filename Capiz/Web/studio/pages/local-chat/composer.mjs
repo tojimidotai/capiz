@@ -557,6 +557,8 @@ export function create(parts) {
   return {
     el, focus, put, edit,
     get words() { return written.now; },
+    /** A question of another chat was being changed. Only this page knows the new words. */
+    get pending() { return edits.size > 0; },
     take(given, from) { drafts.delete(from); insert(given.text, () => [...given.parts, ...(given.mine ?? [])]); },
     tellLeft(given) { left = { chat: state.open.id, ...given }; drawLines(); },
     /** The same key everywhere on the page: ⌘. stops an answer. */

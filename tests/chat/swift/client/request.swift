@@ -168,7 +168,7 @@ private func strangers() {
     let refused = "These words may hold something private, so they were not sent. Try again with the words of the question: no private names, addresses or numbers. If it can't be found without such a word, say so and answer with what you have."
     for (why, words) in [(.searches, "No searches left. Open sources that you have, or answer."), (.pages, "No pages left. Answer with what you have, or search for one more detail."),
                          (.nothing, "Nothing was found. Use other words: fewer of them, or the name written apart, together or with a hyphen."), (.twice, "You have searched these words already. Use other words."),
-                         (.read, "You have read this page already; its text stands above."), (.site, "You have read enough of this site. Take a source from another site."), (.refused, refused),
+                         (.read, "You have read this page already; its text stands above."), (.tried, "This page could not be opened before. Take another source."), (.site, "That is enough of this site. Take a source from another site."), (.refused, refused),
                          (.failed(.page_gone), "This page does not exist any more. Take another source."), (.failed(.page_refused), "This site does not let programs read it. Take another source."),
                          (.failed(.page_slow), "This page did not answer in time. Take another source."), (.failed(.page_empty), "This page shows no text without signing in or running scripts. Take another source.")] as [(ChatToolMiss, String)] {
         same(ChatRequest.miss(why, left: left), words + " Left: 7 searches, 1 page.", "\(why)"); same(ChatRequest.miss(why, left: ChatLeft(searches: 0, pages: 0)), words, "\(why), at the end")

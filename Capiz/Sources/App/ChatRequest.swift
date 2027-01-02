@@ -96,7 +96,8 @@ enum ChatRequest: ChatRequesting {
         case .nothing: return "Nothing was found. Use other words: fewer of them, or the name written apart, together or with a hyphen."
         case .twice: return "You have searched these words already. Use other words."
         case .read: return "You have read this page already; its text stands above."
-        case .site: return "You have read enough of this site. Take a source from another site."
+        case .tried: return "This page could not be opened before. Take another source."
+        case .site: return "That is enough of this site. Take a source from another site."
         case .unread(let read, let more):
             let few = read == 0 ? "You have not read a page yet, and the lines of the results are only a hint." : "You have read only \(read == 1 ? "one page" : "\(read) pages") for this answer."
             return "\(few) Do not answer yet: open \(more == 1 ? "one more source" : "\(more) more sources") now, best of other sites. Then answer."

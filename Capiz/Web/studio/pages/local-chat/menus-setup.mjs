@@ -14,6 +14,10 @@ export function pictureOf(omlx) {
 /** A key as the field gives it, or '' if it can't be one. */
 export const keyOf = (text) => { const key = text.trim(); return /^[!-~]{1,512}$/.test(key) ? key : ''; };
 
+/** How the keys of the search services begin today (`ChatService.sign`). → the other service whose key this is, or ''. */
+const SIGNS = { tavily: 'tvly-', firecrawl: 'fc-' };
+export const otherOf = (id, key) => Object.keys(SIGNS).find((other) => other !== id && key.toLowerCase().startsWith(SIGNS[other])) ?? '';
+
 const line = (h, text) => h('p', { text });
 const row = (h, ...buttons) => h('div', { class: 'hs-lc-menus-buttons' }, ...buttons.map((button) => button.el));
 /** Buttons that wait for Capiz, and the line that says what went wrong. */
@@ -34,12 +38,13 @@ function createTry({ h, t }, changed) {
   };
 }
 /** The field for a key and the button that takes it. The field is empty again before anything else happens: a key is never shown twice. */
-function createKeyField({ kit, h, t }, { label, words, attempt, changed, take }) {
+function createKeyField({ kit, h, t }, { label, words, attempt, changed, take, wrong = () => '' }) {
   const field = h('input', { class: 'hs-k-input', type: 'password', attrs: { autocomplete: 'new-password', spellcheck: 'false', maxlength: 512 } });
   const labelled = kit.field({ label, help: t('menusKeyKeep'), control: field });
   const save = kit.button({ label: words, kind: 'primary', onClick: (_event, me) => {
     const key = keyOf(field.value);
-    if (!key) { attempt.say(null); labelled.setError(t('menusKeyBad')); field.focus(); changed(); return; }
+    const bad = key ? wrong(key) : t('menusKeyBad');
+    if (bad) { attempt.say(null); labelled.setError(bad); field.focus(); changed(); return; }
     field.value = '';
     void attempt.ask(me, take(key));
   } });
@@ -144,6 +149,7 @@ export function createSearch(parts, { changed, done }) {
     const remove = named('menusSearchRemove', (_event, me) => { void attempt.ask(me, act.searchKey({ service: id, key: null })).then((gone) => { if (gone) land(add); }); });
     const key = createKeyField(parts, {
       label: t('menusSearchField', { name }), words: t('menusSearchSave'), attempt, changed,
+      wrong: (value) => { const other = otherOf(id, value); return other && t('menusSearchWrong', { name: SERVICES[other] }); },
       take: (value) => act.searchKey({ service: id, key: value }).then(() => { open = ''; land(close); }),
     });
     const back = kit.button({ label: t('menusSearchBack'), onClick: () => { open = ''; key.field.value = ''; attempt.say(null); land(state.search[id].saved ? change : add); } });

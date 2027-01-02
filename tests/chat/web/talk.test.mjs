@@ -723,7 +723,7 @@ describe('what the review found', { skip, concurrency: 4 }, () => {
       const say = async (error, steps, firecrawl = { saved: false, error: null }) => { bridge.emit([{ t: 'searchKey', search: { tavily: { saved: true, error }, firecrawl } }, { t: 'message', chat: state.open.id, message: { ...last, steps } }]); await settle(); return line(); };
       const found = { id: 's-1', kind: 'search', words: 'x', state: 'done', found: [1] };
       return { key: await say('web_key', [found]), used: await say('web_used', [found]), works: await say(null, [{ ...found, found: [] }]), held: await say('web_key', [{ ...found, state: 'refused' }]), none: await say('web_key', []), other: await say('web_used', [found], { saved: true, error: null }), both: await say('web_used', [found], { saved: true, error: 'web_key' }) };`;
-    const words = ['The search service does not accept your key. Until you enter another one, Capiz uses the free search.', 'The searches with your key are used up. Capiz uses the free search and tries your key again in a few hours at the earliest.'];
+    const words = ['The search service does not accept your key. Capiz searches without it, and tries it again in a few hours at the earliest.', 'The searches with your key are used up. Capiz uses the free search and tries your key again in a few hours at the earliest.'];
     const expected = (label) => ({ key: [words[0], label], used: [words[1], label], works: null, held: null, none: null, other: null, both: [words[1], label] });
     assert.deepEqual(await look('search-none', script), expected('Set up web search'));
     assert.deepEqual(await look('window-search-none', script, { width: 420, height: 480 }), expected('Open in Capiz'));

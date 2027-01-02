@@ -52,7 +52,7 @@ import Foundation
     w.asker.turns = (1...ChatLimit.rounds + 3).map { FakeAsker.call(openPage(900 + $0)) }
     bodies = w.asker.bodies.count
     let endless = await w.say(chat, "Endless calls")
-    same(w.asker.bodies.count - bodies, ChatLimit.rounds + 2, "so many rounds, one that says so, and the last word"); check(w.isForbidden, "which forbids calls")
+    same(w.asker.bodies.count - bodies, 3 + 2, "three rounds for nothing, one more, and the last word"); check(w.isForbidden, "which forbids calls")
     same(w.answer(endless.answer, chat).error, .model_error, "it called again, without a text")
 
     // Errors of a page and of a search go to the model, the answer goes on

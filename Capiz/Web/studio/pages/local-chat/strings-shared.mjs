@@ -87,7 +87,7 @@ export default {
   button_web_setup: 'Open oMLX',
   error_web_full: "oMLX is set to open web pages by itself. Capiz can't check those, so web search is off here until oMLX is set to “snippet”.",
   button_web_full: 'Open oMLX',
-  error_web_key: 'The search service does not accept your key. Until you enter another one, Capiz uses the free search.',
+  error_web_key: 'The search service does not accept your key. Capiz searches without it, and tries it again in a few hours at the earliest.',
   button_web_key: 'Try again',
   error_web_used: 'The searches with your key are used up. Capiz uses the free search and tries your key again in a few hours at the earliest.',
   button_web_used: 'Try again',
